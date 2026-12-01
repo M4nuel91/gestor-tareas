@@ -67,8 +67,8 @@ jobs:
           BT="$ANDROID_HOME/build-tools/33.0.2"
           APK=platforms/android/app/build/outputs/apk/debug/app-debug.apk
           "$BT/zipalign" -f 4 "$APK" "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.17-debug.apk "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.17-debug.apk
+          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.18-debug.apk "$RUNNER_TEMP/alineada.apk"
+          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.18-debug.apk
           SHA1=$(keytool -list -v -keystore firma/gestor.keystore -alias gestor -storepass gestor2024 | grep 'SHA1:' | head -1)
           echo "SHA1 de la firma (para el OAuth de Gmail): $SHA1"
 
@@ -93,10 +93,15 @@ jobs:
       - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.10.17-ci
-          name: Gestor de Tareas v1.10.17 (debug)
+          tag_name: v1.10.18-ci
+          name: Gestor de Tareas v1.10.18 (debug)
           body: |
             APK generada automáticamente por GitHub Actions.
+
+            **v1.10.18 — Logo recuperado + diagnóstico del entorno**
+
+            - Se recupera el LOGO del banner «Organizador» (se había perdido al reconstruir el repo desde la APK: faltaba la carpeta www/assets).
+            - Ajustes → Notificaciones: nueva línea «Diagnóstico» que dice si el plugin del sistema cargó (OK / NO cargado) y si el navegador ve red. Sirve para saber exactamente qué pasa si algún botón dice «No disponible en este entorno».
 
             **v1.10.17 — Estado del correo con color + modo de la IA aclarado**
 

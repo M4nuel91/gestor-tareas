@@ -108,3 +108,11 @@ entregan como release con enlace directo.
 - Versiones: VER_APP 1.10.17, "Versión instalada", config.xml, workflow (tag v1.10.17-ci, name, APK ×2, párrafo n1.10.17 arriba). YAML validado.
 - Suite: 85 OK, 0 FALLAS (nuevos checks: corEstadoHTML existe, refresco con innerHTML, texto viejo fuera, __DBG, ROJO con 403, VERDE tras revisión buena — ojo: la semilla del test verde necesita `ref` además de tok/exp, si no el estado correcto es ámbar).
 - Trampa del sandbox: poner un comentario JS `/* ... */` DESPUÉS del texto pero antes de `</p>'` lo deja DENTRO del string HTML (se mostraría en pantalla); el comentario va después del `+`.
+
+## v1.10.18 — Logo recuperado + diagnóstico del entorno
+
+- CAUSA del icono que no se veía (confirmada por forense de APKs): al reconstruir el repo desde la APK se recuperó `www/index.html` pero NO la carpeta `www/assets/` — faltaba `assets/logo.png` (217 KB, PNG 512×512) que usa la cabecera con `<img src="assets/logo.png">`. FIX: logo.png restaurado en `www/assets/` (extraído de la APK vieja v1.10.15 que funcionaba).
+- Nueva línea de diagnóstico en Ajustes → Notificaciones: div `#diag-sist` (justo después de `#notif-estado`) que `actualizaEstadoNotif()` rellena SIEMPRE con: «Diagnóstico: plugin del sistema OK ✔ / NO cargado ✘ · Red del navegador: conectada / sin red». Sirve para root-causar el «No disponible en este entorno» (hipótesis actual: `window.cdpNotificaciones` undefined en el entorno de Manuel; los plugins y el manifest de la APK vieja y nueva son IDÉNTICOS y válidos).
+- Conexión IA: no es bug de la app — «Probar conexión» prueba Groq → OpenRouter → Gemini; los tres bloqueados/ lentos desde Cuba sin VPN (red a 2.2 kB/s). Pendiente limpieza menor: el header HTTP-Referer de OpenRouter aún apunta al repo viejo nicoletenicolas6-star.
+- Trampa encontrada: el ancla «Versión instalada» lleva UTF-8 REAL (`Versi`+`303 263`), no escape literal `\u00f3` — el escapado que se ve en las lecturas es del RESULTADO de la herramienta (JSON), no del fichero. Verificar siempre con `od -c` antes de reemplazar.
+- Versiones: VER_APP 1.10.18, «Versión instalada», config.xml, package.json (estaba atrás en 1.10.16), workflow (tag v1.10.18-ci, name, APK ×2, párrafo v1.10.18 arriba de los viejos). YAML validado.
