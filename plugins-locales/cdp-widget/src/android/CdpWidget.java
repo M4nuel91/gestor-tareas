@@ -8,7 +8,8 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 /* Widget del escritorio: tareas de hoy + boton ROJO para hablar a Byte sin entrar
-   a la app. Recreado y ampliado para el repo nuevo (v1.10.16). */
+   a la app. Recreado y ampliado para el repo nuevo (v1.10.16); v1.10.20 anade
+   vozTexto: lo hablado en el dialogo de voz del sistema (sin abrir la app). */
 public class CdpWidget extends CordovaPlugin {
 
     @Override
@@ -46,6 +47,17 @@ public class CdpWidget extends CordovaPlugin {
             String r = "";
             if (t > 0) { r = "1"; p.edit().putLong("voz_pide", 0).apply(); }
             cb.success(r);
+            return true;
+        }
+        if ("vozTexto".equals(accion)) { /* v1.10.20: lo hablado sin abrir la app */
+            SharedPreferences p = ctx.getSharedPreferences("gt_widget", Context.MODE_PRIVATE);
+            String txt = p.getString("voz_texto", "");
+            if (!txt.isEmpty()) {
+                p.edit().putString("voz_texto", "").putLong("voz_pide", 0).apply();
+                cb.success(txt);
+            } else {
+                cb.success("");
+            }
             return true;
         }
         return false;

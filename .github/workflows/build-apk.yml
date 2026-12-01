@@ -67,8 +67,8 @@ jobs:
           BT="$ANDROID_HOME/build-tools/33.0.2"
           APK=platforms/android/app/build/outputs/apk/debug/app-debug.apk
           "$BT/zipalign" -f 4 "$APK" "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.19-debug.apk "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.19-debug.apk
+          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.20-debug.apk "$RUNNER_TEMP/alineada.apk"
+          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.20-debug.apk
           SHA1=$(keytool -list -v -keystore firma/gestor.keystore -alias gestor -storepass gestor2024 | grep 'SHA1:' | head -1)
           echo "SHA1 de la firma (para el OAuth de Gmail): $SHA1"
 
@@ -93,10 +93,16 @@ jobs:
       - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.10.19-ci
-          name: Gestor de Tareas v1.10.19 (debug)
+          tag_name: v1.10.20-ci
+          name: Gestor de Tareas v1.10.20 (debug)
           body: |
             APK generada automáticamente por GitHub Actions.
+
+            **v1.10.20 — Widget que habla sin abrir la app + rescate de plugins**
+
+            - Widget: al tocar el botón rojo sale el DIÁLOGO DE VOZ del sistema directamente (sin abrir la app); hablas, y la app agenda lo dicho con Byte. Si el teléfono no tiene servicio de voz, abre la app y dicta dentro (como antes).
+            - Widget: si está vacío ahora dice «Abre la app para cargar tus tareas de hoy» en vez de quedarse feo y sin datos; detalles visuales pulidos.
+            - RESCATE de plugins: si tu teléfono no engancha los módulos internos (dictado, avisos, widget, contactos decían «No disponible en este entorno»), la app los carga sola y lo cuenta en la línea de Diagnóstico de Ajustes → Notificaciones.
 
             **v1.10.19 — El actualizador ahora explica por qué falla + plan B sin api.github.com**
 

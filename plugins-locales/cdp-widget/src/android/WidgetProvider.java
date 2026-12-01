@@ -60,7 +60,14 @@ public class WidgetProvider extends AppWidgetProvider {
             v.setTextViewText(id(ctx, "id", "w_titulo"), cuando);
             try { v.setTextColor(id(ctx, "id", "w_titulo"), Color.parseColor(acento)); } catch (Throwable t) { }
 
-            for (int i = 0; i < FILAS; i++) {
+            if (lineas.length() == 0) { /* v1.10.20: sin datos no se queda vacio-feo */
+                v.setTextViewText(id(ctx, "id", "w_titulo"), "Organizador");
+                v.setViewVisibility(id(ctx, "id", "w_f0"), View.VISIBLE);
+                v.setViewVisibility(id(ctx, "id", "w_c0"), View.GONE);
+                v.setTextViewText(id(ctx, "id", "w_h0"), "");
+                v.setTextViewText(id(ctx, "id", "w_t0"), "Abre la app para cargar tus tareas de hoy");
+            }
+            for (int i = (lineas.length() == 0 ? 1 : 0); i < FILAS; i++) {
                 int f = id(ctx, "id", "w_f" + i);
                 int h = id(ctx, "id", "w_h" + i);
                 int t = id(ctx, "id", "w_t" + i);
@@ -71,6 +78,7 @@ public class WidgetProvider extends AppWidgetProvider {
                     continue;
                 }
                 v.setViewVisibility(f, View.VISIBLE);
+                v.setViewVisibility(c, View.VISIBLE); /* v1.10.20: reponer el check si el estado vacio lo oculto */
                 v.setTextViewText(h, l.optString("h", ""));
                 String txt = l.optString("t", "");
                 if (l.optBoolean("hecha")) txt = "\u2714 " + txt;

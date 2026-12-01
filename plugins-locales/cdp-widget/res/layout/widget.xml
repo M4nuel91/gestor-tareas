@@ -5,7 +5,7 @@
     android:padding="10dp">
 
   <TextView android:id="@+id/w_titulo" android:layout_width="match_parent" android:layout_height="wrap_content"
-      android:textSize="12.5sp" android:textStyle="bold" android:textColor="#4CAF50" android:singleLine="true" />
+      android:textSize="13sp" android:textStyle="bold" android:textColor="#4CAF50" android:singleLine="true" android:text="Organizador" />
 
       <LinearLayout android:id="@+id/w_f0" android:layout_width="match_parent" android:layout_height="wrap_content"
           android:orientation="horizontal" android:gravity="center_vertical" android:paddingTop="3dp" android:paddingBottom="3dp">
@@ -58,8 +58,8 @@
             android:textColor="#7CFC9B" android:background="@drawable/widget_check" />
       </LinearLayout>
 
-  <Button android:id="@+id/w_voz" android:layout_width="match_parent" android:layout_height="34dp"
-      android:layout_marginTop="8dp" android:background="@drawable/widget_boton_rojo"
+  <Button android:id="@+id/w_voz" android:layout_width="match_parent" android:layout_height="32dp"
+      android:layout_marginTop="6dp" android:background="@drawable/widget_boton_rojo"
       android:text="\ud83c\udf99 Hablar a Byte" android:textSize="13sp" android:textStyle="bold"
       android:textColor="#FFFFFF" android:singleLine="true" />
 </LinearLayout>

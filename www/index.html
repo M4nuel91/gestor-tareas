@@ -1229,7 +1229,47 @@ var OR_MOD=['inclusionai/ling-3.2-flash:free','baidu/ernie-5.5-flash-preview:fre
 var GQA=''; var GQB=''; /* v1.10.6: clave de Groq (console.groq.com, gratis sin tarjeta) por PARTES igual que las de Gemini; cuando las dos partes se completen, Groq va PRIMERO en la lista de intentos */
 var ASIST_MOD=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-flash-latest']; /* v1.10.6: los FLASH-LITE tienen 500 peticiones/dia de cuota gratis (los flash normales solo 20); gemini-3.5-flash retirado por Google el 8 oct 2026; con respaldo flash-latest */
 /* === v1.8.0: actualizacion automatica desde GitHub Releases === */
-var VER_APP='1.10.19';
+var VER_APP='1.10.20';
+/* v1.10.20: RESCATE de plugins. Si cordova.js cargo pero los cdp* no se engancharon
+   al window (pasa en algunos WebView), los cargamos a mano desde plugins/ y los
+   publicamos igual. Asi el dictado, los avisos y el widget vuelven a funcionar. */
+window.__cdpRescate='';
+function rescataPlugins(){
+  if(!window.cordova||!cordova.require)return;
+  var mapa=[
+    ['cdpNotificaciones','plugins/cdp-notificaciones/www/notificaciones.js'],
+    ['cdpContactos','plugins/cdp-contactos/www/contactos.js'],
+    ['cdpWidget','plugins/cdp-widget/www/widget.js'],
+    ['cdpCuenta','plugins/cdp-cuenta/www/cuenta.js'],
+    ['cdpActualizador','plugins/cdp-actualizador/www/actualizador.js']
+  ];
+  var hechos=[],faltaban=[];
+  mapa.forEach(function(par){
+    if(window[par[0]]){hechos.push(par[0].slice(3)+' \u2714');return;}
+    faltaban.push(par[0]);
+    try{
+      var x=new XMLHttpRequest();
+      x.open('GET',par[1],true);
+      x.onreadystatechange=function(){
+        if(x.readyState!==4||window[par[0]])return;
+        if(x.status!==0&&x.status!==200)return;
+        try{
+          var mod={exports:{}};
+          var shim={define:function(id,fn){fn(function(n){return cordova.require(n);},mod.exports,mod);}};
+          (new Function('cordova',x.responseText))(shim);
+          if(mod.exports&&(mod.exports.actualizar||mod.exports.oauth||mod.exports.dictar||mod.exports.estado||mod.exports.buscar||mod.exports.listar)){window[par[0]]=mod.exports;hechos.push(par[0].slice(3)+' RESC');}
+        }catch(e2){}
+        window.__cdpRescate=(hechos.length?hechos.join(' \u00b7 '):'sin cambios')+(faltaban.length?' (faltaban '+faltaban.join(',')+')':'');
+        try{actualizaEstadoNotif();}catch(e3){}
+      };
+      x.send(null);
+    }catch(e){}
+  });
+  if(!faltaban.length){window.__cdpRescate=hechos.join(' \u00b7 ');return;}
+  setTimeout(rescataPlugins,5000);
+}
+setTimeout(rescataPlugins,2500);
+document.addEventListener('resume',function(){setTimeout(rescataPlugins,600);},false);
 var ACTU={chk:0};
 var ACTU_TIPS=[
   'Toca una tarea para ver sus detalles sin entrar a editarla.',
@@ -3959,7 +3999,7 @@ function vistaAjustes(){
         '<span style="font-weight:700">Buscar actualizaciones al abrir <small style="font-weight:400;color:var(--sub);display:block">Comprueba cada vez que abres o vuelves a la app</small></span></label>'+
       '<button class="btn sec" id="a-actnow" style="margin-top:6px">🔎 Verificar ahora</button>'+
       '<div id="act-estado" style="font-size:12px;color:var(--sub);margin:8px 0 0"></div>'+
-      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.19</b></p></div>',
+      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.20</b></p></div>',
     cuenta: '<h2 class="sec">Cuenta</h2><div class="tar" style="display:flex;align-items:center;gap:12px">'+
       '<span class="avatar" style="width:46px;height:46px;font-size:19px;border-radius:14px;background:var(--pri)">'+esc(inicial(S.sesion))+'</span>'+
       '<div><div style="font-weight:800;font-size:17px">'+esc(S.sesion)+'</div>'+
@@ -4796,7 +4836,7 @@ function cerrarSesion(){
 function actualizaEstadoNotif(){
   /* v1.10.18: diagnóstico visible del entorno (plugin + red) */
   var ds=$('diag-sist');
-  if(ds)ds.textContent='Diagnóstico: plugin del sistema '+(window.cdpNotificaciones?'OK ✔':'NO cargado ✘')+' · Red del navegador: '+(navigator.onLine?'conectada':'sin red');
+  if(ds)ds.textContent='Diagnóstico: plugins '+(window.cdpNotificaciones?'Notif ✔':'Notif ✘')+' · '+(window.cdpWidget?'Widget ✔':'Widget ✘')+' · '+(window.cdpCuenta?'Cuenta ✔':'Cuenta ✘')+' · Red: '+(navigator.onLine?'conectada':'sin red')+((!window.cdpNotificaciones&&window.__cdpRescate)?' · rescate: '+window.__cdpRescate:''); /* v1.10.20 */
   var b=$('notif-estado');if(!b)return;
   if(!window.cdpNotificaciones){b.innerHTML='<span style="color:var(--sub)">No disponible en este entorno.</span>';return;}
   cdpNotificaciones.estado(function(e){
@@ -5946,7 +5986,23 @@ document.addEventListener('resume',function(){setTimeout(function(){widgetIntent
 /* v1.10.16: el boton ROJO del widget pide hablar con Byte sin entrar a la app */
 function widgetVoz(){
   try{
-    if(!window.cdpWidget||!cdpWidget.voz)return;
+    if(!window.cdpWidget)return;
+    if(cdpWidget.vozTexto){ /* v1.10.20: el dialogo de voz del sistema hablo SIN abrir la app; aqui llega lo dicho y Byte lo agenda */
+      cdpWidget.vozTexto(function(v){
+        v=String(v||'');
+        if(v){ if(!S||!S.sesion)return; S.ui.vista='asist';render(); setTimeout(function(){try{asistScroll();}catch(e2){}},200); asistManda(v); return; }
+        if(!cdpWidget.voz)return; /* plan B: el micro del telefono no respondio; dictamos dentro de la app */
+        cdpWidget.voz(function(v2){
+          if(String(v2||'')!=='1')return;
+          if(!S||!S.sesion)return;
+          S.ui.vista='asist';render();
+          setTimeout(function(){try{asistScroll();}catch(e2){}},200);
+          asistDictar();
+        },function(){});
+      },function(){});
+      return;
+    }
+    if(!cdpWidget.voz)return;
     cdpWidget.voz(function(v){
       if(String(v||'')!=='1')return;
       if(!S||!S.sesion)return;
