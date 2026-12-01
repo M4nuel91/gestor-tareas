@@ -326,7 +326,7 @@ public class Notificaciones extends CordovaPlugin {
             return true;
         }
         if ("calBorrar".equals(accion)) {
-            final String evId = args.optString(0, "");
+            final String evId = (args.opt(0) instanceof String) ? (String) args.opt(0) : "";
             cordova.getThreadPool().execute(new Runnable() {
                 @Override public void run() {
                     try {
@@ -340,8 +340,9 @@ public class Notificaciones extends CordovaPlugin {
             return true;
         }
         if ("calEventos".equals(accion)) {
-            final long d0 = args.optLong(0, System.currentTimeMillis() - 86400000L);
-            final long d1 = args.optLong(1, System.currentTimeMillis() + 30L * 86400000L);
+            Object oa = args.opt(0), ob = args.opt(1);
+            final long d0 = (oa instanceof Number) ? ((Number) oa).longValue() : System.currentTimeMillis() - 86400000L;
+            final long d1 = (ob instanceof Number) ? ((Number) ob).longValue() : System.currentTimeMillis() + 30L * 86400000L;
             cordova.getThreadPool().execute(new Runnable() {
                 @Override public void run() {
                     Cursor cu = null;
@@ -462,7 +463,7 @@ public class Notificaciones extends CordovaPlugin {
             return true;
         }
         if ("hablar".equals(accion)) {
-            final String txt = args.optString(0, "");
+            final String txt = (args.opt(0) instanceof String) ? (String) args.opt(0) : "";
             if (txt.length() == 0) { cb.success("ok"); return true; }
             cordova.getActivity().runOnUiThread(new Runnable() {
                 @Override public void run() {
