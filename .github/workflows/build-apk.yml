@@ -4,6 +4,8 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    paths-ignore:
+      - '**.md'
 
 permissions:
   contents: write
@@ -64,11 +66,23 @@ jobs:
           mkdir -p apk
           BT="$ANDROID_HOME/build-tools/33.0.2"
           APK=platforms/android/app/build/outputs/apk/debug/app-debug.apk
-          "$BT/zipalign" -f 4 "$APK" apk/alineada.apk
-          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.16-debug.apk apk/alineada.apk
+          "$BT/zipalign" -f 4 "$APK" "$RUNNER_TEMP/alineada.apk"
+          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.16-debug.apk "$RUNNER_TEMP/alineada.apk"
           "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.16-debug.apk
           SHA1=$(keytool -list -v -keystore firma/gestor.keystore -alias gestor -storepass gestor2024 | grep 'SHA1:' | head -1)
           echo "SHA1 de la firma (para el OAuth de Gmail): $SHA1"
+
+      - name: Salva local del codigo (zip, una sola vez)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view salva-2026-12-01 --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            echo "RESULTADO: La salva ya existe (no se repite)"
+          else
+            git archive --format=zip -o /tmp/gestor-tareas-salva-2026-12-01.zip HEAD
+            gh release create salva-2026-12-01 /tmp/gestor-tareas-salva-2026-12-01.zip --repo "${{ github.repository }}" --title "Salva local del codigo (2026-12-01)" --notes "Copia completa del codigo fuente para guardar en tu PC. Marcada como pre-release para que no afecte al auto-actualizador." --prerelease
+            echo "RESULTADO: Salva creada"
+          fi
 
       - name: Subir artefacto
         uses: actions/upload-artifact@v4

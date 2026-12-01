@@ -35,16 +35,19 @@ public class Actualizador extends CordovaPlugin {
                         JSONObject rel = getJson("https://api.github.com/repos/" + REPO + "/releases/latest");
                         if (rel == null) { cb.success(""); return; }
                         String tag = rel.optString("tag_name", "");
-                        String apk = "";
+                        String apk = "", primero = ""; /* v1.10.16b: preferir el asset Gestor-de-Tareas-*.apk (ignora ficheros intermedios sin firmar) */
                         org.json.JSONArray assets = rel.optJSONArray("assets");
                         if (assets != null) {
                             for (int i = 0; i < assets.length(); i++) {
                                 JSONObject a = assets.optJSONObject(i);
                                 if (a == null) continue;
                                 String n = a.optString("name", "");
-                                if (n.endsWith(".apk")) { apk = a.optString("browser_download_url", ""); break; }
+                                String u2 = a.optString("browser_download_url", "");
+                                if (n.endsWith(".apk") && primero.isEmpty()) primero = u2;
+                                if (n.startsWith("Gestor-de-Tareas") && n.endsWith(".apk")) { apk = u2; break; }
                             }
                         }
+                        if (apk.isEmpty()) apk = primero;
                         if (tag.isEmpty() || apk.isEmpty()) { cb.success(""); return; }
                         JSONObject out = new JSONObject();
                         out.put("tag", tag);
