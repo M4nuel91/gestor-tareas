@@ -150,3 +150,12 @@ entregan como release con enlace directo.
 - Lección CRÍTICA de sandbox: escribir con Python a un fichero del repo un texto con escapes unicode de una sola barra puede lanzar UnicodeEncodeError por surrogates y DEJAR EL FICHERO A 0 BYTES (el workflow se truncó). Regla: validar SIEMPRE con yaml.safe_load escribiendo PRIMERO a /tmp; si trunca, restaurar con git checkout -- y re-parchear.
 - Versiones: VER_APP 1.10.21, config.xml, package.json, workflow (tag v1.10.21-ci, APK ×2, párrafo arriba de v1.10.20). YAML validado.
 - Suite: 103 OK, 0 FALLAS (checks nuevos: data-voz en mensajes con voz, svg de copiar, asistHabla marca voz=1, canje registrado en corEstado, SHA-1 explicada, icono==logo).
+
+## v1.10.22 — La app vuelve a instalar sola la actualización (como antes)
+
+- REPORTE de Manuel: «antes la app reconocía la actualización, la descargaba y ella sola levantaba el instalador; ahora tengo que salir y buscar el fichero en Descargas». (Base: v1.10.21 del repo — el mismo bug seguía presente en 1.10.20 y 1.10.21.)
+- CAUSA RAÍZ (comparando manifests binarios, UTF-16LE): la APK 1.10.15 tenía `REQUEST_INSTALL_PACKAGES`; la reconstrucción la PERDIÓ (no estaba en ningún plugin.xml ni en el config.xml nuevo). Sin ese permiso Android bloquea que la app lance el instalador tras descargar. FIX: permiso restaurado vía `<platform name="android"><config-file parent="/manifest" target="AndroidManifest.xml">` en config.xml.
+- Además `descargar` volvió al mecanismo ORIGINAL de la v1.8.0: descarga DIRECTO a MediaStore Downloads (SDK 29+) y devuelve ESA URI del sistema al instalador (la vieja no usaba FileProvider — verificado en el dex viejo: sin FileProvider/cdpnotif/compartir). Fallback a caché+FileProvider si MediaStore falla; si la descarga se corta, borra el parcial de Descargas.
+- LECCIÓN: al reconstruir un repo desde una APK, sacar el manifest COMPLETO y comparar permisos con el build nuevo; los permisos declarados solo en el config.xml viejo no vienen de ningún plugin.
+- Trampa: los strings del binXML van en UTF-16LE — el grep UTF-8 da falsos negativos (REQUEST_INSTALL_PACKAGES «no estaba» y sí). Y: simular en sandbox la construcción de URLs del plan B detectó un bug (tag -ci en el nombre del fichero) antes de publicar.
+- Versiones: VER_APP 1.10.22, «Versión instalada», config.xml, package.json, workflow (tag v1.10.22-ci, name, APK ×2, párrafo v1.10.22 arriba). YAML validado.
