@@ -54,8 +54,29 @@ public class Actualizador extends CordovaPlugin {
                         out.put("apk", apk);
                         out.put("nombre", rel.optString("name", tag));
                         cb.success(out.toString());
-                    } catch (Throwable e) {
-                        try { cb.success(""); } catch (Throwable ignored) { }
+                    } catch (Throwable eApi) {
+                        /* v1.10.19: plan B sin api.github.com — github.com/.../releases/latest redirige a /tag/vX.Y.Z-ci */
+                        try {
+                            String tag = tagPorRedirect();
+                            if (tag == null || tag.isEmpty()) { cb.error(porque(eApi)); return; }
+                            String ver = tag.endsWith("-ci") ? tag.substring(0, tag.length() - 3) : tag; /* v1.10.19: el tag v1.10.18-ci -> fichero ...-v1.10.18-debug.apk */
+                            String apkUrl = "https://github.com/" + REPO + "/releases/download/" + tag + "/Gestor-de-Tareas-" + ver + "-debug.apk";
+                            HttpURLConnection ch = (HttpURLConnection) new URL(apkUrl).openConnection();
+                            ch.setRequestMethod("HEAD");
+                            ch.setConnectTimeout(15000);
+                            ch.setReadTimeout(30000);
+                            ch.setRequestProperty("User-Agent", "Gestor-de-Tareas");
+                            int code = ch.getResponseCode();
+                            ch.disconnect();
+                            if (code < 200 || code >= 300) { cb.success(""); return; }
+                            JSONObject out = new JSONObject();
+                            out.put("tag", tag);
+                            out.put("apk", apkUrl);
+                            out.put("nombre", "Encontrada por plan B (sin api.github.com): " + tag);
+                            cb.success(out.toString());
+                        } catch (Throwable e2) {
+                            try { cb.error(porque(eApi)); } catch (Throwable ignored) { }
+                        }
                     }
                 }
             });
@@ -123,6 +144,35 @@ public class Actualizador extends CordovaPlugin {
         PluginResult r = new PluginResult(PluginResult.Status.OK, json);
         r.setKeepCallback(true);
         cb.sendPluginResult(r);
+    }
+
+    /* v1.10.19: sigue la redirección de github.com/REPO/releases/latest y saca el tag de la URL final */
+    private String tagPorRedirect() {
+        try {
+            HttpURLConnection c = (HttpURLConnection) new URL("https://github.com/" + REPO + "/releases/latest").openConnection();
+            c.setConnectTimeout(15000);
+            c.setReadTimeout(30000);
+            c.setRequestProperty("User-Agent", "Gestor-de-Tareas");
+            InputStream in = c.getInputStream();
+            in.close();
+            String fin = c.getURL().toString();
+            int i = fin.lastIndexOf("/tag/");
+            if (i < 0) return "";
+            return fin.substring(i + 5);
+        } catch (Throwable e) { return ""; }
+    }
+
+    /* v1.10.19: motivo legible del fallo, para que la app lo muestre en Ajustes */
+    private String porque(Throwable e) {
+        try {
+            String m = String.valueOf(e);
+            if (m.contains("403")) return "GitHub devolvió 403 (bloqueado desde tu país o red)";
+            if (m.contains("404")) return "GitHub devolvió 404 (sin releases)";
+            if (m.contains("UnknownHost") || m.contains("Unable to resolve")) return "sin conexión (no resuelve github.com)";
+            if (m.contains("timeout") || m.contains("Timeout")) return "sin conexión (tiempo agotado)";
+            if (m.contains("Network is unreachable") || m.contains("onnection")) return "sin conexión";
+            return m.length() > 90 ? m.substring(0, 90) : m;
+        } catch (Throwable e2) { return "error desconocido"; }
     }
 
     private JSONObject getJson(String u) throws Exception {

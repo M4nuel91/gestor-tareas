@@ -67,8 +67,8 @@ jobs:
           BT="$ANDROID_HOME/build-tools/33.0.2"
           APK=platforms/android/app/build/outputs/apk/debug/app-debug.apk
           "$BT/zipalign" -f 4 "$APK" "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.18-debug.apk "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.18-debug.apk
+          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.19-debug.apk "$RUNNER_TEMP/alineada.apk"
+          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.19-debug.apk
           SHA1=$(keytool -list -v -keystore firma/gestor.keystore -alias gestor -storepass gestor2024 | grep 'SHA1:' | head -1)
           echo "SHA1 de la firma (para el OAuth de Gmail): $SHA1"
 
@@ -93,10 +93,16 @@ jobs:
       - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.10.18-ci
-          name: Gestor de Tareas v1.10.18 (debug)
+          tag_name: v1.10.19-ci
+          name: Gestor de Tareas v1.10.19 (debug)
           body: |
             APK generada automáticamente por GitHub Actions.
+
+            **v1.10.19 — El actualizador ahora explica por qué falla + plan B sin api.github.com**
+
+            - «Verificar ahora» (Ajustes › Actualizaciones) ya no se queda mudo: dice si encontró una versión nueva, si tienes la más nueva, o POR QUÉ falló (sin conexión / GitHub 403 bloqueado por país).
+            - Nueva línea «Última verificación» en Ajustes › Actualizaciones: guarda el resultado de cada comprobación (automática y manual).
+            - Plan B: si api.github.com no responde (suele estar bloqueado desde Cuba sin VPN), la app intenta seguir la redirección de github.com/.../releases/latest.
 
             **v1.10.18 — Logo recuperado + diagnóstico del entorno**
 

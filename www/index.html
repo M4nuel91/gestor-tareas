@@ -1229,7 +1229,7 @@ var OR_MOD=['inclusionai/ling-3.2-flash:free','baidu/ernie-5.5-flash-preview:fre
 var GQA=''; var GQB=''; /* v1.10.6: clave de Groq (console.groq.com, gratis sin tarjeta) por PARTES igual que las de Gemini; cuando las dos partes se completen, Groq va PRIMERO en la lista de intentos */
 var ASIST_MOD=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-flash-latest']; /* v1.10.6: los FLASH-LITE tienen 500 peticiones/dia de cuota gratis (los flash normales solo 20); gemini-3.5-flash retirado por Google el 8 oct 2026; con respaldo flash-latest */
 /* === v1.8.0: actualizacion automatica desde GitHub Releases === */
-var VER_APP='1.10.18';
+var VER_APP='1.10.19';
 var ACTU={chk:0};
 var ACTU_TIPS=[
   'Toca una tarea para ver sus detalles sin entrar a editarla.',
@@ -1551,13 +1551,28 @@ function chequearAct(auto){
     }
     cdpActualizador.buscar(function(r){
       try{
-        if(!r)return;
-        var d=JSON.parse(r);
-        if(d&&d.tag&&hayNueva(d.tag)&&d.apk)dialogoAct(d);
+        var d=null;try{d=r?JSON.parse(r):null;}catch(e2){}
+        var tag=d&&d.tag||'';
+        S.actLast={ts:Date.now(),ver:tag,err:''};guardar();actEstadoRefresca();
+        if(tag&&hayNueva(tag)&&d.apk)dialogoAct(d);
+        if(!auto){var x=$('a-actnow');if(x){x.disabled=false;x.textContent='🔎 Verificar ahora';}}
       }catch(e){}
-    },function(){
-      if(!auto)toast('No se pudo buscar actualizaciones (¿sin internet?)');
+    },function(e){
+      var msg=String(e||''); /* v1.10.19: el plugin ahora explica por qué falló */
+      S.actLast={ts:Date.now(),ver:'',err:msg||'sin conexión'};guardar();actEstadoRefresca();
+      if(!auto){toast('No se pudo consultar GitHub: '+(msg||'¿sin internet?'));
+        var y=$('a-actnow');if(y){y.disabled=false;y.textContent='🔎 Verificar ahora';}}
     });
+  }catch(e){}
+}
+function actEstadoRefresca(){ /* v1.10.19: última verificación de actualizaciones, visible en Ajustes */
+  try{
+    var b=$('act-estado');if(!b||!S||!S.actLast)return;
+    var l=S.actLast,hace=Math.round((Date.now()-(l.ts||0))/60000);
+    var t='hace '+(hace<1?'menos de 1':hace)+' min';
+    if(l.err)b.innerHTML='<span style="color:#B91C1C;font-weight:700">Última verificación '+t+': FALLÓ ('+esc(l.err)+'). GitHub parece bloqueado desde tu red: prueba con VPN.</span>';
+    else if(l.ver)b.innerHTML='Última verificación '+t+': GitHub respondió <b>'+esc(l.ver)+'</b>'+(hayNueva(l.ver)?' — hay versión nueva.':' — tienes la más nueva.');
+    else b.innerHTML='Última verificación '+t+': GitHub no devolvió releases.';
   }catch(e){}
 }
 function dialogoAct(info){
@@ -3943,7 +3958,8 @@ function vistaAjustes(){
         '<input type="checkbox" id="a-actup" '+(S.actUp?'checked':'')+' style="width:20px;height:20px;accent-color:var(--pri)">'+
         '<span style="font-weight:700">Buscar actualizaciones al abrir <small style="font-weight:400;color:var(--sub);display:block">Comprueba cada vez que abres o vuelves a la app</small></span></label>'+
       '<button class="btn sec" id="a-actnow" style="margin-top:6px">🔎 Verificar ahora</button>'+
-      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.18</b></p></div>',
+      '<div id="act-estado" style="font-size:12px;color:var(--sub);margin:8px 0 0"></div>'+
+      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.19</b></p></div>',
     cuenta: '<h2 class="sec">Cuenta</h2><div class="tar" style="display:flex;align-items:center;gap:12px">'+
       '<span class="avatar" style="width:46px;height:46px;font-size:19px;border-radius:14px;background:var(--pri)">'+esc(inicial(S.sesion))+'</span>'+
       '<div><div style="font-weight:800;font-size:17px">'+esc(S.sesion)+'</div>'+
@@ -5473,9 +5489,9 @@ function enlazar(){
   var an=$('a-actnow');
   if(an)an.addEventListener('click',function(){
     an.disabled=true;an.textContent='Buscando…';
-    chequearAct(false);
-    setTimeout(function(){var x=$('a-actnow');if(x){x.disabled=false;x.textContent='🔎 Verificar ahora';}},1500);
+    chequearAct(false); /* v1.10.19: el botón se reactiva solo cuando llega la respuesta */
   });
+  actEstadoRefresca(); /* v1.10.19 */
   /* calendario del telefono: toggle, sincronizar ahora y traer del calendario */
   var cs=$('a-calsync');
   if(cs){
