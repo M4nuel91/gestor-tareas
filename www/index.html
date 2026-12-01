@@ -1229,7 +1229,7 @@ var OR_MOD=['inclusionai/ling-3.2-flash:free','baidu/ernie-5.5-flash-preview:fre
 var GQA=''; var GQB=''; /* v1.10.6: clave de Groq (console.groq.com, gratis sin tarjeta) por PARTES igual que las de Gemini; cuando las dos partes se completen, Groq va PRIMERO en la lista de intentos */
 var ASIST_MOD=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-flash-latest']; /* v1.10.6: los FLASH-LITE tienen 500 peticiones/dia de cuota gratis (los flash normales solo 20); gemini-3.5-flash retirado por Google el 8 oct 2026; con respaldo flash-latest */
 /* === v1.8.0: actualizacion automatica desde GitHub Releases === */
-var VER_APP='1.10.22';
+var VER_APP='1.10.23';
 /* v1.10.20: RESCATE de plugins. Si cordova.js cargo pero los cdp* no se engancharon
    al window (pasa en algunos WebView), los cargamos a mano desde plugins/ y los
    publicamos igual. Asi el dictado, los avisos y el widget vuelven a funcionar. */
@@ -3999,7 +3999,7 @@ function vistaAjustes(){
         '<span style="font-weight:700">Buscar actualizaciones al abrir <small style="font-weight:400;color:var(--sub);display:block">Comprueba cada vez que abres o vuelves a la app</small></span></label>'+
       '<button class="btn sec" id="a-actnow" style="margin-top:6px">🔎 Verificar ahora</button>'+
       '<div id="act-estado" style="font-size:12px;color:var(--sub);margin:8px 0 0"></div>'+
-      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.22</b></p></div>',
+      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.23</b></p></div>',
     cuenta: '<h2 class="sec">Cuenta</h2><div class="tar" style="display:flex;align-items:center;gap:12px">'+
       '<span class="avatar" style="width:46px;height:46px;font-size:19px;border-radius:14px;background:var(--pri)">'+esc(inicial(S.sesion))+'</span>'+
       '<div><div style="font-weight:800;font-size:17px">'+esc(S.sesion)+'</div>'+
@@ -6373,7 +6373,12 @@ function corMensaje(q){
   if(!q)return 'No pude revisar el correo ahora; intenta de nuevo.';
   if(q.sinred)return 'Sin conexion no puedo revisar el correo: enciende el wifi y prueba otra vez.';
   if(q.nid)return 'Para revisar el correo falta la llave de Google (Manuel la incluye en la proxima version).';
-  if(q.login)return 'Te abri Google para dar el permiso del correo; cuando tengas listo, vuelve a tocar Revisar.';
+  if(q.login){ /* v1.10.23: decir el motivo real del ultimo fallo, no dejar al usuario a ciegas */
+    var m='Te abri Google para dar el permiso del correo; cuando tengas listo, vuelve a tocar Revisar.';
+    if(q.ultAnt==='canje')m+='\nOjo: el intento anterior fallo al canjear el permiso'+(q.ultErrAnt?' ('+q.ultErrAnt+')':'')+': casi siempre es la huella SHA1 de la app en el proyecto de Google Cloud (console.cloud.google.com/apis/credentials).';
+    else if(q.ultAnt==='fallo'&&q.ultErrAnt===403)m+='\nOjo: el intento anterior si llego a Google pero rechazo leer el correo (403): falta activar la API de Gmail y anadir tu cuenta en Usuarios de prueba del proyecto.';
+    return m;
+  }
   if(q.fallo){ /* v1.10.15: pista segun el codigo; 403 casi siempre es config del proyecto Google */
     if(q.co===403)return 'Google rechazo leer tu correo (error 403). El telefono y el permiso estan bien: falta activar la API de Gmail de tu proyecto y anadir tu cuenta en Usuarios de prueba (console.cloud.google.com).';
     if(q.co===401)return 'La sesion de Google se caduco (error 401): vuelve a pedir la revision y te abrire el permiso otra vez.';
@@ -6411,35 +6416,57 @@ function corAsegura(cb){ /* da un token vigente; si no hay, refresca; si nunca h
     }).catch(function(){cb(null);});
     return;
   }
+  /* v1.10.23: ANTES de abrir el navegador, si el permiso ya volvio pendiente (el canje no llego a consumirse), usarlo: evita pedir el consentimiento en bucle */
+  if(window.cdpCuenta&&cdpCuenta.pendiente){
+    cdpCuenta.pendiente(function(u){
+      u=String(u||'');
+      if(u.indexOf('oauth2redirect')>=0||u.indexOf('gestortareas')>=0){
+        corCanjear(u,function(ok){ if(ok)cb(true);else corAbreNavegador(cb); });
+        return;
+      }
+      corAbreNavegador(cb);
+    },function(){corAbreNavegador(cb);});
+    return;
+  }
   corAbreNavegador(cb);
 }
-function corAtiende(){ /* leer el redirect (com.mitienda.pos.tareas:/oauth2redirect?code=...) y canjearlo por el token de refresco */
+function corCanjear(u,fin){ /* v1.10.23: canje del permiso por token, COMPARTIDO (lo usan corAtiende y corAsegura); fin(ok) opcional */
+  var c=S.correo;if(!c){if(fin)fin(false);return;}
+  u=String(u||'');
+  var pv2=c.pv||'';
+  if(!pv2){if(fin)fin(false);return;}
+  var mc=(/code=([^&\s]+)/.exec(u)||[])[1]||'';
+  var me=(/error=([^&\s]+)/.exec(u)||[])[1]||'';
+  c.pv='';guardar();
+  if(!mc){toast('No se completó el permiso de Google'+(me?' ('+me+')':''));if(fin)fin(false);return;}
+  fetch('https://oauth2.googleapis.com/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'client_id='+encodeURIComponent(corCid())+'&grant_type=authorization_code&code='+encodeURIComponent(mc)+'&redirect_uri='+encodeURIComponent(corRedirect())+'&code_verifier='+encodeURIComponent(pv2)})
+  .then(function(r){return r.json();}).then(function(j){
+    if(j&&j.access_token){ /* v1.10.23: con consent+offline debe venir refresh_token; si viniera solo el access_token, guardar la sesion igual y NO mal-diagnosticar canje */
+      if(j.refresh_token)c.ref=j.refresh_token;
+      c.tok=j.access_token;c.exp=Date.now()+Math.max(60,(+j.expires_in||3600)-120)*1000;c.ult='ok';c.ultErr=0;guardar();
+      if(!fin)revisarCorreo(); /* corAtiende (retorno automatico): seguir leyendo el correo */
+      if(fin)fin(true);
+    }else{ /* v1.10.21: Google recibio el permiso pero NO entrego la llave: casi siempre falta la huella SHA1 de esta instalacion en el proyecto de Google Cloud */
+      c.ult='canje';c.ultErr=(j&&j.error)?String(j.error):'sin_llave';guardar();
+      toast('Google no entrego la llave'+(j&&j.error?' ('+j.error+')':'')+'. Casi siempre falta la huella SHA1 de la app en tu proyecto de Google; mira el estado del correo en Ajustes.');
+      if(fin)fin(false);
+    }
+  }).catch(function(){c.ult='canje';c.ultErr='sin_red';guardar();toast('No pude conectar con Google.');if(fin)fin(false);});
+}
+function corAtiende(){ /* v1.10.23: delega en corCanjear (mismo comportamiento de siempre) */
   if(!window.cdpCuenta||!cdpCuenta.pendiente)return;
   try{cdpCuenta.pendiente(function(u){
     u=String(u||'');
     if(u.indexOf('oauth2redirect')<0 && u.indexOf('gestortareas')<0)return; /* v1.10.13: retorno com.mitienda.pos.tareas:/oauth2redirect (+respaldo viejo) */
-    var c=S.correo;if(!c)return;
-    var pv2=c.pv||'';
-    if(!pv2)return;
-    var mc=(/code=([^&\s]+)/.exec(u)||[])[1]||'';
-    var me=(/error=([^&\s]+)/.exec(u)||[])[1]||'';
-    c.pv='';guardar();
-    if(!mc){toast('No se complet\u00f3 el permiso de Google'+(me?' ('+me+')':''));return;}
-    fetch('https://oauth2.googleapis.com/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'client_id='+encodeURIComponent(corCid())+'&grant_type=authorization_code&code='+encodeURIComponent(mc)+'&redirect_uri='+encodeURIComponent(corRedirect())+'&code_verifier='+encodeURIComponent(pv2)})
-    .then(function(r){return r.json();}).then(function(j){
-      if(j&&j.refresh_token){c.ref=j.refresh_token;c.tok=j.access_token;c.exp=Date.now()+Math.max(60,(+j.expires_in||3600)-120)*1000;c.ult='ok';c.ultErr=0;guardar();revisarCorreo();}
-      else{ /* v1.10.21: Google recibio el permiso pero NO entrego la llave: casi siempre falta la huella SHA1 de esta instalacion en el proyecto de Google Cloud */
-        c.ult='canje';c.ultErr=(j&&j.error)?String(j.error):'sin_llave';guardar();
-        toast('Google no entrego la llave'+(j&&j.error?' ('+j.error+')':'')+'. Casi siempre falta la huella SHA1 de la app en tu proyecto de Google; mira el estado del correo en Ajustes.');
-      }
-    }).catch(function(){c.ult='canje';c.ultErr='sin_red';guardar();toast('No pude conectar con Google.');});
+    corCanjear(u,null);
   },function(){});}catch(e){}
 }
 function revisarCorreo(cb){
   var auto=(arguments.length===0); /* v1.10.16: revision automatica => aviso del sistema */
   cb=cb||function(){};
   var fin=function(q){
-    try{if(S.correo){S.correo.ult=q&&q.fallo?'fallo':(q&&q.sinred?'red':(q&&q.login?'login':'ok'));S.correo.ultErr=(q&&q.fallo)?(q.co||1):0;guardar();}}catch(e2){} /* v1.10.15: resultado de la ultima verificacion, para el estado en Ajustes */
+    try{if(S.correo){q=q||{};q.ultAnt=S.correo.ult||'';q.ultErrAnt=S.correo.ultErr||0; /* v1.10.23: estado ANTERIOR, para que el chat explique el motivo real */
+    S.correo.ult=q&&q.fallo?'fallo':(q&&q.sinred?'red':(q&&q.login?'login':'ok'));S.correo.ultErr=(q&&q.fallo)?(q.co||1):0;guardar();}}catch(e2){} /* v1.10.15: resultado de la ultima verificacion, para el estado en Ajustes */
     try{cb(q);}catch(e2){}
     if(q&&q.all&&q.all.length){try{render();}catch(e3){} /* v1.10.16: avisar de CUALQUIER correo nuevo, no solo los de accion */
     if(auto){try{cdpNotificaciones.mostrar(987651,'Correo nuevo ('+q.all.length+')',q.all.slice(0,3).map(function(x){return '\u2022 '+x.t;}).join('\n'),function(){},function(){});}catch(e4){}}

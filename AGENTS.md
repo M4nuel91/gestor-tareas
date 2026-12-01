@@ -159,3 +159,12 @@ entregan como release con enlace directo.
 - LECCIÓN: al reconstruir un repo desde una APK, sacar el manifest COMPLETO y comparar permisos con el build nuevo; los permisos declarados solo en el config.xml viejo no vienen de ningún plugin.
 - Trampa: los strings del binXML van en UTF-16LE — el grep UTF-8 da falsos negativos (REQUEST_INSTALL_PACKAGES «no estaba» y sí). Y: simular en sandbox la construcción de URLs del plan B detectó un bug (tag -ci en el nombre del fichero) antes de publicar.
 - Versiones: VER_APP 1.10.22, «Versión instalada», config.xml, package.json, workflow (tag v1.10.22-ci, name, APK ×2, párrafo v1.10.22 arriba). YAML validado.
+
+## v1.10.23 — Fin del bucle de permisos de Gmail + chat honesto
+
+- REPORTE de Manuel: «le pedí al asistente que revisara el correo, ya tenía permisos y siempre me abre para dar permisos otra vez; nunca me dice nada de mis correos». Capturas: chat en bucle, «ya tiene acceso parcial (1 servicio)», «app a prueba».
+- CAUSA: `corAsegura` abría el navegador DIRECTAMENTE sin consumir antes `cdpCuenta.pendiente` (el redirect con el código que ya estaba de vuelta); y `corMensaje` con `q.login` no comunicaba el fallo real anterior (`S.correo.ult='canje'`).
+- FIX: nuevo helper compartido `corCanjear(u,fin)` (extraído del cuerpo de `corAtiende`; si el canje trae solo access_token sin refresh_token guarda la sesión igual y NO marca canje); `corAsegura` consume `cdpCuenta.pendiente` ANTES de abrir el navegador (si el canje funciona sigue a Gmail; si falla abre el navegador como respaldo); `fin` de `revisarCorreo` adjunta `q.ultAnt/q.ultErrAnt` (estado ANTERIOR, porque `ult` se sobreescribe a 'login'); `corMensaje(q.login)` añade el motivo real (SHA1 / 403 API Gmail + Usuarios de prueba).
+- Client ID verificado VÁLIDO en vivo (token endpoint responde invalid_grant con código falso, no invalid_client). El cierre del 403/canje lo tiene Manuel: SHA-1 D2:08:F9:9C:6F:0B:DF:30:4F:17:CA:F9:3A:B7:22:D5:4C:49:12:8F en el cliente OAuth Android + API de Gmail activada + Usuarios de prueba.
+- Simulación en sandbox (node): CASO1 pendiente consumido sin abrir navegador y canje OK; CASO3 canje fallo → toast + respaldo abriendo navegador; CASO4 corAtiende delega OK. node --check del JS extraído OK.
+- Versiones: VER_APP 1.10.23, «Versión instalada», config.xml, package.json, workflow (tag v1.10.23-ci, name, APK ×2, párrafo v1.10.23 arriba). YAML validado.

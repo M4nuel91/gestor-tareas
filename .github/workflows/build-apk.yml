@@ -67,8 +67,8 @@ jobs:
           BT="$ANDROID_HOME/build-tools/33.0.2"
           APK=platforms/android/app/build/outputs/apk/debug/app-debug.apk
           "$BT/zipalign" -f 4 "$APK" "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.22-debug.apk "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.22-debug.apk
+          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.23-debug.apk "$RUNNER_TEMP/alineada.apk"
+          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.23-debug.apk
           SHA1=$(keytool -list -v -keystore firma/gestor.keystore -alias gestor -storepass gestor2024 | grep 'SHA1:' | head -1)
           echo "SHA1 de la firma (para el OAuth de Gmail): $SHA1"
 
@@ -93,10 +93,16 @@ jobs:
       - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.10.22-ci
-          name: Gestor de Tareas v1.10.22 (debug)
+          tag_name: v1.10.23-ci
+          name: Gestor de Tareas v1.10.23 (debug)
           body: |
             APK generada automáticamente por GitHub Actions.
+
+            **v1.10.23 — El permiso de Google ya no se pide en bucle + el chat dice el motivo real**
+
+            - Si ya habías dado el permiso de Gmail y la app volvía a abrir Google cada vez que pedías «Revisa mi correo»: ARREGLADO. Ahora, cuando vuelves de Google, si el permiso quedó pendiente de usar, la app lo consume directamente sin abrir el navegador otra vez.
+            - Byte ya no se queda en «Te abrí Google»: si el intento anterior falló al canjear la llave (casi siempre falta la huella SHA1 en tu proyecto de Google Cloud) o falló al leer (403: falta activar la API de Gmail y añadir tu cuenta en Usuarios de prueba), te dice el motivo CLARO.
+            - Para cerrar el tema del todo en console.cloud.google.com: (1) Credenciales → cliente OAuth Android (paquete com.mitienda.pos.tareas) → añadir la huella SHA-1 D2:08:F9:9C:6F:0B:DF:30:4F:17:CA:F9:3A:B7:22:D5:4C:49:12:8F; (2) activar la API de Gmail; (3) Pantalla de consentimiento → añadir tu cuenta en Usuarios de prueba.
 
             **v1.10.22 — La app vuelve a instalar sola la actualización (como antes)**
 
