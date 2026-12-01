@@ -125,3 +125,12 @@ entregan como release con enlace directo.
 - REGLA de compatibilidad del plan B: depende de la convención de nombres del workflow `Gestor-de-Tareas-v<X>-debug.apk` con tag `v<X>-ci`. Si se cambia el nombre de la APK en el workflow, ajustar la construcción de apkUrl en Actualizador.java.
 - Trampa nueva del sandbox: el botón usa el emoji U+1F50E (🔎, lupa a la derecha), NO U+1F50D (🔍) — verificar codepoints con python antes de anclar replaces.
 - Versiones: VER_APP 1.10.19, «Versión instalada», config.xml, package.json, workflow (tag v1.10.19-ci, name, APK ×2, párrafo v1.10.19 arriba). YAML validado.
+
+## v1.10.20 — La app vuelve a instalar sola la actualización (como antes)
+
+- REPORTE de Manuel: «antes la app reconocía la actualización, la descargaba y ella sola levantaba el instalador; ahora tengo que salir y buscar el fichero en Descargas».
+- CAUSA RAÍZ (confirmada comparando manifests en binario, UTF-16): la APK 1.10.15 tenía `REQUEST_INSTALL_PACKAGES`; la reconstrucción del repo la PERDIÓ (no estaba en ningún plugin.xml ni en el config.xml nuevo). Sin ese permiso, Android bloquea que la app lance el instalador tras descargar → el fichero queda en Descargas y hay que instalarlo a mano. FIX: permiso restaurado vía `<platform name="android"><config-file parent="/manifest" target="AndroidManifest.xml">` en config.xml.
+- Además, `descargar` volvió al mecanismo ORIGINAL de la v1.8.0: descarga DIRECTO a MediaStore Downloads (SDK 29+) y devuelve ESA URI del sistema al instalador (la vieja no usaba FileProvider — verificado en el dex viejo: sin FileProvider/cdpnotif/compartir). Fallback a caché+FileProvider si MediaStore falla; si la descarga se corta, borra el parcial de Descargas.
+- LECCIÓN: al reconstruir un repo desde una APK, sacar el manifest COMPLETO (perms en UTF-16 del binXML) y comparar con el nuevo build; los permisos declarados solo en el config.xml viejo no se recuperan de ningún plugin.
+- Trampa: los strings del binXML/manifest van en UTF-16LE — grep UTF-8 da falsos negativos (REQUEST_INSTALL_PACKAGES «no estaba» y sí).
+- Versiones: VER_APP 1.10.20, «Versión instalada», config.xml, package.json, workflow (tag v1.10.20-ci, name, APK ×2, párrafo v1.10.20 arriba). YAML validado.

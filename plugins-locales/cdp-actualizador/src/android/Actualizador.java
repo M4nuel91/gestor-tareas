@@ -86,10 +86,11 @@ public class Actualizador extends CordovaPlugin {
             final String url = args.optString(0);
             cordova.getThreadPool().execute(new Runnable() {
                 @Override public void run() {
+                    /* v1.10.20: mismo mecanismo que la v1.8.0 original (la que funcionaba): descargar
+                       DIRECTO a Descargas (MediaStore) y devolver ESA URI del sistema al instalador.
+                       Fallback: si MediaStore falla, caché + FileProvider como en 1.10.16-1.10.19. */
+                    Uri msUri = null;
                     try {
-                        File dir = new File(cordova.getContext().getCacheDir(), "compartir");
-                        if (!dir.exists()) dir.mkdirs();
-                        File out = new File(dir, "actualizacion.apk");
                         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
                         c.setConnectTimeout(20000);
                         c.setReadTimeout(60000);
@@ -98,26 +99,53 @@ public class Actualizador extends CordovaPlugin {
                         c.connect();
                         long total = c.getContentLength();
                         InputStream in = c.getInputStream();
-                        FileOutputStream fo = new FileOutputStream(out);
+
+                        OutputStream os = null;
+                        File out = null;
+                        if (Build.VERSION.SDK_INT >= 29) {
+                            try {
+                                ContentValues cv = new ContentValues();
+                                cv.put(MediaStore.Downloads.DISPLAY_NAME, "Gestor-de-Tareas-actualizacion.apk");
+                                cv.put(MediaStore.Downloads.MIME_TYPE, "application/vnd.android.package-archive");
+                                msUri = cordova.getContext().getContentResolver().insert(
+                                        MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                                if (msUri != null) os = cordova.getContext().getContentResolver().openOutputStream(msUri);
+                            } catch (Throwable ignored) { msUri = null; os = null; }
+                        }
+                        if (os == null) {
+                            File dir = new File(cordova.getContext().getCacheDir(), "compartir");
+                            if (!dir.exists()) dir.mkdirs();
+                            out = new File(dir, "actualizacion.apk");
+                            os = new FileOutputStream(out);
+                        }
                         byte[] buf = new byte[16384];
                         long hechos = 0;
                         int n;
                         while ((n = in.read(buf)) > 0) {
-                            fo.write(buf, 0, n);
+                            os.write(buf, 0, n);
                             hechos += n;
                             if (total > 0) {
                                 int pct = (int) Math.min(99, (hechos * 100) / total);
                                 enviar(cb, "{\"p\":" + pct + "}");
                             }
                         }
-                        fo.close();
+                        os.flush();
+                        os.close();
                         in.close();
-                        /* copia a Descargas (MediaStore en 29+; archivo directo antes) */
-                        try { copiarADescargas(out); } catch (Throwable ignored) { }
-                        Uri uri = FileProvider.getUriForFile(cordova.getContext(),
-                                cordova.getContext().getPackageName() + ".cdpnotif", out);
-                        enviar(cb, "{\"fin\":1,\"uri\":\"" + uri.toString() + "\"}");
+
+                        String uri;
+                        if (msUri != null) {
+                            uri = msUri.toString(); /* URI del sistema (MediaProvider): el instalador la lee sin líos */
+                        } else {
+                            try { copiarADescargas(out); } catch (Throwable ignored) { }
+                            uri = FileProvider.getUriForFile(cordova.getContext(),
+                                    cordova.getContext().getPackageName() + ".cdpnotif", out).toString();
+                        }
+                        enviar(cb, "{\"fin\":1,\"uri\":\"" + uri + "\"}");
                     } catch (Throwable e) {
+                        if (msUri != null) { /* limpiar la descarga parcial de Descargas */
+                            try { cordova.getContext().getContentResolver().delete(msUri, null, null); } catch (Throwable ignored) { }
+                        }
                         cb.error("descarga fallo: " + e);
                     }
                 }
