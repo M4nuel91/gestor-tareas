@@ -67,8 +67,8 @@ jobs:
           BT="$ANDROID_HOME/build-tools/33.0.2"
           APK=platforms/android/app/build/outputs/apk/debug/app-debug.apk
           "$BT/zipalign" -f 4 "$APK" "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.20-debug.apk "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.20-debug.apk
+          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.21-debug.apk "$RUNNER_TEMP/alineada.apk"
+          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.21-debug.apk
           SHA1=$(keytool -list -v -keystore firma/gestor.keystore -alias gestor -storepass gestor2024 | grep 'SHA1:' | head -1)
           echo "SHA1 de la firma (para el OAuth de Gmail): $SHA1"
 
@@ -93,10 +93,17 @@ jobs:
       - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.10.20-ci
-          name: Gestor de Tareas v1.10.20 (debug)
+          tag_name: v1.10.21-ci
+          name: Gestor de Tareas v1.10.21 (debug)
           body: |
             APK generada automáticamente por GitHub Actions.
+
+            **v1.10.21 — Bocinita en el chat, copiar con icono y diagnóstico honesto del Gmail**
+
+            - Los mensajes que Byte lee en voz alta muestran una BOCINITA 🔊 junto al texto; tocala para volver a escuchar el mensaje.
+            - El botón Copiar de cada mensaje ahora es un ICONO (como en otros asistentes).
+            - Gmail: si Google no entrega la llave al terminar el permiso, ahora se dice CLARO por qué (casi siempre falta la huella SHA1 de la instalación en tu proyecto de Google Cloud, en console.cloud.google.com/apis/credentials, cliente OAuth Android, paquete com.mitienda.pos.tareas) en vez de pedirla en bucle sin explicación.
+            - El icono de la app instalada vuelve a ser el mismo logo del banner «Organizador».
 
             **v1.10.20 — Widget que habla sin abrir la app + rescate de plugins**
 

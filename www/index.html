@@ -1229,7 +1229,7 @@ var OR_MOD=['inclusionai/ling-3.2-flash:free','baidu/ernie-5.5-flash-preview:fre
 var GQA=''; var GQB=''; /* v1.10.6: clave de Groq (console.groq.com, gratis sin tarjeta) por PARTES igual que las de Gemini; cuando las dos partes se completen, Groq va PRIMERO en la lista de intentos */
 var ASIST_MOD=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-flash-latest']; /* v1.10.6: los FLASH-LITE tienen 500 peticiones/dia de cuota gratis (los flash normales solo 20); gemini-3.5-flash retirado por Google el 8 oct 2026; con respaldo flash-latest */
 /* === v1.8.0: actualizacion automatica desde GitHub Releases === */
-var VER_APP='1.10.20';
+var VER_APP='1.10.21';
 /* v1.10.20: RESCATE de plugins. Si cordova.js cargo pero los cdp* no se engancharon
    al window (pasa en algunos WebView), los cargamos a mano desde plugins/ y los
    publicamos igual. Asi el dictado, los avisos y el widget vuelven a funcionar. */
@@ -3999,7 +3999,7 @@ function vistaAjustes(){
         '<span style="font-weight:700">Buscar actualizaciones al abrir <small style="font-weight:400;color:var(--sub);display:block">Comprueba cada vez que abres o vuelves a la app</small></span></label>'+
       '<button class="btn sec" id="a-actnow" style="margin-top:6px">🔎 Verificar ahora</button>'+
       '<div id="act-estado" style="font-size:12px;color:var(--sub);margin:8px 0 0"></div>'+
-      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.20</b></p></div>',
+      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.21</b></p></div>',
     cuenta: '<h2 class="sec">Cuenta</h2><div class="tar" style="display:flex;align-items:center;gap:12px">'+
       '<span class="avatar" style="width:46px;height:46px;font-size:19px;border-radius:14px;background:var(--pri)">'+esc(inicial(S.sesion))+'</span>'+
       '<div><div style="font-weight:800;font-size:17px">'+esc(S.sesion)+'</div>'+
@@ -6259,6 +6259,12 @@ document.addEventListener('click',function(e){
     else copiarFallback(t,listo);
   }catch(e2){copiarFallback(t,listo);}
 },false);
+/* v1.10.21: bocinita — tocar para volver a escuchar el mensaje de Byte */
+document.addEventListener('click',function(e){
+  var b=e.target&&e.target.closest?e.target.closest('[data-voz]'):null;
+  if(!b)return;
+  asistHabla(b.getAttribute('data-voz')||'');
+},false);
 function copiarFallback(t,listo){
   try{
     var ta=document.createElement('textarea');ta.value=t;
@@ -6269,7 +6275,10 @@ function copiarFallback(t,listo){
   }catch(e3){toast('No pude copiar el mensaje');}
 }
 /* v1.10.16: Byte responde CON VOZ si el usuario activa "Responder con voz" en Ajustes */
-function asistHabla(txt){
+function asistHabla(txt,m){ /* v1.10.21: si va a hablar de verdad, marca el mensaje con voz=1 para la bocinita */
+  try{
+    if(m&&S&&S.asist&&S.asist.voz&&window.cdpNotificaciones&&cdpNotificaciones.hablar)m.voz=1;
+  }catch(e0){}
   try{
     if(!S||!S.asist||!S.asist.voz)return;
     if(!window.cdpNotificaciones||!cdpNotificaciones.hablar)return;
@@ -6343,6 +6352,7 @@ function corEstadoTxt(){ /* v1.10.15: dice si la verificacion se hizo, y si fall
   if(!co.ref)return 'Sin conectar. Toca Conectar Gmail con internet y entra una sola vez con tu cuenta.';
   if(co.ult==='login')return 'Abri Google para dar el permiso: completa los pasos y vuelve a tocar el boton.';
   if(co.ult==='red')return 'La ultima revision no pudo salir a internet (sin red). Con wifi, toca Revisar ahora.';
+  if(co.ult==='canje')return 'Google recibió el permiso pero NO entrego la llave'+(co.ultErr?' (error '+co.ultErr+')':'')+'. Tu cuenta y el telefono estan bien: falta poner la huella SHA1 de esta instalación en tu proyecto de Google Cloud (console.cloud.google.com/apis/credentials, cliente OAuth Android, paquete com.mitienda.pos.tareas) y despues toca Revisar otra vez.'; /* v1.10.21 */
   if(co.ult==='fallo'){
     if(co.ultErr===403)return 'El permiso y el telefono estan bien, pero Google rechaza LEER el correo (error 403). Falta configurar tu proyecto de Google: activa la API de Gmail (console.cloud.google.com/apis/library/gmail.googleapis.com) y anade tu cuenta en Usuarios de prueba (Audience).';
     if(co.ultErr===401)return 'La sesion se caduco (error 401). Toca Revisar ahora con internet: se pide el permiso otra vez.';
@@ -6355,7 +6365,7 @@ function corEstadoHTML(){ /* v1.10.17: el estado del correo CON COLOR: verde = v
   var t=corEstadoTxt(),c='#92400E';
   if(S.correo&&S.correo.ref){
     if(S.correo.ult==='ok')c='#15803D';
-    else if(S.correo.ult==='fallo')c='#B91C1C';
+    else if(S.correo.ult==='fallo'||S.correo.ult==='canje')c='#B91C1C'; /* v1.10.21 */
   }
   return '<span style="color:'+c+'">'+t+'</span>';
 }
@@ -6417,9 +6427,12 @@ function corAtiende(){ /* leer el redirect (com.mitienda.pos.tareas:/oauth2redir
     if(!mc){toast('No se complet\u00f3 el permiso de Google'+(me?' ('+me+')':''));return;}
     fetch('https://oauth2.googleapis.com/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'client_id='+encodeURIComponent(corCid())+'&grant_type=authorization_code&code='+encodeURIComponent(mc)+'&redirect_uri='+encodeURIComponent(corRedirect())+'&code_verifier='+encodeURIComponent(pv2)})
     .then(function(r){return r.json();}).then(function(j){
-      if(j&&j.refresh_token){c.ref=j.refresh_token;c.tok=j.access_token;c.exp=Date.now()+Math.max(60,(+j.expires_in||3600)-120)*1000;guardar();revisarCorreo();}
-      else toast('Google no dio el permiso; intenta de nuevo.');
-    }).catch(function(){toast('No pude conectar con Google.');});
+      if(j&&j.refresh_token){c.ref=j.refresh_token;c.tok=j.access_token;c.exp=Date.now()+Math.max(60,(+j.expires_in||3600)-120)*1000;c.ult='ok';c.ultErr=0;guardar();revisarCorreo();}
+      else{ /* v1.10.21: Google recibio el permiso pero NO entrego la llave: casi siempre falta la huella SHA1 de esta instalacion en el proyecto de Google Cloud */
+        c.ult='canje';c.ultErr=(j&&j.error)?String(j.error):'sin_llave';guardar();
+        toast('Google no entrego la llave'+(j&&j.error?' ('+j.error+')':'')+'. Casi siempre falta la huella SHA1 de la app en tu proyecto de Google; mira el estado del correo en Ajustes.');
+      }
+    }).catch(function(){c.ult='canje';c.ultErr='sin_red';guardar();toast('No pude conectar con Google.');});
   },function(){});}catch(e){}
 }
 function revisarCorreo(cb){
@@ -6812,7 +6825,7 @@ function asistReglas(txt,nota){
     if(!navigator.onLine){r.b='Sin conexi\u00f3n no puedo revisar el correo: enciende el wifi y prueba otra vez.';}
     else{
       r.b='Voy a revisar tu correo, dame unos segundos.';
-      setTimeout(function(){revisarCorreo(function(q){var cq=corMensaje(q);chatPush({b:cq,ts:Date.now(),mod:'ia',j:(q&&q.n)?1:0});asistHabla(cq);render();asistScroll();});},60);
+      setTimeout(function(){revisarCorreo(function(q){var cq=corMensaje(q);var mq={b:cq,ts:Date.now(),mod:'ia',j:(q&&q.n)?1:0};asistHabla(cq,mq);chatPush(mq);render();asistScroll(); /* v1.10.21 */});},60);
     }
   }
   else if(esListar){
@@ -6847,7 +6860,7 @@ function asistEjecutar(tipo,acc){
   acc=acc||{};
   if(tipo==='revisar_correo'){ /* v1.10.9 */
     if(!navigator.onLine){return {extra:'Sin conexi\u00f3n no puedo revisar el correo: enciende el wifi y prueba otra vez.'};}
-    setTimeout(function(){revisarCorreo(function(q){var cq=corMensaje(q);chatPush({b:cq,ts:Date.now(),mod:'ia',j:(q&&q.n)?1:0});asistHabla(cq);render();asistScroll();});},50);
+    setTimeout(function(){revisarCorreo(function(q){var cq=corMensaje(q);var mq={b:cq,ts:Date.now(),mod:'ia',j:(q&&q.n)?1:0};asistHabla(cq,mq);chatPush(mq);render();asistScroll(); /* v1.10.21 */});},50);
     return {extra:'Voy a revisar tu correo, dame unos segundos.'};
   }
   if(tipo==='crear'){
@@ -6900,7 +6913,7 @@ function asistManda(txt){
   var sel='hibrido';try{sel=(S.asist&&S.asist.modo)||'hibrido';}catch(e2){} /* v1.10.15: hibrido | soloia | solooff */
   if(modo!=='ia'){
     if(sel==='soloia'){chatPush({b:'Ahora no hay internet y estás en modo «Solo en línea»: no puedo responder sin conexión. Si quieres que también responda sin wifi, cambia a «Híbrida» en Ajustes.',ts:Date.now(),mod:'ia'});render();asistScroll();return;}
-    var mr=asistReglas(txt,false);chatPush(mr);asistHabla(mr.b); /* v1.10.16 */
+    var mr=asistReglas(txt,false);asistHabla(mr.b,mr);chatPush(mr); /* v1.10.16 */
     render();asistScroll();
     return;
   }
@@ -6909,7 +6922,7 @@ function asistManda(txt){
     PENDE=false;
     if(md==='reglas'){
       if(sel==='soloia'){chatPush({b:'No pude conectar con la IA en línea (estás en modo «Solo en línea»). Revisa el wifi y prueba otra vez.',ts:Date.now(),mod:'ia'});render();asistScroll();return;}
-      var mt=asistReglas(txt,true);chatPush(mt);asistHabla(mt.b); /* v1.10.16 */
+      var mt=asistReglas(txt,true);asistHabla(mt.b,mt);chatPush(mt); /* v1.10.16 */
       render();asistScroll();
       return;
     }
@@ -6920,7 +6933,7 @@ function asistManda(txt){
       if(r2&&r2.extra)m.b=r2.extra; /* v1.10.6: la linea factual de la app SUSTITUYE al msg de la IA (antes salia duplicado) */
       if(r2&&r2.joy)m.j=1;
     }
-    chatPush(m);asistHabla(m.b);render();asistScroll(); /* v1.10.16 */
+    asistHabla(m.b,m);chatPush(m);render();asistScroll(); /* v1.10.16 */
   });
 }
 function vistaAsist(){
@@ -6935,9 +6948,9 @@ function vistaAsist(){
   }
   H.forEach(function(m){
     /* v1.10.16: los botones Copiar se montan junto a la linea de Byte */
-    var cb2=function(t){return '<button type="button" class="ch-copy" data-copy="'+esc(t)+'" style="background:none;border:0;color:var(--sub);font-size:10.5px;padding:2px 6px 6px;align-self:flex-end;cursor:pointer;flex:0 0 auto">Copiar</button>';}; /* v1.10.16: copiar */
+    var cb2=function(t){return '<button type="button" class="ch-copy" data-copy="'+esc(t)+'" title="Copiar" aria-label="Copiar" style="background:none;border:0;color:var(--sub);padding:2px 5px 6px;align-self:flex-end;cursor:pointer;flex:0 0 auto;line-height:0"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>';}; /* v1.10.21: icono de copiar como los asistentes */
     if(m.u!=null)s+='<div class="ch-b u"><div class="ch-txt">'+esc(m.u)+'</div>'+cb2(m.u)+'</div>';
-    else s+='<div class="ch-b b">'+(mas?byteSVG(m.j?'contento':'normal',36):'')+'<div class="ch-txt">'+esc(m.b)+(m.off?'<small class="ch-off">Estoy offline, entiendo \u00f3rdenes simples</small>':'')+'</div>'+cb2(m.b)+'</div>';
+    else s+='<div class="ch-b b">'+(mas?byteSVG(m.j?'contento':'normal',36):'')+'<div class="ch-txt">'+(m.voz?'<button type="button" class="ch-voz" data-voz="'+esc(m.b)+'" title="Escuchar otra vez" aria-label="Escuchar" style="background:none;border:0;cursor:pointer;font-size:13.5px;padding:0 3px 0 0;vertical-align:-2px">\ud83d\udd0a</button>':'')+esc(m.b)+(m.off?'<small class="ch-off">Estoy offline, entiendo \u00f3rdenes simples</small>':'')+'</div>'+cb2(m.b)+'</div>'; /* v1.10.21: bocinita */
   });
   if(PENDE)s+='<div class="ch-b b ch-pensa">'+(mas?byteSVG('pensar',36):'')+'<div class="ch-txt"><i></i><i></i><i></i></div></div>';
   s+='</div>';
@@ -6954,7 +6967,7 @@ function vistaAsist(){
   return s;
 }
 
-  try{window.__DBG={S:function(){return S;},U:function(){return U();},guardar:guardar,render:render,cargar:cargar,parseNatural:parseNatural,choquesDeDia:choquesDeDia,conflictoDe:conflictoDe,proximaHoraLibre:proximaHoraLibre,cargaDia:cargaDia,crearRapido:crearRapido,repOcurre:repOcurre,enfoqueTareas:function(h){return enfoqueTareas(h);},ordenarMiDia:ordenarMiDia,kanbanHTML:kanbanHTML,kanbanMueve:kanbanMueve,marcarEstado:marcarEstado,repHechoHoy:repHechoHoy,importarCalAuto:importarCalAuto,kanbanSuelta:kanbanSuelta,eliminar:eliminar,copiasBackup:copiasBackup,restaurarCopia:restaurarCopia,pomodoroIniciar:pomodoroIniciar,leerCompartido:leerCompartido,tareasDeDia:function(f){return tareasDeDia(f);},POM:function(){return POM;},chequearAct:chequearAct,asistReglas:asistReglas,asistModo:asistModo,asistEjecutar:asistEjecutar,asistManda:asistManda,asistContexto:asistContexto,asistHueco:asistHueco,chatLoad:chatLoad,chatPush:chatPush,chatClear:chatClear,byteSVG:byteSVG,asistClave:asistClave,asistIntentos:asistIntentos,corSha256:corSha256,revisarCorreo:revisarCorreo,corAtiende:corAtiende,corEstadoTxt:corEstadoTxt,corEstadoHTML:corEstadoHTML,resumenGatillo:resumenGatillo,resumenTexto:resumenTexto,semanDatos:semanDatos,semanTexto:semanTexto,corMensaje:corMensaje,corCid:corCid,corRedirect:corRedirect,abrirTareaDesdeAviso:function(id){return abrirTareaDesdeAviso(id);},widgetVoz:function(){return widgetVoz();},asistHabla:function(t){return asistHabla(t);},corAsegura:corAsegura,corPonCid:function(a2,b2){COR_A=String(a2||'');COR_B=String(b2||'');},correoVistaos:function(){return S.correo&&S.correo.vistos.length;},crearTareaDeEvento:crearTareaDeEvento,syncNotif:syncNotif}}catch(e){}
+  try{window.__DBG={S:function(){return S;},U:function(){return U();},guardar:guardar,render:render,cargar:cargar,parseNatural:parseNatural,choquesDeDia:choquesDeDia,conflictoDe:conflictoDe,proximaHoraLibre:proximaHoraLibre,cargaDia:cargaDia,crearRapido:crearRapido,repOcurre:repOcurre,enfoqueTareas:function(h){return enfoqueTareas(h);},ordenarMiDia:ordenarMiDia,kanbanHTML:kanbanHTML,kanbanMueve:kanbanMueve,marcarEstado:marcarEstado,repHechoHoy:repHechoHoy,importarCalAuto:importarCalAuto,kanbanSuelta:kanbanSuelta,eliminar:eliminar,copiasBackup:copiasBackup,restaurarCopia:restaurarCopia,pomodoroIniciar:pomodoroIniciar,leerCompartido:leerCompartido,tareasDeDia:function(f){return tareasDeDia(f);},POM:function(){return POM;},chequearAct:chequearAct,asistReglas:asistReglas,asistModo:asistModo,asistEjecutar:asistEjecutar,asistManda:asistManda,asistContexto:asistContexto,asistHueco:asistHueco,chatLoad:chatLoad,chatPush:chatPush,chatClear:chatClear,byteSVG:byteSVG,asistClave:asistClave,asistIntentos:asistIntentos,corSha256:corSha256,revisarCorreo:revisarCorreo,corAtiende:corAtiende,corEstadoTxt:corEstadoTxt,corEstadoHTML:corEstadoHTML,resumenGatillo:resumenGatillo,resumenTexto:resumenTexto,semanDatos:semanDatos,semanTexto:semanTexto,corMensaje:corMensaje,corCid:corCid,corRedirect:corRedirect,abrirTareaDesdeAviso:function(id){return abrirTareaDesdeAviso(id);},widgetVoz:function(){return widgetVoz();},asistHabla:function(t,m){return asistHabla(t,m);},corAsegura:corAsegura,corPonCid:function(a2,b2){COR_A=String(a2||'');COR_B=String(b2||'');},correoVistaos:function(){return S.correo&&S.correo.vistos.length;},crearTareaDeEvento:crearTareaDeEvento,syncNotif:syncNotif}}catch(e){}
 })();
 </script>
 </body>
