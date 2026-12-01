@@ -1229,7 +1229,7 @@ var OR_MOD=['inclusionai/ling-3.2-flash:free','baidu/ernie-5.5-flash-preview:fre
 var GQA=''; var GQB=''; /* v1.10.6: clave de Groq (console.groq.com, gratis sin tarjeta) por PARTES igual que las de Gemini; cuando las dos partes se completen, Groq va PRIMERO en la lista de intentos */
 var ASIST_MOD=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-flash-latest']; /* v1.10.6: los FLASH-LITE tienen 500 peticiones/dia de cuota gratis (los flash normales solo 20); gemini-3.5-flash retirado por Google el 8 oct 2026; con respaldo flash-latest */
 /* === v1.8.0: actualizacion automatica desde GitHub Releases === */
-var VER_APP='1.10.16';
+var VER_APP='1.10.17';
 var ACTU={chk:0};
 var ACTU_TIPS=[
   'Toca una tarea para ver sus detalles sin entrar a editarla.',
@@ -3890,7 +3890,7 @@ function vistaAjustes(){
       '<label class="switch" for="a-seman" style="margin-top:14px"><input type="checkbox" id="a-seman"'+(S.semanOn?' checked':'')+'><span class="sw"></span><span class="sw-t">Revisi\u00f3n de la semana<small>Aviso suave el domingo a las 19:00 y la tarjeta en Estad\u00edsticas.</small></span></label></div>'+
       '<h2 class="sec">\u2709 Correo (Gmail)</h2><div class="tar">'+
       '<p style="font-size:13px;color:var(--sub);margin:2px 0 8px">Conecta tu Gmail UNA vez: con internet, la app revisa los correos nuevos y convierte en tareas los que piden una acci\u00f3n (etiqueta Correo). El permiso y el token quedan SOLO en este tel\u00e9fono; sin internet no se toca nada.</p>'+
-      '<div id="correo-estado" style="font-size:13px;font-weight:700;margin-bottom:10px">'+corEstadoTxt()+'</div>'+
+      '<div id="correo-estado" style="font-size:13px;font-weight:700;margin-bottom:10px">'+corEstadoHTML()+'</div>'+ /* v1.10.17: estado con color */
       '<button class="btn sec" id="a-correolink">'+(S.correo&&S.correo.ref?'\ud83d\udd0d Revisar ahora':'\ud83d\udd10 Conectar Gmail')+'</button></div>',
     calendario: '<h2 class="sec">📅 Calendario del teléfono</h2><div class="tar">'+
       '<p style="font-size:13px;color:var(--sub);margin:2px 0 8px">Conecta tu agenda con el calendario del móvil: tus tareas con fecha aparecen como eventos del calendario, y los eventos que agende Muse (o cualquier otra app) puedes traerlos aquí con 📥. Todo queda en el teléfono, sin internet.</p>'+
@@ -3942,7 +3942,7 @@ function vistaAjustes(){
         '<input type="checkbox" id="a-actup" '+(S.actUp?'checked':'')+' style="width:20px;height:20px;accent-color:var(--pri)">'+
         '<span style="font-weight:700">Buscar actualizaciones al abrir <small style="font-weight:400;color:var(--sub);display:block">Comprueba cada vez que abres o vuelves a la app</small></span></label>'+
       '<button class="btn sec" id="a-actnow" style="margin-top:6px">🔎 Verificar ahora</button>'+
-      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.16</b></p></div>',
+      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.17</b></p></div>',
     cuenta: '<h2 class="sec">Cuenta</h2><div class="tar" style="display:flex;align-items:center;gap:12px">'+
       '<span class="avatar" style="width:46px;height:46px;font-size:19px;border-radius:14px;background:var(--pri)">'+esc(inicial(S.sesion))+'</span>'+
       '<div><div style="font-weight:800;font-size:17px">'+esc(S.sesion)+'</div>'+
@@ -3958,7 +3958,7 @@ function vistaAjustes(){
       '<button type="button" data-iamodo="solooff" class="'+(S.asist.modo==='solooff'?'on':'')+'">Solo sin conexión</button></div>'+ '<p style="font-size:12px;color:var(--sub);margin:6px 0 0">En modo IA solo se envia tu mensaje y los títulos y horas de tus tareas de los próximos días.</p>'+
       '<button class="btn sec" id="a-asisttest" style="margin:10px 0 0">Probar conexión</button>'+
       '<div id="a-asisttest-res" style="font-size:12.5px;color:var(--sub);margin-top:6px"></div>'+
-      '<p style="font-size:12.5px;margin:10px 0 0">No hace falta poner clave ninguna: la app ya trae la suya incluida. Enciende «Usar IA en línea» y listo. Toca «Probar conexión» para comprobar tu internet y el servicio.</p>'+
+      '<p style="font-size:12.5px;margin:10px 0 0">No hace falta poner clave ninguna: la app ya trae la suya incluida. El modo se elige ARRIBA con los botones Híbrida / Solo en línea / Solo sin conexión. Toca «Probar conexión» para comprobar tu internet y el servicio.</p>'+ /* v1.10.17: texto viejo del interruptor quitado */
       '<label class="switch" for="a-asistmascota" style="margin-top:14px"><input type="checkbox" id="a-asistmascota"'+(S.asist.mascota?' checked':'')+'><span class="sw"></span><span class="sw-t">Mascota Byte<small>El robotito verde acompa\u00f1a el chat; ap\u00e1gala si prefieres solo texto.</small></span></label>'+
       '<label class="switch" for="a-asistvoz" style="margin-top:10px"><input type="checkbox" id="a-asistvoz"'+(S.asist.voz?' checked':'')+'><span class="sw"></span><span class="sw-t">Responder con voz<small>Byte lee en voz alta sus respuestas; ap\u00e1galo si prefieres silencio.</small></span></label>'+
       '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Cuando la IA est\u00e1 encendida solo se env\u00edan tu mensaje y los t\u00edtulos y horas de tus tareas de los pr\u00f3ximos d\u00edas. El modo offline no sale a internet.</p></div>';
@@ -5386,7 +5386,7 @@ function enlazar(){
   var crs=$('a-seman');
   if(crs)crs.addEventListener('change',function(){S.semanOn=crs.checked;guardar();syncNotif();});
   var crl=$('a-correolink');
-  if(crl)crl.addEventListener('click',function(){revisarCorreo(function(q){var st=$('correo-estado');if(st)st.textContent=corEstadoTxt();});});
+  if(crl)crl.addEventListener('click',function(){revisarCorreo(function(q){var st=$('correo-estado');if(st)st.innerHTML=corEstadoHTML();}); /* v1.10.17 */});
   var bmn=$('byte-menu');
   if(bmn)bmn.addEventListener('click',byteMenu);
   document.querySelectorAll('[data-pantalla]').forEach(function(b){b.addEventListener('click',function(){
@@ -6275,6 +6275,14 @@ function corEstadoTxt(){ /* v1.10.15: dice si la verificacion se hizo, y si fall
   if(co.ult==='ok')return 'Sesion verificada'+(co.email?' como '+co.email:'')+': Gmail respondio bien en la ultima revision. Sigo revisando al abrir con internet.';
   return 'Conectado'+(co.email?' como '+co.email:'')+'. Reviso al abrir con internet.';
 }
+function corEstadoHTML(){ /* v1.10.17: el estado del correo CON COLOR: verde = verificado y funcionando; rojo = fallo (casi siempre falta configurar el proyecto en Google Cloud); ambar = sin conectar, sin red o esperando el permiso */
+  var t=corEstadoTxt(),c='#92400E';
+  if(S.correo&&S.correo.ref){
+    if(S.correo.ult==='ok')c='#15803D';
+    else if(S.correo.ult==='fallo')c='#B91C1C';
+  }
+  return '<span style="color:'+c+'">'+t+'</span>';
+}
 function corMensaje(q){
   if(!q)return 'No pude revisar el correo ahora; intenta de nuevo.';
   if(q.sinred)return 'Sin conexion no puedo revisar el correo: enciende el wifi y prueba otra vez.';
@@ -6870,7 +6878,7 @@ function vistaAsist(){
   return s;
 }
 
-  try{window.__DBG={S:function(){return S;},U:function(){return U();},guardar:guardar,render:render,cargar:cargar,parseNatural:parseNatural,choquesDeDia:choquesDeDia,conflictoDe:conflictoDe,proximaHoraLibre:proximaHoraLibre,cargaDia:cargaDia,crearRapido:crearRapido,repOcurre:repOcurre,enfoqueTareas:function(h){return enfoqueTareas(h);},ordenarMiDia:ordenarMiDia,kanbanHTML:kanbanHTML,kanbanMueve:kanbanMueve,marcarEstado:marcarEstado,repHechoHoy:repHechoHoy,importarCalAuto:importarCalAuto,kanbanSuelta:kanbanSuelta,eliminar:eliminar,copiasBackup:copiasBackup,restaurarCopia:restaurarCopia,pomodoroIniciar:pomodoroIniciar,leerCompartido:leerCompartido,tareasDeDia:function(f){return tareasDeDia(f);},POM:function(){return POM;},chequearAct:chequearAct,asistReglas:asistReglas,asistModo:asistModo,asistEjecutar:asistEjecutar,asistManda:asistManda,asistContexto:asistContexto,asistHueco:asistHueco,chatLoad:chatLoad,chatPush:chatPush,chatClear:chatClear,byteSVG:byteSVG,asistClave:asistClave,asistIntentos:asistIntentos,corSha256:corSha256,revisarCorreo:revisarCorreo,corAtiende:corAtiende,corEstadoTxt:corEstadoTxt,resumenGatillo:resumenGatillo,resumenTexto:resumenTexto,semanDatos:semanDatos,semanTexto:semanTexto,corMensaje:corMensaje,corCid:corCid,corRedirect:corRedirect,abrirTareaDesdeAviso:function(id){return abrirTareaDesdeAviso(id);},widgetVoz:function(){return widgetVoz();},asistHabla:function(t){return asistHabla(t);},corAsegura:corAsegura,corPonCid:function(a2,b2){COR_A=String(a2||'');COR_B=String(b2||'');},correoVistaos:function(){return S.correo&&S.correo.vistos.length;},crearTareaDeEvento:crearTareaDeEvento,syncNotif:syncNotif}}catch(e){}
+  try{window.__DBG={S:function(){return S;},U:function(){return U();},guardar:guardar,render:render,cargar:cargar,parseNatural:parseNatural,choquesDeDia:choquesDeDia,conflictoDe:conflictoDe,proximaHoraLibre:proximaHoraLibre,cargaDia:cargaDia,crearRapido:crearRapido,repOcurre:repOcurre,enfoqueTareas:function(h){return enfoqueTareas(h);},ordenarMiDia:ordenarMiDia,kanbanHTML:kanbanHTML,kanbanMueve:kanbanMueve,marcarEstado:marcarEstado,repHechoHoy:repHechoHoy,importarCalAuto:importarCalAuto,kanbanSuelta:kanbanSuelta,eliminar:eliminar,copiasBackup:copiasBackup,restaurarCopia:restaurarCopia,pomodoroIniciar:pomodoroIniciar,leerCompartido:leerCompartido,tareasDeDia:function(f){return tareasDeDia(f);},POM:function(){return POM;},chequearAct:chequearAct,asistReglas:asistReglas,asistModo:asistModo,asistEjecutar:asistEjecutar,asistManda:asistManda,asistContexto:asistContexto,asistHueco:asistHueco,chatLoad:chatLoad,chatPush:chatPush,chatClear:chatClear,byteSVG:byteSVG,asistClave:asistClave,asistIntentos:asistIntentos,corSha256:corSha256,revisarCorreo:revisarCorreo,corAtiende:corAtiende,corEstadoTxt:corEstadoTxt,corEstadoHTML:corEstadoHTML,resumenGatillo:resumenGatillo,resumenTexto:resumenTexto,semanDatos:semanDatos,semanTexto:semanTexto,corMensaje:corMensaje,corCid:corCid,corRedirect:corRedirect,abrirTareaDesdeAviso:function(id){return abrirTareaDesdeAviso(id);},widgetVoz:function(){return widgetVoz();},asistHabla:function(t){return asistHabla(t);},corAsegura:corAsegura,corPonCid:function(a2,b2){COR_A=String(a2||'');COR_B=String(b2||'');},correoVistaos:function(){return S.correo&&S.correo.vistos.length;},crearTareaDeEvento:crearTareaDeEvento,syncNotif:syncNotif}}catch(e){}
 })();
 </script>
 </body>

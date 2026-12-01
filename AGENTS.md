@@ -99,3 +99,12 @@ entregan como release con enlace directo.
   debug terminan con `process.exit(0)`.
 - Las pruebas se corren con `node /tmp/test-agenda.js` (suite jsdom) antes de cada
   entrega: objetivo 0 FALLAS.
+
+## v1.10.17 — Estado del correo con color + modo de la IA aclarado
+
+- `corEstadoHTML()` nueva (junto a `corEstadoTxt()`): pinta el estado de Gmail en Ajustes → Correo con color: VERDE `#15803D` = verificado (`ult==='ok'`), ROJO `#B91C1C` = fallo (403 config de Google Cloud, 401 sesión, otros), ÁMBAR `#92400E` = sin conectar / sin red / esperando permiso / sin `ref`. El div `#correo-estado` usa `innerHTML=corEstadoHTML()` y se refresca tras cada revisión.
+- Texto viejo «Usar IA en línea» QUITADO de la sección Byte de Ajustes (el interruptor ya no existe; el modo se elige con los botones Híbrida / Solo en línea / Solo sin conexión, `S.asist.modo`). Ese texto viejo confundía a Manuel.
+- Importante para diagnosticar: el estado ROJO con 403 NO es bug de la app — Manuel debe activar la API de Gmail (console.cloud.google.com/apis/library/gmail.googleapis.com?project=gen-lang-client-0637065603) y añadirse en Usuarios de prueba (console.cloud.google.com/auth/audience?project=...). Además la SHA-1 nueva del keystore CI (`D2:08:F9:9C:6F:0B:DF:30:4F:17:CA:F9:3A:B7:22:D5:4C:49:12:8F`) tiene que estar en el cliente OAuth Android (paquete com.mitienda.pos.tareas).
+- Versiones: VER_APP 1.10.17, "Versión instalada", config.xml, workflow (tag v1.10.17-ci, name, APK ×2, párrafo n1.10.17 arriba). YAML validado.
+- Suite: 85 OK, 0 FALLAS (nuevos checks: corEstadoHTML existe, refresco con innerHTML, texto viejo fuera, __DBG, ROJO con 403, VERDE tras revisión buena — ojo: la semilla del test verde necesita `ref` además de tok/exp, si no el estado correcto es ámbar).
+- Trampa del sandbox: poner un comentario JS `/* ... */` DESPUÉS del texto pero antes de `</p>'` lo deja DENTRO del string HTML (se mostraría en pantalla); el comentario va después del `+`.
