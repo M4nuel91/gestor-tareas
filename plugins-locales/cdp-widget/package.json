@@ -1,0 +1,17 @@
+{
+  "name": "cdp-widget",
+  "version": "1.0.0",
+  "description": "cdp-widget (plugin local de Gestor de Tareas)",
+  "cordova": {
+    "id": "cdp-widget",
+    "platforms": [
+      "android"
+    ]
+  },
+  "keywords": [
+    "cordova",
+    "android",
+    "gestor-tareas"
+  ],
+  "license": "Apache-2.0"
+}

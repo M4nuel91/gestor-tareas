@@ -1,0 +1,17 @@
+{
+  "name": "cdp-actualizador",
+  "version": "1.0.0",
+  "description": "cdp-actualizador (plugin local de Gestor de Tareas)",
+  "cordova": {
+    "id": "cdp-actualizador",
+    "platforms": [
+      "android"
+    ]
+  },
+  "keywords": [
+    "cordova",
+    "android",
+    "gestor-tareas"
+  ],
+  "license": "Apache-2.0"
+}

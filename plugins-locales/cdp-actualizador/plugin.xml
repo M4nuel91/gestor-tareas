@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='utf-8'?>
+<plugin xmlns="http://apache.org/cordova/ns/plugins/1.0" xmlns:android="http://schemas.android.com/apk/res/android" id="cdp-actualizador" version="1.10.16">
+    <name>CdpActualizador</name>
+    <description>Busca releases nuevas en GitHub, descarga la APK con progreso y abre el instalador.</description>
+    <license>Apache 2.0</license>
+
+    <js-module src="www/actualizador.js" name="Actualizador">
+        <clobbers target="cdpActualizador" />
+    </js-module>
+
+    <platform name="android">
+        <config-file target="res/xml/config.xml" parent="/*">
+            <feature name="CdpActualizador">
+                <param name="android-package" value="com.tareas.upd.Actualizador" />
+            </feature>
+        </config-file>
+
+        <source-file src="src/android/Actualizador.java" target-dir="src/com/tareas/upd" />
+    </platform>
+</plugin>

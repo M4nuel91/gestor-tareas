@@ -1,0 +1,19 @@
+{
+  "name": "gestor-tareas",
+  "displayName": "Gestor de Tareas",
+  "version": "1.10.16",
+  "description": "Organizador de tareas personal: pendientes, vencimientos, recordatorios, notas de voz y linea de tiempo. 100% offline.",
+  "author": "Vibe Nuage Agent",
+  "license": "Apache-2.0",
+  "scripts": {
+    "build": "cordova build android"
+  },
+  "devDependencies": {
+    "cordova": "^12.0.0"
+  },
+  "keywords": [
+    "cordova",
+    "tareas",
+    "agenda"
+  ]
+}

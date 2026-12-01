@@ -1,0 +1,17 @@
+{
+  "name": "cdp-cuenta",
+  "version": "1.0.0",
+  "description": "cdp-cuenta (plugin local de Gestor de Tareas)",
+  "cordova": {
+    "id": "cdp-cuenta",
+    "platforms": [
+      "android"
+    ]
+  },
+  "keywords": [
+    "cordova",
+    "android",
+    "gestor-tareas"
+  ],
+  "license": "Apache-2.0"
+}

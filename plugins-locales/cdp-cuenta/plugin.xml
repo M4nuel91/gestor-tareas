@@ -1,0 +1,47 @@
+<?xml version='1.0' encoding='utf-8'?>
+<plugin xmlns="http://apache.org/cordova/ns/plugins/1.0" xmlns:android="http://schemas.android.com/apk/res/android" id="cdp-cuenta" version="1.10.16">
+    <name>CdpCuenta</name>
+    <description>Conector de cuenta: abre Google para el permiso y recibe el redirect (OAuth PKCE). Todo queda en el telefono.</description>
+    <license>Apache 2.0</license>
+
+    <js-module src="www/cuenta.js" name="CdpCuenta">
+        <clobbers target="cdpCuenta" />
+    </js-module>
+
+    <platform name="android">
+        <config-file target="res/xml/config.xml" parent="/*">
+            <feature name="CdpCuenta">
+                <param name="android-package" value="com.tareas.cuenta.CdpCuenta" />
+            </feature>
+        </config-file>
+
+        <config-file target="AndroidManifest.xml" parent="/manifest/application">
+            <activity android:name="com.tareas.cuenta.CuentaActivity" android:exported="true"
+                      android:theme="@android:style/Theme.Translucent.NoTitleBar"
+                      android:launchMode="singleTask"
+                      android:excludeFromRecents="true" android:noHistory="true">
+                <intent-filter android:priority="999">
+                    <action android:name="android.intent.action.VIEW" />
+                    <category android:name="android.intent.category.DEFAULT" />
+                    <category android:name="android.intent.category.BROWSABLE" />
+                    <data android:scheme="com.mitienda.pos.tareas" />
+                </intent-filter>
+                <intent-filter android:priority="900">
+                    <action android:name="android.intent.action.VIEW" />
+                    <category android:name="android.intent.category.DEFAULT" />
+                    <category android:name="android.intent.category.BROWSABLE" />
+                    <data android:scheme="com.googleusercontent.apps.374835376880-tl2uet2g7d76rj9ac3l6e5vbmmkgq4js" />
+                </intent-filter>
+                <intent-filter android:priority="800">
+                    <action android:name="android.intent.action.VIEW" />
+                    <category android:name="android.intent.category.DEFAULT" />
+                    <category android:name="android.intent.category.BROWSABLE" />
+                    <data android:scheme="gestortareas" android:host="oauth" />
+                </intent-filter>
+            </activity>
+        </config-file>
+
+        <source-file src="src/android/CdpCuenta.java" target-dir="src/com/tareas/cuenta" />
+        <source-file src="src/android/CuentaActivity.java" target-dir="src/com/tareas/cuenta" />
+    </platform>
+</plugin>

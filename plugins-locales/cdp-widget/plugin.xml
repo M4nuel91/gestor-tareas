@@ -1,0 +1,37 @@
+<?xml version='1.0' encoding='utf-8'?>
+<plugin xmlns="http://apache.org/cordova/ns/plugins/1.0" xmlns:android="http://schemas.android.com/apk/res/android" id="cdp-widget" version="1.10.16">
+    <name>CdpWidget</name>
+    <description>Widget del escritorio: tareas de hoy con check tocable y boton rojo para hablar a Byte.</description>
+    <license>Apache 2.0</license>
+
+    <js-module src="www/widget.js" name="Widget">
+        <clobbers target="cdpWidget" />
+    </js-module>
+
+    <platform name="android">
+        <config-file target="res/xml/config.xml" parent="/*">
+            <feature name="CdpWidget">
+                <param name="android-package" value="com.tareas.notif.CdpWidget" />
+            </feature>
+        </config-file>
+
+        <config-file target="AndroidManifest.xml" parent="/manifest/application">
+            <receiver android:name="com.tareas.notif.WidgetProvider" android:exported="false">
+                <intent-filter>
+                    <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                </intent-filter>
+                <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info" />
+            </receiver>
+            <receiver android:name="com.tareas.notif.WidgetTarea" android:exported="false" />
+        </config-file>
+
+        <source-file src="src/android/CdpWidget.java" target-dir="src/com/tareas/notif" />
+        <source-file src="src/android/WidgetProvider.java" target-dir="src/com/tareas/notif" />
+        <source-file src="src/android/WidgetTarea.java" target-dir="src/com/tareas/notif" />
+        <resource-file src="res/layout/widget.xml" target="res/layout/widget.xml" />
+        <resource-file src="res/xml/widget_info.xml" target="res/xml/widget_info.xml" />
+        <resource-file src="res/drawable/widget_bg.xml" target="res/drawable/widget_bg.xml" />
+        <resource-file src="res/drawable/widget_boton_rojo.xml" target="res/drawable/widget_boton_rojo.xml" />
+        <resource-file src="res/drawable/widget_check.xml" target="res/drawable/widget_check.xml" />
+    </platform>
+</plugin>

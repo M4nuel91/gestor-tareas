@@ -1,0 +1,101 @@
+# Gestor de Tareas — AGENTS.md (repo de Manuel: M4nuel91/gestor-tareas)
+
+App personal de agenda en Cordova, 100% offline por defecto. Datos en localStorage
+(`mtp_organizador_tareas`). Las APIs (IA, Gmail) solo se usan cuando el usuario las
+activa. Las APKs se generan SIEMPRE por GitHub CI (nunca en la PC de Manuel) y se
+entregan como release con enlace directo.
+
+## Historia crítica: reconstrucción del repositorio (diciembre 2026)
+
+- La cuenta anterior de GitHub (`nicoletenicolas6-star`) fue BORRADA: se perdieron el
+  repo, todos los releases y el release `ci-keys` con el keystore de firma.
+  SHA-1 vieja (ya inservible): `08:3F:15:4D:E4:7A:F3:2C:0E:CE:DB:B5:6B:80:10:B4:95:F6:DA:8F`.
+- Manuel creó este repo público `M4nuel91/gestor-tareas` y subió la última APK que
+  tenía instalada (`Gestor de Tareas.apk`, v1.10.15). De ahí se RECUPERÓ el código
+  completo de `www/index.html` (v1.10.15) y los puentes JS de los plugins.
+- Todo el proyecto se reconstruyó: `config.xml`, `package.json`, `res/icon.png` y los
+  6 plugins locales (Java + recursos + plugin.xml). Plugins nuevos completos:
+  `cdp-cuenta` (OAuth), `cdp-actualizador` (auto-actualización), `cdp-widget`
+  (widget con check tocable + botón rojo de voz).
+- CONSECUENCIA: el keystore es NUEVO → las APKs tienen OTRA firma. Hay que
+  desinstalar la app vieja (perdería datos: sacar respaldo desde Ajustes antes) e
+  instalar la nueva. La SHA-1 NUEVA sale en el log de CI y hay que añadirla al
+  cliente OAuth Android del proyecto Google Cloud `gen-lang-client-0637065603`
+  (paquete `com.mitienda.pos.tareas`).
+
+## Estructura
+
+- `www/index.html` — TODA la app (~5.900 líneas). Un solo script IIFE "use strict".
+- `config.xml` — id `com.mitienda.pos.tareas`, version = versión de la app.
+- `plugins-locales/` — cdp-notificaciones, cdp-contactos, cordova-plugin-saf-mediastore,
+  cdp-cuenta, cdp-widget, cdp-actualizador. Cada uno con `plugin.xml` (+ `package.json`).
+- `.github/workflows/build-apk.yml` — build Cordova (cordova-android 12.0.1, Gradle
+  8.0.2, build-tools 33.0.2, android-33), keystore estable en el release `ci-keys`
+  (se genera y sube en la primera ejecución; luego se restaura), firma con apksigner,
+  eco de la SHA-1, release `vX-ci` con la APK.
+
+## Reglas de entrega (obligatorias)
+
+- NO borrar el release `ci-keys` jamás (firma estable). NO borrar releases viejos.
+- Commits SIEMPRE con `--no-gpg-sign`. Push doble: rama de trabajo + `HEAD:main`
+  (main dispara CI).
+- NO fusionar PRs. NO usar workflow_dispatch (a Manuel le da 403).
+- Sincronizar versiones en CADA release: `VER_APP` en index.html, línea
+  «Versión instalada», `config.xml`, y en el workflow: tag `vX-ci`, nombre,
+  nombre de APK y un párrafo de notas NUEVO arriba de los viejos (los viejos NO se
+  borran; indentación de los párrafos del body: 12 espacios — validar el YAML con
+  `python3 -c "import yaml; yaml.safe_load(open('.github/workflows/build-apk.yml'))"`).
+- Si Gradle falla de forma temporera (p.ej. no resuelve
+  `io.github.g00fy2:versioncompare:1.4.1`), reintentar con commit vacío
+  `--no-gpg-sign` + push doble.
+- Ciclo: Manuel prueba UNA APK por versión y reporta; verificar de verdad (suite
+  local + comprobaciones en vivo contra servicios cuando aplique) antes de entregar.
+
+## OAuth de Gmail (todo lo aprendido)
+
+- Client ID (Android, PKCE), incrustado en DOS partes (`COR_A`+`COR_B`, nunca junto):
+  `374835376880-tl2uet2g7d76` + `rj9ac3l6e5vbmmkgq4js.apps.googleusercontent.com`.
+- Redirect VÁLIDO: `com.mitienda.pos.tareas:/oauth2redirect` (nombre del paquete).
+  El de ID invertido `com.googleusercontent.apps.<CID>:/oauth2redirect` da
+  Error 400: redirect_uri_mismatch (verificado en vivo contra accounts.google.com).
+- `corAsegura`: si el refresh falla (invalid_grant), limpia ref/tok/exp y abre el
+  navegador UNA vez para pedir el permiso de nuevo (desde v1.10.14).
+- Pendiente del lado de Manuel: activar la API de Gmail del proyecto y añadir
+  `bayonhernandezm@gmail.com` en Usuarios de prueba (error 403) + añadir la SHA-1
+  nueva del keystore nuevo al cliente OAuth Android.
+
+## v1.10.16 (lote de mejoras sobre la reconstrucción)
+
+- Chat sale AL FINAL al entrar (asistScroll tras render).
+- Rayitas del menú (`#byte-menu`) en el banner «Organizador» (cabHTML) en Modo Byte;
+  se quitó la fila de navegación de abajo en Modo Byte (duplicada).
+- Botón «Copiar» junto a cada mensaje del chat (clipboard + fallback execCommand;
+  delegación global en `[data-copy]`).
+- Correo: `corUno` recoge TODOS los correos nuevos (`all`); `corMensaje` los lista;
+  la revisión automática (sin callback) muestra notificación del sistema con el total.
+  Los que piden acción siguen creando tareas con etiqueta «Correo».
+- NLP offline ampliado (sinónimos en asistReglas + prefijos en asistCrear).
+- Voz: ajuste `S.asist.voz` («Responder con voz» en Ajustes → Byte, migración en
+  cargar()); `asistHabla()` llama `cdpNotificaciones.hablar` (TTS de Android) tras
+  cada respuesta de Byte.
+- Widget: botón ROJO (`cdp.WVOZ` → prefs `voz_pide`; JS `cdpWidget.voz()`) abre la
+  app en el chat y arranca el dictado sin tocar nada más.
+- Notificación de tarea → diálogo `modalOp` con la información y botones
+  Editar / Marcar como hecha (ya no abre el formulario directo).
+- Plugin cdp-notificaciones extendido: calPermisos/calInsertar/calBorrar/calEventos,
+  leerCompartido, dictar/dictarParar (SpeechRecognizer es-ES), hablar (TextToSpeech).
+  Permisos READ/WRITE_CALENDAR en plugin.xml.
+
+## Trampas del entorno (lecciones)
+
+- La palabra NOTIFICATION aparece enmascarada (`***`) en lecturas del sandbox: los
+  ficheros están BIEN; editar con python, nunca pegando el texto enmascarado.
+- `write_file` falla de forma intermitente con contenido grande ("Field required:
+  path"): usar heredoc bash + python para ficheros largos.
+- En los heredocs, para dejar `\uXXXX` LITERALES en el JS/Java usar `\\uXXXX` en el
+  código python.
+- En `re.sub`, el reemplazo no puede llevar `\u`: usar `lambda mm: TEXTO`.
+- jsdom: `window.__DBG`, `window.localStorage` siempre cualificados; los scripts de
+  debug terminan con `process.exit(0)`.
+- Las pruebas se corren con `node /tmp/test-agenda.js` (suite jsdom) antes de cada
+  entrega: objetivo 0 FALLAS.
