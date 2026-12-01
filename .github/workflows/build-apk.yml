@@ -67,8 +67,8 @@ jobs:
           BT="$ANDROID_HOME/build-tools/33.0.2"
           APK=platforms/android/app/build/outputs/apk/debug/app-debug.apk
           "$BT/zipalign" -f 4 "$APK" "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.23-debug.apk "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.23-debug.apk
+          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.24-debug.apk "$RUNNER_TEMP/alineada.apk"
+          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.24-debug.apk
           SHA1=$(keytool -list -v -keystore firma/gestor.keystore -alias gestor -storepass gestor2024 | grep 'SHA1:' | head -1)
           echo "SHA1 de la firma (para el OAuth de Gmail): $SHA1"
 
@@ -93,10 +93,15 @@ jobs:
       - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.10.23-ci
-          name: Gestor de Tareas v1.10.23 (debug)
+          tag_name: v1.10.24-ci
+          name: Gestor de Tareas v1.10.24 (debug)
           body: |
             APK generada automáticamente por GitHub Actions.
+
+            **v1.10.24 — El estado del correo ya SIEMPRE dice que paso**
+
+            - Corregido un bug real: si Google no entregaba la llave al canjear el permiso, el estado se quedaba en «Sin conectar» sin explicar nada (el diagnostico existia pero estaba tapado: solo se mostraba cuando ya habia sesion). Ahora el estado en ROJO explica el motivo real (huella SHA-1 pendiente, error concreto) aunque no haya sesion todavia.
+            - Si ya pusiste la huella SHA-1 y sale rojo con «error invalid_grant» u otro: espera 15-30 minutos (Google tarda en aplicarla) y toca «Revisar ahora» otra vez. Si sigue, mandame captura del texto completo del estado.
 
             **v1.10.23 — El permiso de Google ya no se pide en bucle + el chat dice el motivo real**
 

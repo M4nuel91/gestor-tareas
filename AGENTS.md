@@ -168,3 +168,13 @@ entregan como release con enlace directo.
 - Client ID verificado VÁLIDO en vivo (token endpoint responde invalid_grant con código falso, no invalid_client). El cierre del 403/canje lo tiene Manuel: SHA-1 D2:08:F9:9C:6F:0B:DF:30:4F:17:CA:F9:3A:B7:22:D5:4C:49:12:8F en el cliente OAuth Android + API de Gmail activada + Usuarios de prueba.
 - Simulación en sandbox (node): CASO1 pendiente consumido sin abrir navegador y canje OK; CASO3 canje fallo → toast + respaldo abriendo navegador; CASO4 corAtiende delega OK. node --check del JS extraído OK.
 - Versiones: VER_APP 1.10.23, «Versión instalada», config.xml, package.json, workflow (tag v1.10.23-ci, name, APK ×2, párrafo v1.10.23 arriba). YAML validado.
+
+
+## v1.10.24 — El estado del correo SIEMPRE explica el canje fallido (bug del mensaje tapado)
+
+- REPORTE de Manuel: hizo TODO bien (añadió la huella SHA-1 D2:08:...:8F al cliente OAuth Android), dio permiso en Google (con «app no verificada» → Continuar), volvió a la app y el estado seguía en «Sin conectar» sin decir NADA del motivo.
+- CAUSA (bug real de la v1.10.21, cazado leyendo corEstadoTxt): la rama `ult==='canje'` (la que explica la SHA-1) estaba DESPUÉS del `if(!co.ref)return 'Sin conectar...'`. Pero cuando el canje falla justamente NO hay `ref` (Google no entregó la llave) → el diagnóstico era CÓDIGO MUERTO: la app siempre caía en «Sin conectar». Lo mismo en corEstadoHTML: el rojo solo aplicaba si había `ref`.
+- FIX: `corEstadoTxt()` ahora evalúa `canje` y `login` ANTES del `!co.ref` (orden: canje → login → !co.ref → red → fallo → ok); `corEstadoHTML()` pinta ROJO también con `ult==='canje'` aunque no haya llave.
+- Contexto de la sesión de Manuel: el 403 «activa la API de Gmail + usuarios de prueba» que le salió antes es la PANTALLA de Google (config del proyecto); la huella SHA-1 ya la puso. El mensaje de estado de la app ahora es la brújula: si sale rojo con canje, dice exactamente qué revisar.
+- Versiones: VER_APP 1.10.24, «Versión instalada», config.xml, package.json, workflow (tag v1.10.24-ci, APK ×2, párrafo arriba de v1.10.23). YAML validado (yaml.safe_load) ANTES de escribir al repo (escritura validada vía /tmp).
+- Suite: 105 OK, 0 FALLAS (check nuevo 13b: corEstadoTxt explica el canje SIN llave + corEstadoHTML rojo sin ref). Lección de suite: al subir versión, actualizar TODOS los checks que pegan contra el string de versión (hay 2 con regex, no solo los indexOf).

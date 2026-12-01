@@ -1229,7 +1229,7 @@ var OR_MOD=['inclusionai/ling-3.2-flash:free','baidu/ernie-5.5-flash-preview:fre
 var GQA=''; var GQB=''; /* v1.10.6: clave de Groq (console.groq.com, gratis sin tarjeta) por PARTES igual que las de Gemini; cuando las dos partes se completen, Groq va PRIMERO en la lista de intentos */
 var ASIST_MOD=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-flash-latest']; /* v1.10.6: los FLASH-LITE tienen 500 peticiones/dia de cuota gratis (los flash normales solo 20); gemini-3.5-flash retirado por Google el 8 oct 2026; con respaldo flash-latest */
 /* === v1.8.0: actualizacion automatica desde GitHub Releases === */
-var VER_APP='1.10.23';
+var VER_APP='1.10.24';
 /* v1.10.20: RESCATE de plugins. Si cordova.js cargo pero los cdp* no se engancharon
    al window (pasa en algunos WebView), los cargamos a mano desde plugins/ y los
    publicamos igual. Asi el dictado, los avisos y el widget vuelven a funcionar. */
@@ -3999,7 +3999,7 @@ function vistaAjustes(){
         '<span style="font-weight:700">Buscar actualizaciones al abrir <small style="font-weight:400;color:var(--sub);display:block">Comprueba cada vez que abres o vuelves a la app</small></span></label>'+
       '<button class="btn sec" id="a-actnow" style="margin-top:6px">🔎 Verificar ahora</button>'+
       '<div id="act-estado" style="font-size:12px;color:var(--sub);margin:8px 0 0"></div>'+
-      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.23</b></p></div>',
+      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.24</b></p></div>',
     cuenta: '<h2 class="sec">Cuenta</h2><div class="tar" style="display:flex;align-items:center;gap:12px">'+
       '<span class="avatar" style="width:46px;height:46px;font-size:19px;border-radius:14px;background:var(--pri)">'+esc(inicial(S.sesion))+'</span>'+
       '<div><div style="font-weight:800;font-size:17px">'+esc(S.sesion)+'</div>'+
@@ -6349,10 +6349,10 @@ function corEstadoTxt(){ /* v1.10.15: dice si la verificacion se hizo, y si fall
   if(!corCid())return 'Falta la llave de Google (Manuel la incluye en la proxima version).';
   if(!S.correo)return 'Sin conectar. Enciende el wifi y toca Conectar Gmail.';
   var co=S.correo;
-  if(!co.ref)return 'Sin conectar. Toca Conectar Gmail con internet y entra una sola vez con tu cuenta.';
+  if(co.ult==='canje')return 'Google recibió el permiso pero NO entrego la llave'+(co.ultErr?' (error '+co.ultErr+')':'')+'. Tu cuenta y el telefono estan bien: falta poner la huella SHA1 de esta instalación en tu proyecto de Google Cloud (console.cloud.google.com/apis/credentials, cliente OAuth Android, paquete com.mitienda.pos.tareas) y despues toca Revisar otra vez.'; /* v1.10.24: ANTES del !co.ref (cuando el canje falla NO hay llave y este mensaje quedaba inalcanzable) */
   if(co.ult==='login')return 'Abri Google para dar el permiso: completa los pasos y vuelve a tocar el boton.';
+  if(!co.ref)return 'Sin conectar. Toca Conectar Gmail con internet y entra una sola vez con tu cuenta.';
   if(co.ult==='red')return 'La ultima revision no pudo salir a internet (sin red). Con wifi, toca Revisar ahora.';
-  if(co.ult==='canje')return 'Google recibió el permiso pero NO entrego la llave'+(co.ultErr?' (error '+co.ultErr+')':'')+'. Tu cuenta y el telefono estan bien: falta poner la huella SHA1 de esta instalación en tu proyecto de Google Cloud (console.cloud.google.com/apis/credentials, cliente OAuth Android, paquete com.mitienda.pos.tareas) y despues toca Revisar otra vez.'; /* v1.10.21 */
   if(co.ult==='fallo'){
     if(co.ultErr===403)return 'El permiso y el telefono estan bien, pero Google rechaza LEER el correo (error 403). Falta configurar tu proyecto de Google: activa la API de Gmail (console.cloud.google.com/apis/library/gmail.googleapis.com) y anade tu cuenta en Usuarios de prueba (Audience).';
     if(co.ultErr===401)return 'La sesion se caduco (error 401). Toca Revisar ahora con internet: se pide el permiso otra vez.';
@@ -6363,7 +6363,7 @@ function corEstadoTxt(){ /* v1.10.15: dice si la verificacion se hizo, y si fall
 }
 function corEstadoHTML(){ /* v1.10.17: el estado del correo CON COLOR: verde = verificado y funcionando; rojo = fallo (casi siempre falta configurar el proyecto en Google Cloud); ambar = sin conectar, sin red o esperando el permiso */
   var t=corEstadoTxt(),c='#92400E';
-  if(S.correo&&S.correo.ref){
+  if(S.correo&&(S.correo.ref||S.correo.ult==='canje')){ /* v1.10.24: canje en ROJO aunque no haya llave */
     if(S.correo.ult==='ok')c='#15803D';
     else if(S.correo.ult==='fallo'||S.correo.ult==='canje')c='#B91C1C'; /* v1.10.21 */
   }
