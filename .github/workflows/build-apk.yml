@@ -67,8 +67,8 @@ jobs:
           BT="$ANDROID_HOME/build-tools/33.0.2"
           APK=platforms/android/app/build/outputs/apk/debug/app-debug.apk
           "$BT/zipalign" -f 4 "$APK" "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.27-debug.apk "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.27-debug.apk
+          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.28-debug.apk "$RUNNER_TEMP/alineada.apk"
+          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.28-debug.apk
           SHA1=$(keytool -list -v -keystore firma/gestor.keystore -alias gestor -storepass gestor2024 | grep 'SHA1:' | head -1)
           echo "SHA1 de la firma (para el OAuth de Gmail): $SHA1"
 
@@ -93,10 +93,18 @@ jobs:
       - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.10.27-ci
-          name: Gestor de Tareas v1.10.27 (debug)
+          tag_name: v1.10.28-ci
+          name: Gestor de Tareas v1.10.28 (debug)
           body: |
             APK generada automáticamente por GitHub Actions.
+
+            **v1.10.28 — Enviar correos desde Byte + contactos + los filtros de Correos ya se ven**
+
+            - ARREGLADO: en la pestaña Correos, la fila de filtros («Todos», «Sin leer», remitentes) salía INVISIBLE en algunos teléfonos (texto negro sobre fondo oscuro). Ya se ve bien.
+            - NUEVO: pídele a Byte «envía correo a maria@gmail.com: el texto» y lo envía de verdad. Google pedirá UNA vez un permiso extra de envío: acéptalo. Si el destinatario ya te escribió antes, basta el nombre: «envía correo a maria: …».
+            - NUEVO: «mis contactos» — Byte te dice cuántos contactos tienes en el teléfono y te nombra los primeros (pide el permiso de Android UNA vez).
+            - NUEVO: interruptor «Tarea de TODO correo» en la pestaña Correos: enciéndelo y CADA correo nuevo crea su tarea, no solo los que piden acción.
+            - NUEVO: botón «Cambiar cuenta de Gmail» en la pestaña Correos (por si algún día quieres usar otra cuenta).
 
             **v1.10.27 — La pestaña Correos ya sale en el menú de Byte y «mis correos» funciona siempre**
 

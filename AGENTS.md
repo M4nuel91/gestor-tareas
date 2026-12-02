@@ -219,3 +219,18 @@ entregan como release con enlace directo.
 - Versiones: VER_APP 1.10.27, «Versión instalada <b>1.10.27</b>», config.xml, package.json, workflow (tag v1.10.27-ci, APK ×2, párrafo arriba de v1.10.26). YAML validado.
 - Suite: 133 OK, 0 FALLAS (sección 15: item correos en byteMenu, corChatRama existe, intercept en asistManda, corFiltradas en __DBG). Simulación offline en vivo: «mis correos» y «correos de maria» → «Voy a buscar tus correos...», «hola hola hola» → saludo.
 - PENDIENTE v1.10.28+: ENVIAR correo desde el asistente (scope gmail.send → pide permiso extra UNA vez), ver contactos desde Byte, interruptor «crear tarea de TODO correo», «Cambiar cuenta de Gmail».
+
+
+## v1.10.28 — Enviar correos desde Byte + contactos + chips visibles + TODO correo + cambiar cuenta
+
+- REPORTE de Manuel (captura de la pestaña Correos): «revisa el texto que sale arriba de los correos, no se ve». DIAGNÓSTICO: la fila de chips (Todos / Sin leer / remitentes) usaba `background:none;border:0` SIN `color` → el WebView la pintaba con texto negro sobre el fondo oscuro (invisible). FIX: `color:inherit` en el estilo `st` de vistaCorreos.
+- NUEVO corB64u(s): base64url UTF-8 (btoa+unescape/encodeURIComponent) para el MIME del envío.
+- NUEVO corEnvia(para,su,texto,cb): POST a gmail/v1/users/me/messages/send con {raw}; si Google responde 403/401 (falta el permiso de ENVIAR) guarda S.correo.pendEnvia y abre el navegador con scope incremental `gmail.send` (corAbreNavegador(cb,sc) ahora acepta scope extra, se concatena al readonly); al volver el permiso, corCanjear retoma el envío solo (pendEnvia → setTimeout 1200 → corEnvia). Sin red → mensaje claro.
+- NUEVO corEnviaRama(txt) interceptada en asistManda DESPUÉS de corChatRama (SIEMPRE local, online y offline): verbos envia/manda/escribe + correo/email; destinatario por email explícito o por nombre contra la cache de remitentes (prueba la frase completa y va recortando hasta 1 palabra: «maria hola» → «maria»); si falta el texto pide «¿Qué le digo a X?»; formato: «envía correo a maria@gmail.com: el texto».
+- NUEVO asistContactosRama(txt) interceptada en asistManda: «mis contactos»/«cuántos contactos» → plugin cdpContactos (pedirPermiso → listar), responde cantidad + los primeros 8 nombres; si el plugin/permiso no está, explica cómo activarlo.
+- NUEVO interruptor «Tarea de TODO correo» (data-co-todot) en la pestaña Correos: S.correo.todoTarea; en corUno `pidio = S.correo.todoTarea ? true : /(revisa|...)/.test(baja)` — encendido, CADA correo nuevo crea tarea.
+- NUEVO botón «Cambiar cuenta de Gmail» (data-co-cuenta, solo si hay ref): limpia ref/tok/exp/email/corr/vistos/ult y abre el navegador para conectar otra cuenta.
+- __DBG expone corB64u/corEnvia/corEnviaRama/asistContactosRama.
+- Versiones: VER_APP 1.10.28, «Versión instalada», config.xml, package.json, workflow (tag v1.10.28-ci, APK ×2, párrafo arriba de v1.10.27). YAML validado.
+- Suite: 162 OK, 0 FALLAS (sección 16 estática + 16b funcional: corB64u, resolución por nombre, pregunta de texto; 16c envío: mock 200 confirma, mock 403 guarda pendEnvia + pide scope gmail.send UNA vez). Simulación offline en vivo: enviar sin wifi avisa, contactos responden, correos/saludos intactos.
+- PENDIENTE v1.10.29+: extras de correos (resumen de remitentes ya existe en corResumenChat), decisiones de Manuel sobre el interruptor de tarea automática global.

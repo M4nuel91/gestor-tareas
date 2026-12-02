@@ -1229,7 +1229,7 @@ var OR_MOD=['inclusionai/ling-3.2-flash:free','baidu/ernie-5.5-flash-preview:fre
 var GQA=''; var GQB=''; /* v1.10.6: clave de Groq (console.groq.com, gratis sin tarjeta) por PARTES igual que las de Gemini; cuando las dos partes se completen, Groq va PRIMERO en la lista de intentos */
 var ASIST_MOD=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-flash-latest']; /* v1.10.6: los FLASH-LITE tienen 500 peticiones/dia de cuota gratis (los flash normales solo 20); gemini-3.5-flash retirado por Google el 8 oct 2026; con respaldo flash-latest */
 /* === v1.8.0: actualizacion automatica desde GitHub Releases === */
-var VER_APP='1.10.27';
+var VER_APP='1.10.28';
 /* v1.10.20: RESCATE de plugins. Si cordova.js cargo pero los cdp* no se engancharon
    al window (pasa en algunos WebView), los cargamos a mano desde plugins/ y los
    publicamos igual. Asi el dictado, los avisos y el widget vuelven a funcionar. */
@@ -1448,7 +1448,7 @@ function cargar(){
   if(S.resumenOn===undefined)S.resumenOn=true; /* v1.10.9: resumen de la manana, por defecto ENCENDIDO */
   if(S.semanOn===undefined)S.semanOn=true; /* v1.10.9: revision de la semana, por defecto ENCENDIDO */
   if(!S.resumen)S.resumen={dia:'',t:'',ia:0}; /* v1.10.9: una tarjeta por dia */
-  if(!S.correo)S.correo={email:'',ref:'',tok:'',exp:0,vistos:[],pv:''}; /* v1.10.9: conector de Gmail */
+  if(!S.correo)S.correo={email:'',ref:'',tok:'',exp:0,vistos:[],pv:'',todoTarea:0,pendEnvia:null}; /* v1.10.9: conector de Gmail; v1.10.28: todoTarea + pendEnvia */
   if(S.correo&&!S.correo.corr)S.correo.corr=[]; /* v1.10.26: cache de la pestana Correos */
   if(!S.correo.vistos)S.correo.vistos=[];
   if(!S.ui.vista)S.ui.vista='hoy';
@@ -4003,7 +4003,7 @@ function vistaAjustes(){
         '<span style="font-weight:700">Buscar actualizaciones al abrir <small style="font-weight:400;color:var(--sub);display:block">Comprueba cada vez que abres o vuelves a la app</small></span></label>'+
       '<button class="btn sec" id="a-actnow" style="margin-top:6px">🔎 Verificar ahora</button>'+
       '<div id="act-estado" style="font-size:12px;color:var(--sub);margin:8px 0 0"></div>'+
-      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.27</b></p></div>',
+      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.28</b></p></div>',
     cuenta: '<h2 class="sec">Cuenta</h2><div class="tar" style="display:flex;align-items:center;gap:12px">'+
       '<span class="avatar" style="width:46px;height:46px;font-size:19px;border-radius:14px;background:var(--pri)">'+esc(inicial(S.sesion))+'</span>'+
       '<div><div style="font-weight:800;font-size:17px">'+esc(S.sesion)+'</div>'+
@@ -6400,12 +6400,12 @@ function corMensaje(q){
   if(!q.n)return 'Revis\u00e9 tu correo: no hay correos nuevos.';
   return 'Revis\u00e9 tu correo: cre\u00e9 '+q.n+' tarea'+(q.n===1?'':'s')+' con la etiqueta Correo: '+q.v.join(', ')+'.';
 }
-function corAbreNavegador(cb){ /* v1.10.14: abrir Google para el permiso (UNA sola vez por intento) */
+function corAbreNavegador(cb,sc){ /* v1.10.14: abrir Google para el permiso (UNA sola vez por intento); v1.10.28: sc = scope extra (p.ej. gmail.send para ENVIAR: autorizacion incremental, se pide UNA vez) */
   var c=S.correo;
   if(!window.cdpCuenta||!cdpCuenta.oauth){cb(null);return;}
   var v=corVerif();
   c.pv=v;guardar();
-  var url='https://accounts.google.com/o/oauth2/v2/auth?client_id='+encodeURIComponent(corCid())+'&response_type=code&scope='+encodeURIComponent('https://www.googleapis.com/auth/gmail.readonly')+'&redirect_uri='+encodeURIComponent(corRedirect())+'&code_challenge='+corChallenge(v)+'&code_challenge_method=S256&access_type=offline&prompt=consent';
+  var url='https://accounts.google.com/o/oauth2/v2/auth?client_id='+encodeURIComponent(corCid())+'&response_type=code&scope='+encodeURIComponent('https://www.googleapis.com/auth/gmail.readonly'+(sc?' '+sc:''))+'&redirect_uri='+encodeURIComponent(corRedirect())+'&code_challenge='+corChallenge(v)+'&code_challenge_method=S256&access_type=offline&prompt=consent';
   try{cdpCuenta.oauth(url,function(){},function(){cb(null);});}catch(e2){cb(null);return;}
   cb('login'); /* vuelve por com.mitienda.pos.tareas:/oauth2redirect y corAtiende() canjea el codigo */
 }
@@ -6453,6 +6453,7 @@ function corCanjear(u,fin){ /* v1.10.23: canje del permiso por token, COMPARTIDO
       c.tok=j.access_token;c.exp=Date.now()+Math.max(60,(+j.expires_in||3600)-120)*1000;c.ult='ok';c.ultErr=0;guardar();
       if(!fin)revisarCorreo(); /* corAtiende (retorno automatico): seguir leyendo el correo */
       if(fin)fin(true);
+      if(S.correo&&S.correo.pendEnvia){var pe=S.correo.pendEnvia;S.correo.pendEnvia=null;guardar();setTimeout(function(){corEnvia(pe.para,pe.su,pe.texto,function(){try{render();}catch(e7){}});},1200);} /* v1.10.28: terminar el envio que quedo pendiente del permiso */
     }else{ /* v1.10.21: Google recibio el permiso pero NO entrego la llave: casi siempre falta la huella SHA1 de esta instalacion en el proyecto de Google Cloud */
       c.ult='canje';c.ultErr=(j&&j.error)?String(j.error):'sin_llave';guardar();
       toast('Google no entrego la llave'+(j&&j.error?' ('+j.error+')':'')+'. Casi siempre falta la huella SHA1 de la app en tu proyecto de Google; mira el estado del correo en Ajustes.');
@@ -6520,7 +6521,7 @@ function corUno(resto,crea,todos,fin){ /* v1.10.16: recoge TODOS los correos nue
     if(m&&m.id&&S.correo.vistos.indexOf(m.id)<0){S.correo.vistos.push(m.id);if(S.correo.vistos.length>300)S.correo.vistos=S.correo.vistos.slice(-200);guardar();}
     todos.push({t:sujeto,d:de}); /* v1.10.16: TODO correo nuevo se cuenta */
     var baja=(sujeto+' '+(m.snippet||'')).toLowerCase();
-    var pidio=/(revisa|confirm|respond|contest|reun|cita|env|pendiente|documento|firma|entrega|llamame|llamada|pagar|factura|compra|agenda)/.test(baja);
+    var pidio=S.correo.todoTarea?true:/(revisa|confirm|respond|contest|reun|cita|env|pendiente|documento|firma|entrega|llamame|llamada|pagar|factura|compra|agenda)/.test(baja); /* v1.10.28: interruptor Tarea de TODO correo */
     if(pidio)crea.push({id:m.id,titulo:sujeto,de:de});
     corUno(resto2,crea,todos,fin);
   }).catch(function(){corUno(resto2,crea,todos,fin);});
@@ -6586,14 +6587,16 @@ function corResumenChat(deF){ /* v1.10.26: Byte responde con el resumen de corre
 function vistaCorreos(){
   var lis=corFiltradas(),rem=corRemitentes(),est=((S.correo||{}).corr||[]).length;
   if(!CO.cargando&&!CO.pedido&&navigator.onLine&&S.correo&&S.correo.ref){CO.pedido=1;setTimeout(function(){corLista(function(){try{if(S.ui.vista==='correos')render();}catch(e4){}});},80);} /* v1.10.26: primera carga sola */
-  var st='padding:7px 11px;border-radius:9px;font-size:12.5px;background:none;border:0;cursor:pointer;';
+  var st='padding:7px 11px;border-radius:9px;font-size:12.5px;background:none;border:0;cursor:pointer;color:inherit;'; /* v1.10.28: color:inherit — sin esto el WebView pintaba el texto negro sobre el fondo oscuro y la fila de filtros era invisible */
   var s='<div style="padding:12px 12px 26px">';
   s+='<div style="display:flex;align-items:center;gap:8px"><b style="font-size:17px">\ud83d\udcec Correos</b><span style="flex:1"></span><button class="btn sec" data-co-ref="1" style="padding:6px 10px">'+(CO.cargando?'Actualizando…':'Actualizar')+'</button></div>';
   s+='<div style="font-size:12px;margin:6px 0 10px">'+corEstadoHTML()+'</div>';
+  if(S.correo&&S.correo.ref)s+='<button type="button" class="btn sec" data-co-cuenta="1" style="padding:6px 10px;font-size:12.5px">\ud83d\udd01 Cambiar cuenta de Gmail</button>'; /* v1.10.28 */
   s+='<input id="co-bus" type="search" placeholder="Buscar en tus correos…" value="'+esc(CO.q)+'" style="width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid rgba(128,128,128,.35);border-radius:10px;font-size:14px;background:transparent;color:inherit">';
   s+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 2px">';
   s+='<button type="button" data-co-todo="1" style="'+st+(CO.noleer?'':'border:1.5px solid currentColor;font-weight:bold')+'">Todos'+(est?' ('+est+')':'')+'</button>';
   s+='<button type="button" data-co-noleer="1" style="'+st+(CO.noleer?'border:1.5px solid currentColor;font-weight:bold':'')+'">\ud83d\udd18 Sin leer</button>';
+  s+='<button type="button" data-co-todot="1" style="'+st+(S.correo.todoTarea?'border:1.5px solid currentColor;font-weight:bold':'')+'">\ud83d\udcdd Tarea de TODO correo</button>'; /* v1.10.28 */
   rem.forEach(function(x){s+='<button type="button" data-co-de="'+esc(x.n)+'" style="'+st+(CO.de===x.n?'border:1.5px solid currentColor;font-weight:bold':'')+'">'+esc(x.n)+' ('+x.c+')</button>';});
   if(CO.de)s+='<button type="button" data-co-quitade="1" style="'+st+'">\u2715 quitar filtro: '+esc(CO.de)+'</button>';
   s+='</div>';
@@ -6611,12 +6614,19 @@ function vistaCorreos(){
   return s;
 }
 document.addEventListener('click',function(ev){
-  var b=(ev.target&&ev.target.closest)?ev.target.closest('[data-co-ref],[data-co-todo],[data-co-noleer],[data-co-quitade],[data-co-de],[data-co-tarea]'):null;
+  var b=(ev.target&&ev.target.closest)?ev.target.closest('[data-co-ref],[data-co-todo],[data-co-noleer],[data-co-quitade],[data-co-de],[data-co-tarea],[data-co-todot],[data-co-cuenta]'):null; /* v1.10.28 */
   if(!b)return;
   try{
     if(b.hasAttribute('data-co-ref')){CO.cargando=1;render();corLista(function(){render();});}
     else if(b.hasAttribute('data-co-todo')){CO.noleer=0;render();}
     else if(b.hasAttribute('data-co-noleer')){CO.noleer=1;render();}
+    else if(b.hasAttribute('data-co-todot')){S.correo.todoTarea=S.correo.todoTarea?0:1;guardar();toast(S.correo.todoTarea?'Cada correo nuevo creara su tarea':'Solo crean tareas los correos con accion');render();} /* v1.10.28 */
+    else if(b.hasAttribute('data-co-cuenta')){ /* v1.10.28: cambiar cuenta de Gmail (borra la sesion y pide el permiso con otra cuenta) */
+      if(!navigator.onLine){toast('Necesitas internet para cambiar la cuenta de Gmail');return;}
+      var cc=S.correo;cc.ref='';cc.tok='';cc.exp=0;cc.email='';cc.corr=[];cc.vistos=[];cc.ult='';cc.ultErr=0;guardar();
+      CO.cargando=1;render();
+      corAbreNavegador(function(lo){CO.cargando=0;try{if(S.ui.vista==='correos')render();}catch(e6){}if(lo!=='login')toast('No pude abrir Google para cambiar la cuenta');});
+    }
     else if(b.hasAttribute('data-co-quitade')){CO.de='';render();}
     else if(b.hasAttribute('data-co-de')){CO.de=b.getAttribute('data-co-de');render();}
     else if(b.hasAttribute('data-co-tarea')){
@@ -7085,11 +7095,74 @@ function corChatRama(txt){ /* v1.10.27: «mis correos» y filtros se atienden LO
   setTimeout(function(){corLista(function(){corResumenChat(deF);});},60);
   return true;
 }
+function corB64u(s){ /* v1.10.28: base64url de texto UTF-8 (para el MIME del envio) */
+  return btoa(unescape(encodeURIComponent(String(s==null?'':s)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function corEnvia(para,su,texto,cb){ /* v1.10.28: ENVIAR un correo con Gmail (scope gmail.send; Google lo pide UNA vez aparte del de leer) */
+  cb=cb||function(){};
+  if(!navigator.onLine){cb('Sin conexión no puedo enviar correos. Con wifi pruébalo otra vez.');return;}
+  corAsegura(function(okA){
+    if(okA!==true){cb(okA==='login'?'Se abrió Google para el permiso: acéptalo y sigo con el envío.':'No pude conectar con Google ahora. Prueba en un rato.');return;}
+    var mime='To: '+para+'\r\nSubject: '+String(su||'Mensaje desde Gestor de Tareas')+'\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n'+String(texto||'');
+    fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send',{method:'POST',headers:{Authorization:'Bearer '+S.correo.tok,'Content-Type':'application/json'},body:JSON.stringify({raw:corB64u(mime)})})
+    .then(function(r){return r.json().then(function(j){return {st:r.status,j:j};});})
+    .then(function(o){
+      if(o.st>=200&&o.st<300){cb('');return;}
+      var co=(o.j&&o.j.error&&o.j.error.code)||o.st;
+      if(co===403||co===401){ /* falta el permiso de ENVIAR: se pide UNA vez y el envio sigue solo al volver */
+        S.correo.pendEnvia={para:para,su:su,texto:texto};guardar();
+        corAbreNavegador(function(lo){cb(lo==='login'?'Google pidió permiso para ENVIAR correos (una sola vez): acéptalo y lo mando.':'No pude abrir Google para el permiso de envío.');},'https://www.googleapis.com/auth/gmail.send');
+        return;
+      }
+      cb('Google rechazó el envío (error '+co+'). Revisa la dirección del destinatario.');
+    }).catch(function(){cb('Sin conexión con Google: no pude enviar. Prueba otra vez.');});
+  });
+}
+function corEnviaRama(txt){ /* v1.10.28: «envía correo a X: texto» se atiende LOCAL (con y sin internet la parte de entenderlo) */
+  var n=norm(txt);
+  if(!/\b(envia|enviar|manda|mandar|escribe|escribir)\b/.test(n)||!/\b(correo|email|mail|gmail)\b/.test(n))return false;
+  function dije(m){asistHabla(m.b,m);chatPush(m);render();asistScroll();}
+  if(!navigator.onLine){dije({b:'Sin conexión no puedo enviar correos. Con wifi pruébalo otra vez.',ts:Date.now(),mod:'ia'});return true;}
+  var mto=/\b(?:a|para)\s+([a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,})/.exec(n);
+  var mtxt=/(?:que diga|diciendo|dile|que ponga|que escriba|con el texto|con el mensaje|:)\s*(\S.{1,380})$/.exec(n);
+  if(!mto){ /* sin direccion explicita: buscarla entre los remitentes que ya te escribieron */
+    var mn=/\b(?:a|para)\s+(.{2,30}?)(?:\s+(?:que diga|diciendo|dile|que ponga|que escriba|con el texto|con el mensaje)|\s*:|\s*$)/.exec(n);
+    var frag=mn?mn[1].replace(/\b(un|una|el|la|este|correo|email|mail|gmail)\b/g,' ').trim():'';
+    if(frag.length>=3){var parts=frag.split(' ');for(var pi=parts.length;pi>=1&&!mto;pi--){var fr=parts.slice(0,pi).join(' ');if(fr.length<3)break;((S.correo&&S.correo.corr)||[]).some(function(x){var em=(/<([^>]+)>/.exec(x.de)||[])[1]||'';if(em&&norm(corDeName(x.de)).indexOf(fr)>=0){mto=[null,em];return true;}return false;});}} /* v1.10.28: prueba la frase completa y va recortando hasta una palabra (maria hola -> maria) */
+  }
+  if(!mto){dije({b:'Para enviar un correo dime: «envía correo a maria@gmail.com: el texto del mensaje». Si el destinatario ya te escribió antes, basta el nombre: «envía correo a maria: …».',ts:Date.now(),mod:'ia'});return true;}
+  if(!mtxt){dije({b:'¿Qué le digo a '+mto[1]+'? Escríbelo así: «envía correo a '+mto[1]+': el texto».',ts:Date.now(),mod:'ia'});return true;}
+  var tx=mtxt[1].replace(/^["«]|["»]$/g,'').trim();
+  dije({b:'Enviando correo a '+mto[1]+'…',ts:Date.now(),mod:'ia'});
+  corEnvia(mto[1],'Mensaje desde Gestor de Tareas',tx,function(res){
+    dije({b:res||('Enviado \u2709 El correo a '+mto[1]+' salió bien.'),ts:Date.now(),mod:'ia'});
+  });
+  return true;
+}
+function asistContactosRama(txt){ /* v1.10.28: «mis contactos» desde Byte (plugin cdp-contactos, permiso de Android) */
+  var n=norm(txt);
+  if(!/\b(contacto|contactos)\b/.test(n))return false;
+  if(!/\b(mis|ver|dame|cuantos|cuantas|muestra|lista|listame|busca|quien|revisa|lee)\b/.test(n))return false;
+  function dije(m){asistHabla(m.b,m);chatPush(m);render();asistScroll();}
+  if(!window.cdpContactos||!cdpContactos.listar){dije({b:'Los contactos no están disponibles en este dispositivo.',ts:Date.now(),mod:'ia'});return true;}
+  dije({b:'Voy a leer tus contactos, dame un segundo.',ts:Date.now(),mod:'ia'});
+  cdpContactos.pedirPermiso(function(r){
+    if(r!=='otorgado'){dije({b:'Para ver los contactos hay que permitir el acceso: Ajustes del teléfono → Aplicaciones → Gestor de Tareas → Permisos → Contactos.',ts:Date.now(),mod:'ia'});return;}
+    cdpContactos.listar(function(lista){
+      lista=lista||[];
+      if(!lista.length){dije({b:'No encontré contactos en el teléfono.',ts:Date.now(),mod:'ia'});return;}
+      dije({b:'Tienes '+lista.length+' contactos en el teléfono. Los primeros: '+lista.slice(0,8).map(function(x){return x.nombre||x.tel||'?';}).join(', ')+'.',ts:Date.now(),mod:'ia'});
+    },function(){dije({b:'No pude leer los contactos del teléfono.',ts:Date.now(),mod:'ia'});});
+  },function(){dije({b:'No pude pedir el permiso de contactos.',ts:Date.now(),mod:'ia'});});
+  return true;
+}
 function asistManda(txt){
   var modo;
   try{modo=asistModo();}catch(e){modo='reglas';}
   var sel='hibrido';try{sel=(S.asist&&S.asist.modo)||'hibrido';}catch(e2){} /* v1.10.15: hibrido | soloia | solooff */
   try{if(corChatRama(txt))return;}catch(e0){} /* v1.10.27: los correos SIEMPRE local */
+  try{if(corEnviaRama(txt))return;}catch(e0c){} /* v1.10.28: enviar correo, SIEMPRE local */
+  try{if(asistContactosRama(txt))return;}catch(e0d){} /* v1.10.28: contactos, SIEMPRE local */
   if(modo!=='ia'){
     if(sel==='soloia'){var mso={b:'Ahora no hay internet y estás en modo «Solo en línea»: no puedo responder sin conexión. Si quieres que también responda sin wifi, cambia a «Híbrida» en Ajustes.',ts:Date.now(),mod:'ia'};asistHabla(mso.b,mso);chatPush(mso);render();asistScroll();return;} /* v1.10.25: tambien con voz sin red */
     var mr=asistReglas(txt,false);asistHabla(mr.b,mr);chatPush(mr); /* v1.10.16 */
@@ -7146,7 +7219,7 @@ function vistaAsist(){
   return s;
 }
 
-  try{window.__DBG={S:function(){return S;},U:function(){return U();},guardar:guardar,render:render,cargar:cargar,parseNatural:parseNatural,choquesDeDia:choquesDeDia,conflictoDe:conflictoDe,proximaHoraLibre:proximaHoraLibre,cargaDia:cargaDia,crearRapido:crearRapido,repOcurre:repOcurre,enfoqueTareas:function(h){return enfoqueTareas(h);},ordenarMiDia:ordenarMiDia,kanbanHTML:kanbanHTML,kanbanMueve:kanbanMueve,marcarEstado:marcarEstado,repHechoHoy:repHechoHoy,importarCalAuto:importarCalAuto,kanbanSuelta:kanbanSuelta,eliminar:eliminar,copiasBackup:copiasBackup,restaurarCopia:restaurarCopia,pomodoroIniciar:pomodoroIniciar,leerCompartido:leerCompartido,tareasDeDia:function(f){return tareasDeDia(f);},POM:function(){return POM;},chequearAct:chequearAct,asistReglas:asistReglas,asistModo:asistModo,asistEjecutar:asistEjecutar,asistManda:asistManda,asistContexto:asistContexto,asistHueco:asistHueco,chatLoad:chatLoad,chatPush:chatPush,chatClear:chatClear,byteSVG:byteSVG,asistClave:asistClave,asistIntentos:asistIntentos,corSha256:corSha256,revisarCorreo:revisarCorreo,corAtiende:corAtiende,corEstadoTxt:corEstadoTxt,corEstadoHTML:corEstadoHTML,resumenGatillo:resumenGatillo,resumenTexto:resumenTexto,semanDatos:semanDatos,semanTexto:semanTexto,corMensaje:corMensaje,corCid:corCid,corRedirect:corRedirect,abrirTareaDesdeAviso:function(id){return abrirTareaDesdeAviso(id);},widgetVoz:function(){return widgetVoz();},asistHabla:function(t,m){return asistHabla(t,m);},corAsegura:corAsegura,corPonCid:function(a2,b2){COR_A=String(a2||'');COR_B=String(b2||'');},correoVistaos:function(){return S.correo&&S.correo.vistos.length;},corFiltradas:corFiltradas,corRemitentes:corRemitentes,corDeName:corDeName, /* v1.10.26 */crearTareaDeEvento:crearTareaDeEvento,syncNotif:syncNotif}}catch(e){}
+  try{window.__DBG={S:function(){return S;},U:function(){return U();},guardar:guardar,render:render,cargar:cargar,parseNatural:parseNatural,choquesDeDia:choquesDeDia,conflictoDe:conflictoDe,proximaHoraLibre:proximaHoraLibre,cargaDia:cargaDia,crearRapido:crearRapido,repOcurre:repOcurre,enfoqueTareas:function(h){return enfoqueTareas(h);},ordenarMiDia:ordenarMiDia,kanbanHTML:kanbanHTML,kanbanMueve:kanbanMueve,marcarEstado:marcarEstado,repHechoHoy:repHechoHoy,importarCalAuto:importarCalAuto,kanbanSuelta:kanbanSuelta,eliminar:eliminar,copiasBackup:copiasBackup,restaurarCopia:restaurarCopia,pomodoroIniciar:pomodoroIniciar,leerCompartido:leerCompartido,tareasDeDia:function(f){return tareasDeDia(f);},POM:function(){return POM;},chequearAct:chequearAct,asistReglas:asistReglas,asistModo:asistModo,asistEjecutar:asistEjecutar,asistManda:asistManda,asistContexto:asistContexto,asistHueco:asistHueco,chatLoad:chatLoad,chatPush:chatPush,chatClear:chatClear,byteSVG:byteSVG,asistClave:asistClave,asistIntentos:asistIntentos,corSha256:corSha256,revisarCorreo:revisarCorreo,corAtiende:corAtiende,corEstadoTxt:corEstadoTxt,corEstadoHTML:corEstadoHTML,resumenGatillo:resumenGatillo,resumenTexto:resumenTexto,semanDatos:semanDatos,semanTexto:semanTexto,corMensaje:corMensaje,corCid:corCid,corRedirect:corRedirect,abrirTareaDesdeAviso:function(id){return abrirTareaDesdeAviso(id);},widgetVoz:function(){return widgetVoz();},asistHabla:function(t,m){return asistHabla(t,m);},corAsegura:corAsegura,corPonCid:function(a2,b2){COR_A=String(a2||'');COR_B=String(b2||'');},correoVistaos:function(){return S.correo&&S.correo.vistos.length;},corFiltradas:corFiltradas,corRemitentes:corRemitentes,corDeName:corDeName,corB64u:corB64u,corEnvia:corEnvia,corEnviaRama:corEnviaRama,asistContactosRama:asistContactosRama, /* v1.10.26 */crearTareaDeEvento:crearTareaDeEvento,syncNotif:syncNotif}}catch(e){}
 })();
 </script>
 </body>
