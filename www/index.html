@@ -1229,7 +1229,7 @@ var OR_MOD=['inclusionai/ling-3.2-flash:free','baidu/ernie-5.5-flash-preview:fre
 var GQA=''; var GQB=''; /* v1.10.6: clave de Groq (console.groq.com, gratis sin tarjeta) por PARTES igual que las de Gemini; cuando las dos partes se completen, Groq va PRIMERO en la lista de intentos */
 var ASIST_MOD=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-flash-latest']; /* v1.10.6: los FLASH-LITE tienen 500 peticiones/dia de cuota gratis (los flash normales solo 20); gemini-3.5-flash retirado por Google el 8 oct 2026; con respaldo flash-latest */
 /* === v1.8.0: actualizacion automatica desde GitHub Releases === */
-var VER_APP='1.10.26';
+var VER_APP='1.10.27';
 /* v1.10.20: RESCATE de plugins. Si cordova.js cargo pero los cdp* no se engancharon
    al window (pasa en algunos WebView), los cargamos a mano desde plugins/ y los
    publicamos igual. Asi el dictado, los avisos y el widget vuelven a funcionar. */
@@ -4003,7 +4003,7 @@ function vistaAjustes(){
         '<span style="font-weight:700">Buscar actualizaciones al abrir <small style="font-weight:400;color:var(--sub);display:block">Comprueba cada vez que abres o vuelves a la app</small></span></label>'+
       '<button class="btn sec" id="a-actnow" style="margin-top:6px">🔎 Verificar ahora</button>'+
       '<div id="act-estado" style="font-size:12px;color:var(--sub);margin:8px 0 0"></div>'+
-      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.26</b></p></div>',
+      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.27</b></p></div>',
     cuenta: '<h2 class="sec">Cuenta</h2><div class="tar" style="display:flex;align-items:center;gap:12px">'+
       '<span class="avatar" style="width:46px;height:46px;font-size:19px;border-radius:14px;background:var(--pri)">'+esc(inicial(S.sesion))+'</span>'+
       '<div><div style="font-weight:800;font-size:17px">'+esc(S.sesion)+'</div>'+
@@ -6722,7 +6722,7 @@ function semanTexto(){
 }
 function byteMenu(){ /* v1.10.9: menu lateral del Modo Byte (las dos rayitas) */
   var ex=$('byte-sheet');if(ex){ex.remove();return;}
-  var items=[['hoy','Hoy','\ud83c\udf05'],['cal','Calendario','\ud83d\udcc5'],['tareas','Tareas','\u2705'],['kanban','Kanban','\ud83d\udcca'],['stats','Estad\u00edsticas','\ud83d\udcc8'],['resp','Responsables','\ud83d\udc65'],['ajustes','Ajustes','\u2699']];
+  var items=[['hoy','Hoy','\ud83c\udf05'],['cal','Calendario','\ud83d\udcc5'],['tareas','Tareas','\u2705'],['kanban','Kanban','\ud83d\udcca'],['stats','Estad\u00edsticas','\ud83d\udcc8'],['resp','Responsables','\ud83d\udc65'],['correos','Correos','\ud83d\udceb'],['ajustes','Ajustes','\u2699'] /* v1.10.27: la pestana Correos TAMBIEN en el menu lateral */];
   var over=document.createElement('div');
   over.id='byte-sheet';
   over.style.cssText='position:fixed;inset:0;background:rgba(10,15,24,.5);z-index:90';
@@ -7068,10 +7068,28 @@ function asistEjecutar(tipo,acc){
   }
   return null;
 }
+function corChatRama(txt){ /* v1.10.27: «mis correos» y filtros se atienden LOCAL, con y sin internet (antes se los comia la IA online) */
+  var n=norm(txt).replace(/[\u00bf?!\u00a1.,;:'"]/g,' ').replace(/\s+/g,' ').trim();
+  if(!/\b(correo|correos|email|mails|gmail|bandeja|buzon)\b/.test(n))return false;
+  var pedir=/\b(mis|muestra|muestrame|lista|listame|ensename|ver|dame|cuantos|cuantas|nuevos|recientes|ultimos|quien|remitente|remitentes|filtra|filtro)\b/.test(n)||/ (de|del) /.test(' '+n+' ');
+  if(!pedir)return false;
+  var mde=/(?:correos?|mails?|correo|email) (?:de|del) ([a-z0-9@._ ]{2,40})/.exec(n);
+  var deF=mde?mde[1].replace(/\b(este|esta|mes|hoy|semana|dia)\b/g,' ').trim():'';
+  if(!navigator.onLine&&((S.correo&&S.correo.corr)||[]).length){corResumenChat(deF);return true;}
+  if(!navigator.onLine){
+    var mf={b:'Sin conexión no puedo bajar los correos ahora. Cuando haya internet los reviso, y los tienes con filtros en la pestaña Correos.',ts:Date.now(),mod:'ia'};
+    asistHabla(mf.b,mf);chatPush(mf);render();asistScroll();return true;
+  }
+  var mg={b:'Voy a buscar tus correos, dame unos segundos.',ts:Date.now(),mod:'ia'};
+  asistHabla(mg.b,mg);chatPush(mg);render();asistScroll();
+  setTimeout(function(){corLista(function(){corResumenChat(deF);});},60);
+  return true;
+}
 function asistManda(txt){
   var modo;
   try{modo=asistModo();}catch(e){modo='reglas';}
   var sel='hibrido';try{sel=(S.asist&&S.asist.modo)||'hibrido';}catch(e2){} /* v1.10.15: hibrido | soloia | solooff */
+  try{if(corChatRama(txt))return;}catch(e0){} /* v1.10.27: los correos SIEMPRE local */
   if(modo!=='ia'){
     if(sel==='soloia'){var mso={b:'Ahora no hay internet y estás en modo «Solo en línea»: no puedo responder sin conexión. Si quieres que también responda sin wifi, cambia a «Híbrida» en Ajustes.',ts:Date.now(),mod:'ia'};asistHabla(mso.b,mso);chatPush(mso);render();asistScroll();return;} /* v1.10.25: tambien con voz sin red */
     var mr=asistReglas(txt,false);asistHabla(mr.b,mr);chatPush(mr); /* v1.10.16 */

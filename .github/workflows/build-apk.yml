@@ -67,8 +67,8 @@ jobs:
           BT="$ANDROID_HOME/build-tools/33.0.2"
           APK=platforms/android/app/build/outputs/apk/debug/app-debug.apk
           "$BT/zipalign" -f 4 "$APK" "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.26-debug.apk "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.26-debug.apk
+          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.27-debug.apk "$RUNNER_TEMP/alineada.apk"
+          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.27-debug.apk
           SHA1=$(keytool -list -v -keystore firma/gestor.keystore -alias gestor -storepass gestor2024 | grep 'SHA1:' | head -1)
           echo "SHA1 de la firma (para el OAuth de Gmail): $SHA1"
 
@@ -93,10 +93,15 @@ jobs:
       - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.10.26-ci
-          name: Gestor de Tareas v1.10.26 (debug)
+          tag_name: v1.10.27-ci
+          name: Gestor de Tareas v1.10.27 (debug)
           body: |
             APK generada automáticamente por GitHub Actions.
+
+            **v1.10.27 — La pestaña Correos ya sale en el menú de Byte y «mis correos» funciona siempre**
+
+            - En Modo Byte, el menú de las rayitas ahora incluye «Correos» (faltaba ahí: la pestaña solo se veía con la fila de abajo).
+            - Pídele a Byte «mis correos» o «correos de tal persona» CON o SIN internet: ahora lo atiende la app directamente (antes, con internet, el mensaje se iba a la IA y no te entendía).
 
             **v1.10.26 — Pestaña Correos con filtros + Byte entiende más sin internet**
 

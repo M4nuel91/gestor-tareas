@@ -206,3 +206,16 @@ entregan como release con enlace directo.
 - Versiones: VER_APP 1.10.26, config.xml, package.json, workflow (tag v1.10.26-ci, APK ×2, párrafo arriba de v1.10.25). YAML validado vía /tmp.
 - Suite: 129 OK, 0 FALLAS (sección 14: estáticos de la pestaña/filtros/Java; 14b: corFiltradas con cache simulada). Simulación offline en vivo: saludos OK, «comprar pan mañana a las 9» crea tarea @fecha+hora SIN «crea», «mis correos»/«correos de X» disparan corLista.
 - PENDIENTE v1.10.27: ENVIAR correo desde el asistente (scope gmail.send → pide permiso extra UNA vez), ver contactos desde Byte, extras (buscar, resumen de remitentes ya en corResumenChat).
+
+
+## v1.10.27 — La pestaña Correos sale en el menú de Byte + «mis correos» se atiende local SIEMPRE
+
+- REPORTE de Manuel tras actualizar a 1.10.26: «¿dónde sale lo de los correos que te pedí? y en el asistente le hablo y me dice que no me entiende, tengo la 1.10.26».
+- DIAGNÓSTICO doble (confirmado leyendo el código): (1) la pestaña Correos EXISTÍA desde 1.10.26 pero `byteMenu()` (el menú de las rayitas del Modo Byte, SU pantalla por defecto) era una lista FIJA sin Correos — en Modo Byte la fila de abajo (PEST) se oculta, así que era imposible llegar a la pestaña; (2) con internet + «Usar IA en línea», asistManda mandaba el mensaje a asistIA (la IA general no entiende «mis correos») en vez de atenderlo local.
+- FIX 1: `byteMenu` items += `['correos','Correos','\ud83d\udceb']` antes de ajustes. El handler `else S.ui.vista=v;` ya aceptaba 'correos'.
+- FIX 2: NUEVA `corChatRama(txt)` — atiende correos LOCAL (norm + regex correo/bandeja/buzón + pedir con mis/muestra/dame/cuantos/quien/filtro o " de "). Sin red usa la cache (S.correo.corr) o explica que con internet los baja; con red responde «Voy a buscar tus correos...» + corLista → corResumenChat. Devuelve true si atendió el mensaje.
+- FIX 3: `asistManda` intercepta `try{if(corChatRama(txt))return;}catch(e0){}` ANTES del check de modo → funciona igual online y offline (la IA online ya no se come el mensaje).
+- Lección: byteMenu es una lista fija SEPARADA de PEST — toda pestaña nueva debe añadirse en AMBOS lados.
+- Versiones: VER_APP 1.10.27, «Versión instalada <b>1.10.27</b>», config.xml, package.json, workflow (tag v1.10.27-ci, APK ×2, párrafo arriba de v1.10.26). YAML validado.
+- Suite: 133 OK, 0 FALLAS (sección 15: item correos en byteMenu, corChatRama existe, intercept en asistManda, corFiltradas en __DBG). Simulación offline en vivo: «mis correos» y «correos de maria» → «Voy a buscar tus correos...», «hola hola hola» → saludo.
+- PENDIENTE v1.10.28+: ENVIAR correo desde el asistente (scope gmail.send → pide permiso extra UNA vez), ver contactos desde Byte, interruptor «crear tarea de TODO correo», «Cambiar cuenta de Gmail».
