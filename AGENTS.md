@@ -190,3 +190,19 @@ entregan como release con enlace directo.
 - Versiones: VER_APP 1.10.25, «Versión instalada», config.xml, package.json, workflow (tag v1.10.25-ci, APK ×2, párrafo arriba de v1.10.24). YAML validado via /tmp.
 - Suite: 114 OK, 0 FALLAS (sección 13c: doble scroll, soloia habla, rescate cobra voz_texto + re-registra alTocar, reintentos widgetVoz, campana→dialogo, EXTRA_PREFER_OFFLINE ×2 Java).
 - Pendiente (v1.10.26, plan aprobado): pestaña Correos, agrupar por remitente, enviar correo desde el asistente (scope gmail.send — pide permiso extra UNA vez), ver contactos, extras (buscar correos, resumen de remitentes).
+
+
+## v1.10.26 — Pestaña Correos con filtros + Byte entiende más sin internet + widget sin diálogo mudo
+
+- REPORTE de Manuel (probando la 1.10.25 SIN conexión): (1) "hola hola hola" → "no entendió"; (2) el widget abrió el diálogo de voz de Google y salió «No entendí. Dilo de nuevo.» sin hacer nada (captura: diálogo de Google con Reintentar + el widget mostrando filas 03:00 Nueva tarea / 08:00 Crear una nota...); (3) el chat sigue abriendo al principio; (4) NECESITA la pestaña de Correos con filtros, en la vista y en el asistente. El correo conectado YA FUNCIONA (éxito de 1.10.24 + huella SHA-1 de Manuel).
+- CAUSA del widget: sin internet el RecognizerIntent del sistema no devuelve resultados (diálogo «No entendí») y WTEX se quedaba sin texto y sin abrir la app.
+- FIX widget (WidgetTarea.java): (a) WVOZ chequea ConnectivityManager.getActiveNetworkInfo — si NO hay red va DIRECTO al plan B (voz_pide + abrir la app, dictado con EXTRA_PREFER_OFFLINE); (b) WTEX con resultados vacíos → plan B también (no se pierde lo pedido).
+- FIX chat al final: el doble salto de 1.10.25 no bastó → ahora 6 tandas [0,80,350,800,1500,2500] ms.
+- NUEVA pestaña «Correos» (PEST 6): vistaCorreos() con (1) botón Actualizar + estado del correo con color; (2) búsqueda de texto (de/asunto/snippet); (3) chips de remitentes agrupados por cantidad (corRemitentes); (4) interruptor «Sin leer»; (5) botón «Crear tarea de este correo» (tarea con tags Correo + idCorreo). Datos: S.correo.corr (cache, 25 correos de inbox últimos 30 días, metadata Subject/From/internalDate + snippet) bajada por corLista/corLisRec al entrar por primera vez y con Actualizar; primera carga sola si hay ref+red. CO = estado del filtro en memoria. Listeners por delegación document (click + input con refocus del buscador).
+- Asistente: «mis correos» / «correos nuevos» / «correos de tal persona» / «cuantos correos tengo» → corResumenChat(deF) con lista (6), sin leer, y quién más escribe; sin red usa la cache; la rama correos va ANTES de esListar. Saludos ampliados: epa, qué bola, oye, holi, buenas (largo<40). RAMA NUEVA crear-sin-palabra-mágica: si la frase (≥3 letras fuera de la fecha) trae hoy/mañana/día de semana/a las N/cada/en N min/hora HH:MM y NO pide listar → asistCrear (ej: «comprar pan mañana a las 9» agenda solo). Fallback mejorado (explica que puede crear sin «crea»).
+- Dictado falla sin red → toast explica que sin internet hace falta la voz offline de Google (Ajustes del teléfono → Google → Búsqueda por voz).
+- __DBG ahora expone corFiltradas/corRemitentes/corDeName.
+- BUG del parche cazado por node --check: sobró un «)» en el fallback («todo.')» → «todo.'»).
+- Versiones: VER_APP 1.10.26, config.xml, package.json, workflow (tag v1.10.26-ci, APK ×2, párrafo arriba de v1.10.25). YAML validado vía /tmp.
+- Suite: 129 OK, 0 FALLAS (sección 14: estáticos de la pestaña/filtros/Java; 14b: corFiltradas con cache simulada). Simulación offline en vivo: saludos OK, «comprar pan mañana a las 9» crea tarea @fecha+hora SIN «crea», «mis correos»/«correos de X» disparan corLista.
+- PENDIENTE v1.10.27: ENVIAR correo desde el asistente (scope gmail.send → pide permiso extra UNA vez), ver contactos desde Byte, extras (buscar, resumen de remitentes ya en corResumenChat).

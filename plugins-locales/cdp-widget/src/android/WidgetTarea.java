@@ -34,8 +34,14 @@ public class WidgetTarea extends BroadcastReceiver {
                     p.edit().putString("toggles", arr.toString()).apply();
                 }
             } else if ("cdp.WVOZ".equals(a)) {
+                boolean red = true;
+                try { /* v1.10.26: sin internet el dialogo de Google dice «No entendí» y se queda mudo; mejor abrir la app y dictar ahí */
+                    android.net.ConnectivityManager cm = (android.net.ConnectivityManager) ctx.getSystemService(Context.CONNECTIVITY_SERVICE);
+                    android.net.NetworkInfo ni = cm == null ? null : cm.getActiveNetworkInfo();
+                    red = ni != null && ni.isConnected();
+                } catch (Throwable t) { red = true; }
                 boolean lanzado = false;
-                try { /* v1.10.20: hablar SIN abrir la app: dialogo de voz del sistema */
+                if (red) try { /* v1.10.20: hablar SIN abrir la app: dialogo de voz del sistema */
                     Intent voz = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
                     voz.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
                     voz.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-ES");
@@ -50,18 +56,19 @@ public class WidgetTarea extends BroadcastReceiver {
                     ctx.startActivity(voz);
                     lanzado = true;
                 } catch (Throwable t) { lanzado = false; }
-                if (!lanzado) { /* plan B: sin servicio de voz; abrir la app y dictar dentro */
+                if (!lanzado) { /* plan B: sin servicio de voz O sin internet (v1.10.26); abrir la app y dictar dentro */
                     p.edit().putLong("voz_pide", System.currentTimeMillis()).apply();
                     abrirApp(ctx);
                 }
             } else if ("cdp.WTEX".equals(a)) { /* v1.10.20: resultado del dialogo del sistema */
                 ArrayList<String> res = i.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
-                if (res != null && !res.isEmpty()) {
-                    String txt = String.valueOf(res.get(0));
-                    if (!txt.isEmpty()) {
-                        p.edit().putString("voz_texto", txt).putLong("voz_pide", System.currentTimeMillis()).apply();
-                        abrirApp(ctx); /* la app lee vozTexto y agenda lo dicho */
-                    }
+                String txt = (res != null && !res.isEmpty()) ? String.valueOf(res.get(0)) : "";
+                if (!txt.isEmpty()) {
+                    p.edit().putString("voz_texto", txt).putLong("voz_pide", System.currentTimeMillis()).apply();
+                    abrirApp(ctx); /* la app lee vozTexto y agenda lo dicho */
+                } else { /* v1.10.26: el dialogo no devolvio nada (sin red, cancelado): abrir la app igual para dictar ahi */
+                    p.edit().putLong("voz_pide", System.currentTimeMillis()).apply();
+                    abrirApp(ctx);
                 }
             }
         } catch (Throwable t) { }

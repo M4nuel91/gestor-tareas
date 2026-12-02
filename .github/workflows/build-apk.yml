@@ -67,8 +67,8 @@ jobs:
           BT="$ANDROID_HOME/build-tools/33.0.2"
           APK=platforms/android/app/build/outputs/apk/debug/app-debug.apk
           "$BT/zipalign" -f 4 "$APK" "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.25-debug.apk "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.25-debug.apk
+          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.26-debug.apk "$RUNNER_TEMP/alineada.apk"
+          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.26-debug.apk
           SHA1=$(keytool -list -v -keystore firma/gestor.keystore -alias gestor -storepass gestor2024 | grep 'SHA1:' | head -1)
           echo "SHA1 de la firma (para el OAuth de Gmail): $SHA1"
 
@@ -93,10 +93,18 @@ jobs:
       - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.10.25-ci
-          name: Gestor de Tareas v1.10.25 (debug)
+          tag_name: v1.10.26-ci
+          name: Gestor de Tareas v1.10.26 (debug)
           body: |
             APK generada automáticamente por GitHub Actions.
+
+            **v1.10.26 — Pestaña Correos con filtros + Byte entiende más sin internet**
+
+            - NUEVA pestaña «Correos»: tus últimos correos con búsqueda, filtro por remitente (quién te escribe más), «sin leer» y un botón para crear tarea desde cualquier correo.
+            - Byte por el chat: pídele «mis correos», «correos de tal persona», «correos sin leer» y te hace el resumen (y te agrupa los remitentes).
+            - Sin internet, Byte ahora capta más: saludos (hola, epa, qué bola...), y si le dices una tarea con fecha u hora («comprar pan mañana a las 9») la agenda AUNQUE no digas «crea».
+            - Widget sin internet: ya NO abre el diálogo de Google que decía «No entendí» y se quedaba mudo; abre la app y dicta con el micro del teléfono. Si el diálogo no devuelve nada, la app abre igual para no perder lo pedido.
+            - El chat abre SIEMPRE en el último mensaje (ahora con salto reforzado).
 
             **v1.10.25 — Chat al final, voz sin internet y avisos que obedecen**
 
