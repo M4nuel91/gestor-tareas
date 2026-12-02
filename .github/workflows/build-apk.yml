@@ -67,8 +67,8 @@ jobs:
           BT="$ANDROID_HOME/build-tools/33.0.2"
           APK=platforms/android/app/build/outputs/apk/debug/app-debug.apk
           "$BT/zipalign" -f 4 "$APK" "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.24-debug.apk "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.24-debug.apk
+          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.25-debug.apk "$RUNNER_TEMP/alineada.apk"
+          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.25-debug.apk
           SHA1=$(keytool -list -v -keystore firma/gestor.keystore -alias gestor -storepass gestor2024 | grep 'SHA1:' | head -1)
           echo "SHA1 de la firma (para el OAuth de Gmail): $SHA1"
 
@@ -93,10 +93,17 @@ jobs:
       - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.10.24-ci
-          name: Gestor de Tareas v1.10.24 (debug)
+          tag_name: v1.10.25-ci
+          name: Gestor de Tareas v1.10.25 (debug)
           body: |
             APK generada automáticamente por GitHub Actions.
+
+            **v1.10.25 — Chat al final, voz sin internet y avisos que obedecen**
+
+            - El chat de Byte abre SIEMPRE en el último mensaje: ya no tienes que bajar para escribir.
+            - El microfono pide al teléfono el reconocimiento SIN internet cuando no hay red, y Byte contesta con voz tambien offline (modo híbrido o sin conexión: lo entiende por reglas y lo dice en voz alta).
+            - El botón rojo del widget: lo que hablas se agenda SEGURO (la app espera al plugin aunque tarde y cobra lo dicho aunque llegue tarde).
+            - La campana de Notificaciones dentro de la app ya NO abre el formulario directo: abre el diálogo de la tarea con «Marcar como hecha» y «Editar».
 
             **v1.10.24 — El estado del correo ya SIEMPRE dice que paso**
 

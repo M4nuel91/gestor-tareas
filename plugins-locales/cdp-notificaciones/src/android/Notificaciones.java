@@ -447,6 +447,7 @@ public class Notificaciones extends CordovaPlugin {
                         it.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,
                                 android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
                         it.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "es-ES");
+                        it.putExtra(android.speech.RecognizerIntent.EXTRA_PREFER_OFFLINE, true); /* v1.10.25: usar el reconocimiento del telefono aunque no haya red */
                         reconocedor.startListening(it);
                     } catch (Throwable e) { dictaCb = null; cb.error(msg(e)); }
                 }

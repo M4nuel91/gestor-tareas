@@ -1229,7 +1229,7 @@ var OR_MOD=['inclusionai/ling-3.2-flash:free','baidu/ernie-5.5-flash-preview:fre
 var GQA=''; var GQB=''; /* v1.10.6: clave de Groq (console.groq.com, gratis sin tarjeta) por PARTES igual que las de Gemini; cuando las dos partes se completen, Groq va PRIMERO en la lista de intentos */
 var ASIST_MOD=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-flash-latest']; /* v1.10.6: los FLASH-LITE tienen 500 peticiones/dia de cuota gratis (los flash normales solo 20); gemini-3.5-flash retirado por Google el 8 oct 2026; con respaldo flash-latest */
 /* === v1.8.0: actualizacion automatica desde GitHub Releases === */
-var VER_APP='1.10.24';
+var VER_APP='1.10.25';
 /* v1.10.20: RESCATE de plugins. Si cordova.js cargo pero los cdp* no se engancharon
    al window (pasa en algunos WebView), los cargamos a mano desde plugins/ y los
    publicamos igual. Asi el dictado, los avisos y el widget vuelven a funcionar. */
@@ -1261,6 +1261,8 @@ function rescataPlugins(){
         }catch(e2){}
         window.__cdpRescate=(hechos.length?hechos.join(' \u00b7 '):'sin cambios')+(faltaban.length?' (faltaban '+faltaban.join(',')+')':'');
         try{actualizaEstadoNotif();}catch(e3){}
+        if(par[0]==='cdpWidget'&&window.cdpWidget&&window.cdpWidget.vozTexto){setTimeout(function(){try{widgetVoz();}catch(e4){}},300);} /* v1.10.25: el plugin llego tarde; cobrar lo hablado en el widget */
+        if(par[0]==='cdpNotificaciones'&&window.cdpNotificaciones&&window.cdpNotificaciones.alTocar){try{cdpNotificaciones.alTocar(function(t){abrirTareaDesdeAviso(+t);},function(){});}catch(e4){}} /* v1.10.25: re-conectar el toque de los avisos */
       };
       x.send(null);
     }catch(e){}
@@ -3999,7 +4001,7 @@ function vistaAjustes(){
         '<span style="font-weight:700">Buscar actualizaciones al abrir <small style="font-weight:400;color:var(--sub);display:block">Comprueba cada vez que abres o vuelves a la app</small></span></label>'+
       '<button class="btn sec" id="a-actnow" style="margin-top:6px">🔎 Verificar ahora</button>'+
       '<div id="act-estado" style="font-size:12px;color:var(--sub);margin:8px 0 0"></div>'+
-      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.24</b></p></div>',
+      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.25</b></p></div>',
     cuenta: '<h2 class="sec">Cuenta</h2><div class="tar" style="display:flex;align-items:center;gap:12px">'+
       '<span class="avatar" style="width:46px;height:46px;font-size:19px;border-radius:14px;background:var(--pri)">'+esc(inicial(S.sesion))+'</span>'+
       '<div><div style="font-weight:800;font-size:17px">'+esc(S.sesion)+'</div>'+
@@ -4070,7 +4072,7 @@ function render(anim){
     return '<button data-v="'+p.v+'" class="'+(vNav===p.v?'on':'')+'"><span class="ico">'+p.i+'</span>'+p.n+'</button>';}).join('')+'</nav>';
   app.innerHTML=cabHTML()+'<main'+(anim?' class="aparece"':'')+'>'+cuerpo+'</main>'+nav;
   enlazar();
-  if(v==='asist')setTimeout(function(){try{asistScroll();}catch(e2){}},80); /* v1.10.16: el chat sale AL FINAL, listo para escribir */
+  if(v==='asist'){setTimeout(function(){try{asistScroll();}catch(e2){}},80);setTimeout(function(){try{asistScroll();}catch(e2){}},350);} /* v1.10.25: doble salto, el chat pinta en tandas y queda SIEMPRE al final */
 }
 
 /* login con transición suave */
@@ -4537,7 +4539,7 @@ function abrirBell(){
   document.querySelectorAll('.nof[data-id]').forEach(function(n){
     n.addEventListener('click',function(){
       var id=+n.getAttribute('data-id');cerrarOverlay();
-      if(porId(id))editar(id);else toast('La tarea ya no existe');
+      if(porId(id))abrirTareaDesdeAviso(id);else toast('La tarea ya no existe'); /* v1.10.25: dialogo con info + Marcar hecha / Editar (NO el formulario directo) */
     });});
   var ov=document.querySelector('.overlay');if(ov)ov.addEventListener('click',function(e){if(e.target===this)cerrarOverlay();});
 }
@@ -6014,6 +6016,7 @@ function widgetVoz(){
 }
 setTimeout(function(){widgetVoz();},700);
 setTimeout(function(){widgetVoz();},1800);
+setTimeout(function(){widgetVoz();},3200);setTimeout(function(){widgetVoz();},5000); /* v1.10.25: por si el plugin del widget tarda en llegar */
 document.addEventListener('resume',function(){setTimeout(function(){widgetVoz();},500);},false);
 /* auto-import con reintentos: el plugin puede llegar tarde al arranque en frio */
 function intentaAutoImp(retr){
@@ -6939,7 +6942,7 @@ function asistManda(txt){
   try{modo=asistModo();}catch(e){modo='reglas';}
   var sel='hibrido';try{sel=(S.asist&&S.asist.modo)||'hibrido';}catch(e2){} /* v1.10.15: hibrido | soloia | solooff */
   if(modo!=='ia'){
-    if(sel==='soloia'){chatPush({b:'Ahora no hay internet y estás en modo «Solo en línea»: no puedo responder sin conexión. Si quieres que también responda sin wifi, cambia a «Híbrida» en Ajustes.',ts:Date.now(),mod:'ia'});render();asistScroll();return;}
+    if(sel==='soloia'){var mso={b:'Ahora no hay internet y estás en modo «Solo en línea»: no puedo responder sin conexión. Si quieres que también responda sin wifi, cambia a «Híbrida» en Ajustes.',ts:Date.now(),mod:'ia'};asistHabla(mso.b,mso);chatPush(mso);render();asistScroll();return;} /* v1.10.25: tambien con voz sin red */
     var mr=asistReglas(txt,false);asistHabla(mr.b,mr);chatPush(mr); /* v1.10.16 */
     render();asistScroll();
     return;

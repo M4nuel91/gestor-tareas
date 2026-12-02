@@ -39,6 +39,7 @@ public class WidgetTarea extends BroadcastReceiver {
                     Intent voz = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
                     voz.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
                     voz.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-ES");
+                    voz.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true); /* v1.10.25: preferir el reconocimiento sin internet */
                     voz.putExtra(RecognizerIntent.EXTRA_PROMPT, "Habla con Byte...");
                     voz.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
                     Intent res = new Intent(ctx, WidgetTarea.class);
