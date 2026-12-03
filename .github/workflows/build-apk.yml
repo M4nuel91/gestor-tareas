@@ -67,8 +67,8 @@ jobs:
           BT="$ANDROID_HOME/build-tools/33.0.2"
           APK=platforms/android/app/build/outputs/apk/debug/app-debug.apk
           "$BT/zipalign" -f 4 "$APK" "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.30-debug.apk "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.30-debug.apk
+          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.31-debug.apk "$RUNNER_TEMP/alineada.apk"
+          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.31-debug.apk
           SHA1=$(keytool -list -v -keystore firma/gestor.keystore -alias gestor -storepass gestor2024 | grep 'SHA1:' | head -1)
           echo "SHA1 de la firma (para el OAuth de Gmail): $SHA1"
 
@@ -93,11 +93,14 @@ jobs:
       - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.10.30-ci
-          name: Gestor de Tareas v1.10.30 (debug)
+          tag_name: v1.10.31-ci
+          name: Gestor de Tareas v1.10.31 (debug)
           body: |
             APK generada automáticamente por GitHub Actions.
 
+            **v1.10.31 — El micro del widget vuelve (dicta dentro de la app) y el envío de correos ya no se queda pidiendo permiso**
+            - Widget: al tocar el micro, la app abre Y empieza a dictar sola (con reintentos: ya no se pierde el aviso); si algo falla, Byte te dice qué hacer
+            - Correos: responder ya no pide autorización en bucle — máximo 3 intentos, avisa el resultado en el chat y deja diagnóstico en Ajustes
             **v1.10.30 — Byte amigo: aprende a CONTESTARTE como tú quieras y apunta tus gustos**
             - Enséñale respuestas: «aprende: cuando diga saluda a luis, me debes responder hola luis ¿tomamos cerveza?»
             - Apunta tus gustos hablando: «me gusta la cerveza», «mi color favorito es azul» → pregúntale «qué sabes de mí»

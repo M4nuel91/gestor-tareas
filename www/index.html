@@ -1229,7 +1229,7 @@ var OR_MOD=['inclusionai/ling-3.2-flash:free','baidu/ernie-5.5-flash-preview:fre
 var GQA=''; var GQB=''; /* v1.10.6: clave de Groq (console.groq.com, gratis sin tarjeta) por PARTES igual que las de Gemini; cuando las dos partes se completen, Groq va PRIMERO en la lista de intentos */
 var ASIST_MOD=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-flash-latest']; /* v1.10.6: los FLASH-LITE tienen 500 peticiones/dia de cuota gratis (los flash normales solo 20); gemini-3.5-flash retirado por Google el 8 oct 2026; con respaldo flash-latest */
 /* === v1.8.0: actualizacion automatica desde GitHub Releases === */
-var VER_APP='1.10.30';
+var VER_APP='1.10.31';
 /* v1.10.20: RESCATE de plugins. Si cordova.js cargo pero los cdp* no se engancharon
    al window (pasa en algunos WebView), los cargamos a mano desde plugins/ y los
    publicamos igual. Asi el dictado, los avisos y el widget vuelven a funcionar. */
@@ -4031,7 +4031,7 @@ function vistaAjustes(){
         '<span style="font-weight:700">Buscar actualizaciones al abrir <small style="font-weight:400;color:var(--sub);display:block">Comprueba cada vez que abres o vuelves a la app</small></span></label>'+
       '<button class="btn sec" id="a-actnow" style="margin-top:6px">🔎 Verificar ahora</button>'+
       '<div id="act-estado" style="font-size:12px;color:var(--sub);margin:8px 0 0"></div>'+
-      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.30</b></p></div>',
+      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.31</b></p></div>',
     cuenta: '<h2 class="sec">Cuenta</h2><div class="tar" style="display:flex;align-items:center;gap:12px">'+
       '<span class="avatar" style="width:46px;height:46px;font-size:19px;border-radius:14px;background:var(--pri)">'+esc(inicial(S.sesion))+'</span>'+
       '<div><div style="font-weight:800;font-size:17px">'+esc(S.sesion)+'</div>'+
@@ -6028,20 +6028,31 @@ setTimeout(function(){widgetIntenta();},1400);
 setTimeout(function(){widgetIntenta();},2600);
 document.addEventListener('resume',function(){setTimeout(function(){widgetIntenta();},350);},false);
 /* v1.10.16: el boton ROJO del widget pide hablar con Byte sin entrar a la app */
-function widgetVoz(){
+function asistDictaPronto(retr){ /* v1.10.31: dictado desde el widget CON reintentos: el plugin del micro y la sesion pueden llegar despues (antes el aviso se consumia y se perdia si aun no estaba listo) */
+  if((!S||!S.sesion)||!window.cdpNotificaciones||!cdpNotificaciones.dictar){
+    if(retr>0){setTimeout(function(){asistDictaPronto(retr-1);},900);return;}
+    try{
+      if(S&&S.ui){S.ui.vista='asist';render();}
+      chatPush({b:'Tocaste el micro del widget pero el dictado no arranc\u00f3. Toca el micro \ud83c\udfa4 de la barra de abajo y h\u00e1blame: dicto aqu\u00ed dentro, funciona con y sin internet.',ts:Date.now(),mod:'ia',j:1});
+      render();asistScroll();toast('El dictado no arranc\u00f3: toca el micro de la barra');
+    }catch(e3){}
+    return;
+  }
+  if(S.ui.vista!=='asist'){S.ui.vista='asist';render();}
+  setTimeout(function(){try{asistScroll();}catch(e2){}},200);
+  asistDictar();
+}
+function widgetVoz(){ /* v1.10.31: el micro del widget SIEMPRE acaba dictando dentro de la app (el aviso voz_pide ya no se pierde) */
   try{
     if(!window.cdpWidget)return;
-    if(cdpWidget.vozTexto){ /* v1.10.20: el dialogo de voz del sistema hablo SIN abrir la app; aqui llega lo dicho y Byte lo agenda */
+    if(cdpWidget.vozTexto){
       cdpWidget.vozTexto(function(v){
         v=String(v||'');
         if(v){ if(!S||!S.sesion)return; S.ui.vista='asist';render(); setTimeout(function(){try{asistScroll();}catch(e2){}},200); asistManda(v); return; }
-        if(!cdpWidget.voz)return; /* plan B: el micro del telefono no respondio; dictamos dentro de la app */
+        if(!cdpWidget.voz)return;
         cdpWidget.voz(function(v2){
           if(String(v2||'')!=='1')return;
-          if(!S||!S.sesion)return;
-          S.ui.vista='asist';render();
-          setTimeout(function(){try{asistScroll();}catch(e2){}},200);
-          asistDictar();
+          asistDictaPronto(6); /* v1.10.31 */
         },function(){});
       },function(){});
       return;
@@ -6049,16 +6060,13 @@ function widgetVoz(){
     if(!cdpWidget.voz)return;
     cdpWidget.voz(function(v){
       if(String(v||'')!=='1')return;
-      if(!S||!S.sesion)return;
-      S.ui.vista='asist';render();
-      setTimeout(function(){try{asistScroll();}catch(e2){}},200);
-      asistDictar();
+      asistDictaPronto(6); /* v1.10.31 */
     },function(){});
   }catch(e){}
 }
 setTimeout(function(){widgetVoz();},700);
 setTimeout(function(){widgetVoz();},1800);
-setTimeout(function(){widgetVoz();},3200);setTimeout(function(){widgetVoz();},5000); /* v1.10.25: por si el plugin del widget tarda en llegar */
+setTimeout(function(){widgetVoz();},3200);setTimeout(function(){widgetVoz();},5000);setTimeout(function(){widgetVoz();},8000);setTimeout(function(){widgetVoz();},12000); /* v1.10.25/31: por si el plugin del widget tarda en llegar (ahora hasta 12s) */
 document.addEventListener('resume',function(){setTimeout(function(){widgetVoz();},500);},false);
 /* auto-import con reintentos: el plugin puede llegar tarde al arranque en frio */
 function intentaAutoImp(retr){
@@ -6411,8 +6419,9 @@ function corEstadoTxt(){ /* v1.10.15: dice si la verificacion se hizo, y si fall
     if(co.ultErr===401)return 'La sesion se caduco (error 401). Toca Revisar ahora con internet: se pide el permiso otra vez.';
     return 'La ultima revision fallo'+(co.ultErr?' (error '+co.ultErr+')':'')+'. Con wifi, toca Revisar ahora.';
   }
-  if(co.ult==='ok')return 'Sesion verificada'+(co.email?' como '+co.email:'')+': Gmail respondio bien en la ultima revision. Sigo revisando al abrir con internet.';
-  return 'Conectado'+(co.email?' como '+co.email:'')+'. Reviso al abrir con internet.';
+  if(co.ult==='ok')return 'Sesion verificada'+(co.email?' como '+co.email:'')+': Gmail respondio bien en la ultima revision. Sigo revisando al abrir con internet.'+(co.ultEnvio?' \u00b7 Ultimo envio fallo (error '+co.ultEnvio.st+')':'');
+  var envTxt=(co.ultEnvio?' \u00b7 Ultimo envio fallo (error '+co.ultEnvio.st+(co.ultEnvio.err?': '+co.ultEnvio.err.slice(0,60):'')+')':'')+(co.enviaPed>=2?' \u00b7 El permiso de ENVIAR no cuaja tras '+co.enviaPed+' intentos: prueba \u00abCambiar cuenta de Gmail\u00bb':'')+(co.sco?' \u00b7 Permisos: '+String(co.sco).replace(/https:\/\/www.googleapis.com\/auth\//g,'').split(' ').join(', '):'');
+  return 'Conectado'+(co.email?' como '+co.email:'')+'. Reviso al abrir con internet.'+envTxt;
 }
 function corEstadoHTML(){ /* v1.10.17: el estado del correo CON COLOR: verde = verificado y funcionando; rojo = fallo (casi siempre falta configurar el proyecto en Google Cloud); ambar = sin conectar, sin red o esperando el permiso */
   var t=corEstadoTxt(),c='#92400E';
@@ -6463,7 +6472,7 @@ function corAsegura(cb){ /* da un token vigente; si no hay, refresca; si nunca h
   if(c&&c.ref){
     fetch('https://oauth2.googleapis.com/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'client_id='+encodeURIComponent(corCid())+'&grant_type=refresh_token&refresh_token='+encodeURIComponent(c.ref)})
     .then(function(r){return r.json();}).then(function(j){
-      if(j&&j.access_token){c.tok=j.access_token;c.exp=Date.now()+Math.max(60,(+j.expires_in||3600)-120)*1000;guardar();cb(true);}
+      if(j&&j.access_token){c.tok=j.access_token;if(j.scope)c.sco=String(j.scope); /* v1.10.31 */ c.exp=Date.now()+Math.max(60,(+j.expires_in||3600)-120)*1000;guardar();cb(true);}
       else{ /* v1.10.14: sesion caducada o revocada (p.ej. invalid_grant): NO fallar para siempre; limpiar y pedir el permiso otra vez */
         c.ref='';c.tok='';c.exp=0;guardar();corAbreNavegador(cb);}
     }).catch(function(){cb(null);});
@@ -6496,10 +6505,11 @@ function corCanjear(u,fin){ /* v1.10.23: canje del permiso por token, COMPARTIDO
   .then(function(r){return r.json();}).then(function(j){
     if(j&&j.access_token){ /* v1.10.23: con consent+offline debe venir refresh_token; si viniera solo el access_token, guardar la sesion igual y NO mal-diagnosticar canje */
       if(j.refresh_token)c.ref=j.refresh_token;
+      if(j.scope)c.sco=String(j.scope); /* v1.10.31: permisos que Google entrego de verdad (diagnostico del bucle de envio) */
       c.tok=j.access_token;c.exp=Date.now()+Math.max(60,(+j.expires_in||3600)-120)*1000;c.ult='ok';c.ultErr=0;guardar();
       if(!fin)revisarCorreo(); /* corAtiende (retorno automatico): seguir leyendo el correo */
       if(fin)fin(true);
-      if(S.correo&&S.correo.pendEnvia){var pe=S.correo.pendEnvia;S.correo.pendEnvia=null;guardar();setTimeout(function(){corEnvia(pe.para,pe.su,pe.texto,function(){try{render();}catch(e7){}});},1200);} /* v1.10.28: terminar el envio que quedo pendiente del permiso */
+      if(S.correo&&S.correo.pendEnvia){var pe=S.correo.pendEnvia;S.correo.pendEnvia=null;guardar();setTimeout(function(){corEnvia(pe.para,pe.su,pe.texto,function(res){try{chatPush({b:res?('No pude mandar el correo que qued\u00f3 pendiente: '+res):'\u2705 Envi\u00e9 el correo que qued\u00f3 pendiente del permiso.',ts:Date.now(),mod:'ia'});render();asistScroll();}catch(e7){}});},1200); /* v1.10.31: el resultado se VE en el chat */} /* v1.10.28: terminar el envio que quedo pendiente del permiso */
     }else{ /* v1.10.21: Google recibio el permiso pero NO entrego la llave: casi siempre falta la huella SHA1 de esta instalacion en el proyecto de Google Cloud */
       c.ult='canje';c.ultErr=(j&&j.error)?String(j.error):'sin_llave';guardar();
       toast('Google no entrego la llave'+(j&&j.error?' ('+j.error+')':'')+'. Casi siempre falta la huella SHA1 de la app en tu proyecto de Google; mira el estado del correo en Ajustes.');
@@ -7249,11 +7259,19 @@ function corEnvia(para,su,texto,cb){ /* v1.10.28: ENVIAR un correo con Gmail (sc
     fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send',{method:'POST',headers:{Authorization:'Bearer '+S.correo.tok,'Content-Type':'application/json'},body:JSON.stringify({raw:corB64u(mime)})})
     .then(function(r){return r.json().then(function(j){return {st:r.status,j:j};});})
     .then(function(o){
-      if(o.st>=200&&o.st<300){cb('');return;}
+      if(o.st>=200&&o.st<300){var cOK=S.correo;if(cOK){cOK.enviaPed=0;cOK.ultEnvio=null;guardar();}cb('');return;} /* v1.10.31: envio OK, resetea el contador de permisos */
       var co=(o.j&&o.j.error&&o.j.error.code)||o.st;
-      if(co===403||co===401){ /* falta el permiso de ENVIAR: se pide UNA vez y el envio sigue solo al volver */
+      S.correo.ultEnvio={st:co,err:(o.j&&o.j.error&&o.j.error.message)?String(o.j.error.message):'',ts:Date.now()};guardar(); /* v1.10.31: diagnostico del ultimo envio fallido, visible en Ajustes */
+      if(co===403||co===401){ /* falta el permiso de ENVIAR: se pide el consentimiento, pero YA NO EN BUCLE (v1.10.31: max 3 intentos y fuera) */
+        var cP=S.correo;
+        cP.enviaPed=(cP.enviaPed||0)+1;guardar();
+        if(cP.enviaPed>=3){
+          S.correo.pendEnvia=null;guardar();
+          cb('Ya te ped\u00ed el permiso de enviar '+cP.enviaPed+' veces y Google sigue rechazando el env\u00edo (error '+co+'). Mira el estado del correo en Ajustes (ahora muestra el diagn\u00f3stico del \u00faltimo env\u00edo) y prueba m\u00e1s tarde.');
+          return;
+        }
         S.correo.pendEnvia={para:para,su:su,texto:texto};guardar();
-        corAbreNavegador(function(lo){cb(lo==='login'?'Google pidió permiso para ENVIAR correos (una sola vez): acéptalo y lo mando.':'No pude abrir Google para el permiso de envío.');},'https://www.googleapis.com/auth/gmail.send');
+        corAbreNavegador(function(lo){cb(lo==='login'?'Google pidió permiso para ENVIAR correos: acéptalo y lo mando solo.':'No pude abrir Google para el permiso de envío.');},'https://www.googleapis.com/auth/gmail.send');
         return;
       }
       cb('Google rechazó el envío (error '+co+'). Revisa la dirección del destinatario.');
