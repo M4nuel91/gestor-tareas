@@ -1229,7 +1229,7 @@ var OR_MOD=['inclusionai/ling-3.2-flash:free','baidu/ernie-5.5-flash-preview:fre
 var GQA=''; var GQB=''; /* v1.10.6: clave de Groq (console.groq.com, gratis sin tarjeta) por PARTES igual que las de Gemini; cuando las dos partes se completen, Groq va PRIMERO en la lista de intentos */
 var ASIST_MOD=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-flash-latest']; /* v1.10.6: los FLASH-LITE tienen 500 peticiones/dia de cuota gratis (los flash normales solo 20); gemini-3.5-flash retirado por Google el 8 oct 2026; con respaldo flash-latest */
 /* === v1.8.0: actualizacion automatica desde GitHub Releases === */
-var VER_APP='1.10.29';
+var VER_APP='1.10.30';
 /* v1.10.20: RESCATE de plugins. Si cordova.js cargo pero los cdp* no se engancharon
    al window (pasa en algunos WebView), los cargamos a mano desde plugins/ y los
    publicamos igual. Asi el dictado, los avisos y el widget vuelven a funcionar. */
@@ -1449,7 +1449,7 @@ function cargar(){
   if(S.semanOn===undefined)S.semanOn=true; /* v1.10.9: revision de la semana, por defecto ENCENDIDO */
   if(!S.resumen)S.resumen={dia:'',t:'',ia:0}; /* v1.10.9: una tarjeta por dia */
   if(!S.correo)S.correo={email:'',ref:'',tok:'',exp:0,vistos:[],pv:'',todoTarea:0,pendEnvia:null}; /* v1.10.9: conector de Gmail; v1.10.28: todoTarea + pendEnvia */
-  if(!S.aprendido)S.aprendido={reglas:[],sinon:[]}; /* v1.10.29: lo que Manuel le ensena a Byte (memoria con inteligencia, 100% en este telefono) */
+  if(!S.aprendido)S.aprendido={reglas:[],sinon:[],memoria:[]}; /* v1.10.29/30: lo que Manuel le ensena a Byte (reglas, sinonimos y MEMORIA de gustos, 100% en este telefono) */
   if(S.correo&&!S.correo.corr)S.correo.corr=[]; /* v1.10.26: cache de la pestana Correos */
   if(!S.correo.vistos)S.correo.vistos=[];
   if(!S.ui.vista)S.ui.vista='hoy';
@@ -3925,10 +3925,14 @@ function ajTabsHTML(act){
   }).join('')+'</div>';
 }
 function ensListaHTML(){ /* v1.10.29: lo aprendido por Byte, con borrar */
-  var A=S.aprendido||{reglas:[],sinon:[]};
-  var nr=(A.reglas||[]).length,ns=(A.sinon||[]).length;
-  if(!nr&&!ns)return '<p style="font-size:13px;color:var(--sub);margin:0">Todav\u00eda no le has ense\u00f1ado nada. En el chat: \u00abaprende: cuando diga el mandado haz crea una tarea de comprar lo del mandado\u00bb.</p>';
+  var A=S.aprendido||{reglas:[],sinon:[],memoria:[]};
+  if(!A.memoria)A.memoria=[];
+  var nr=(A.reglas||[]).length,ns=(A.sinon||[]).length,nm=(A.memoria||[]).length;
+  if(!nr&&!ns&&!nm)return '<p style="font-size:13px;color:var(--sub);margin:0">Todav\u00eda no le has ense\u00f1ado nada. En el chat: \u00abaprende: cuando diga el mandado haz crea una tarea de comprar lo del mandado\u00bb. Tambi\u00e9n puede contestarte como t\u00fa quieras (\u00abaprende: cuando diga saluda a luis, me debes responder hola luis\u00bb) y apuntar tus gustos (\u00abme gusta la cerveza\u00bb).</p>';
   var out='';
+  (A.memoria||[]).forEach(function(x,i){
+    out+='<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--bor)"><div style="flex:1;font-size:13px">\ud83e\udde0 '+esc(x.txt)+'</div><button class="btn sec" data-ens-del="m'+i+'" style="padding:4px 8px;font-size:12px">\u2715</button></div>';
+  });
   (A.reglas||[]).forEach(function(x,i){
     out+='<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--bor)"><div style="flex:1;font-size:13px">\u00ab'+esc(x.q)+'\u00bb \u2192 '+esc(x.acc)+(x.usos?' <small style="color:var(--sub)">(usado '+x.usos+')</small>':'')+'</div><button class="btn sec" data-ens-del="r'+i+'" style="padding:4px 8px;font-size:12px">\u2715</button></div>';
   });
@@ -4027,7 +4031,7 @@ function vistaAjustes(){
         '<span style="font-weight:700">Buscar actualizaciones al abrir <small style="font-weight:400;color:var(--sub);display:block">Comprueba cada vez que abres o vuelves a la app</small></span></label>'+
       '<button class="btn sec" id="a-actnow" style="margin-top:6px">🔎 Verificar ahora</button>'+
       '<div id="act-estado" style="font-size:12px;color:var(--sub);margin:8px 0 0"></div>'+
-      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.29</b></p></div>',
+      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.30</b></p></div>',
     cuenta: '<h2 class="sec">Cuenta</h2><div class="tar" style="display:flex;align-items:center;gap:12px">'+
       '<span class="avatar" style="width:46px;height:46px;font-size:19px;border-radius:14px;background:var(--pri)">'+esc(inicial(S.sesion))+'</span>'+
       '<div><div style="font-weight:800;font-size:17px">'+esc(S.sesion)+'</div>'+
@@ -5551,6 +5555,7 @@ function enlazar(){
       var k=bd.getAttribute('data-ens-del')||'';
       var A=S.aprendido;if(!A)return;
       if(k.charAt(0)==='r'){var i2=+k.slice(1);if(A.reglas[i2])A.reglas.splice(i2,1);}
+      else if(k.charAt(0)==='m'){var i4=+k.slice(1);if(A.memoria&&A.memoria[i4])A.memoria.splice(i4,1);} /* v1.10.30: borrar recuerdos */
       else{var i3=+k.slice(1);if(A.sinon[i3])A.sinon.splice(i3,1);}
       guardar();render();toast('Ense\u00f1anza borrada');
     });
@@ -7306,16 +7311,18 @@ function corAccRama(txt){ /* v1.10.29: \u00ababre el correo de X\u00bb y \u00abr
   abrir1();
   return true;
 }
-function ensenaRama(txt){ /* v1.10.29: \u00abaprende: cuando diga X haz Y\u00bb \u2014 Byte aprende TUS formas de pedir */
+function ensenaRama(txt){ /* v1.10.29/30: \u00abaprende: cuando diga X haz Y\u00bb \u2014 Byte aprende TUS formas de pedir Y TAMBIEN como debe RESPONDER (modo amigo) */
   var n=norm(txt);
   if(!/^(aprende|ensenate|te enseno|memoriza)\b/.test(n))return false;
   function dije(m){asistHabla(m.b,m);chatPush(m);render();asistScroll();}
-  var A=S.aprendido;if(!A)S.aprendido=A={reglas:[],sinon:[]};
-  var m2=/(?:aprende|ensenate|te enseno|memoriza):?\s*(.+?) es lo mismo que (.+)/.exec(n);
-  var m3=/(?:aprende|ensenate|te enseno|memoriza):?\s*(.+?) significa (.+)/.exec(n);
-  var m1=/(?:aprende|ensenate|te enseno|memoriza):?\s*cual?ndo (?:diga|te diga|diga yo|pregunte|pida) (.+?) (?:haz|has|hazme|crea|haga|muestra|muestrame|ensename|di|dime|responde|lista) (.+)/.exec(n);
+  var A=S.aprendido;if(!A)S.aprendido=A={reglas:[],sinon:[],memoria:[]};
+  if(!A.memoria)A.memoria=[];
+  /* v1.10.30: tolerante \u2014 admite sin dos puntos, con coma y con «me debes responder» (la frase exacta de Manuel ya no se escapa) */
+  var limpio=n.replace(/^(aprende|ensenate|te enseno|memoriza)\b[:,]?/,'').replace(/^que\s+/,'').replace(/[:,]\s*$/,'').trim();
+  var m2=/(.+?) es lo mismo que (.+)/.exec(limpio);
+  var m3=/(.+?) significa (.+)/.exec(limpio);
   if(m2||m3){
-    var de=(m2?m2[1]:m3[1]).trim(),aa=(m2?m2[2]:m3[2]).trim();
+    var de=(m2?m2[1]:m3[1]).replace(/[,:]\s*$/,'').trim(),aa=(m2?m2[2]:m3[2]).trim();
     if(de.length<2||aa.length<2){dije({b:'D\u00edmelo as\u00ed: \u00abaprende: el mandado es lo mismo que comprar lo del mandado\u00bb.',ts:Date.now(),mod:'ia'});return true;}
     A.sinon=A.sinon.filter(function(x){return x.de!==de;});
     A.sinon.push({de:de,a:aa,usos:0});
@@ -7324,20 +7331,81 @@ function ensenaRama(txt){ /* v1.10.29: \u00abaprende: cuando diga X haz Y\u00bb 
     dije({b:'Aprendido \u2705 Cuando digas \u00ab'+de+'\u00bb lo entender\u00e9 como \u00ab'+aa+'\u00bb. Lo ves en Ajustes \u2192 Byte aprendido.',ts:Date.now(),mod:'ia',j:1});
     return true;
   }
+  /* v1.10.30: verbos puente ampliados (haz, responde, respondeme, contesta, ME DEBES RESPONDER, tienes que decir...) */
+  var m1=/cuando (?:diga|te diga|diga yo|pregunte|pida|le diga)\s+(.+?)\s+(?:me debes responder|me debes decir|debes responder|debes decir|tienes que responder|tienes que decir|respondeme|respondele|contestame|responde|contesta|respondes|hazme|haz|has|haga|crea|muestra|muestrame|ensename|dime que|dime|di|lista)\b[:,]?\s*(.+)/.exec(limpio);
   if(m1){
-    var q=m1[1].trim(),ac=m1[2].trim();
-    if(q.length<2||ac.length<2){dije({b:'D\u00edmelo as\u00ed: \u00abaprende: cuando diga el mandado haz crea una tarea de comprar lo del mandado\u00bb.',ts:Date.now(),mod:'ia'});return true;}
-    A.reglas=A.reglas.filter(function(x){return x.q!==q;});
-    A.reglas.push({q:q,acc:ac,usos:0});
-    if(A.reglas.length>50)A.reglas=A.reglas.slice(-50);
-    guardar();
-    dije({b:'Aprendido \u2705 Cuando digas \u00ab'+q+'\u00bb har\u00e9: '+ac+'. Lo ves en Ajustes \u2192 Byte aprendido.',ts:Date.now(),mod:'ia',j:1});
-    return true;
+    var q=m1[1].replace(/[,:!?.\u00bf\u00a1]+$/,'').trim(),ac=m1[2].replace(/[!?.\u00bf\u00a1]+$/,'').trim();
+    if(q.length>=2&&ac.length>=2){
+      var accion=/^(crea|lista|listame|muestrame|muestra|ensename|borra|elimina|mueve|pospone|completa|marca|revisa|envia|manda|abre|busca|agenda|pon|limpia|cuantos|cuantas|que tengo|que hay|mis correos|mis tareas|tareas)\b/.test(ac);
+      var tipo=accion?'acc':'resp'; /* v1.10.30: si no es una orden, es una RESPUESTA de amigo: Byte la dice tal cual */
+      A.reglas=A.reglas.filter(function(x){return x.q!==q;});
+      A.reglas.push({q:q,acc:ac,usos:0,tipo:tipo});
+      if(A.reglas.length>50)A.reglas=A.reglas.slice(-50);
+      guardar();
+      if(tipo==='resp')dije({b:'Aprendido \u2705 Cuando digas \u00ab'+q+'\u00bb te responder\u00e9: \u00ab'+ac+'\u00bb. Lo ves en Ajustes \u2192 Byte aprendido.',ts:Date.now(),mod:'ia',j:1});
+      else dije({b:'Aprendido \u2705 Cuando digas \u00ab'+q+'\u00bb har\u00e9: '+ac+'. Lo ves en Ajustes \u2192 Byte aprendido.',ts:Date.now(),mod:'ia',j:1});
+      return true;
+    }
   }
-  dije({b:'Ens\u00e9\u00f1ame as\u00ed:\n\u2022 \u00abaprende: cuando diga el mandado haz crea una tarea de comprar lo del mandado\u00bb\n\u2022 \u00abaprende: fulano es lo mismo que llamar al jefe\u00bb\nLo guardo en este tel\u00e9fono y lo uso siempre.',ts:Date.now(),mod:'ia'});
+  if(!m1){
+    /* v1.10.30: retro-compatible con el formato v1.10.29 «cuando diga X haz Y» (el disparador iba primero) */
+    var mo=/(?:aprende|ensenate|te enseno|memoriza):?\s*cual?ndo (?:diga|te diga|diga yo|pregunte|pida) (.+?) (?:haz|has|hazme|crea|haga|muestra|muestrame|ensename|di|dime|responde|lista) (.+)/.exec(n);
+    if(mo){
+      var qo=mo[1].trim(),aco=mo[2].trim();
+      if(qo.length>=2&&aco.length>=2){
+        var accion2=/^(crea|lista|listame|muestrame|muestra|ensename|borra|elimina|mueve|pospone|completa|marca|revisa|envia|manda|abre|busca|agenda|pon|limpia)\b/.test(aco);
+        A.reglas=A.reglas.filter(function(x){return x.q!==qo;});
+        A.reglas.push({q:qo,acc:aco,usos:0,tipo:accion2?'acc':'resp'});
+        if(A.reglas.length>50)A.reglas=A.reglas.slice(-50);
+        guardar();
+        dije({b:'Aprendido \u2705 Cuando digas \u00ab'+qo+'\u00bb '+(accion2?'har\u00e9: '+aco:'te responder\u00e9: \u00ab'+aco+'\u00bb')+'. Lo ves en Ajustes \u2192 Byte aprendido.',ts:Date.now(),mod:'ia',j:1});
+        return true;
+      }
+    }
+  }
+  dije({b:'Ens\u00e9\u00f1ame as\u00ed:\n\u2022 \u00abaprende: cuando diga el mandado haz crea una tarea de comprar lo del mandado\u00bb\n\u2022 \u00abaprende: cuando diga saluda a luis, me debes responder hola luis \u00bftomamos cerveza?\u00bb (as\u00ed aprendo a CONTESTARTE como t\u00fa quieras)\n\u2022 \u00abaprende: fulano es lo mismo que llamar al jefe\u00bb\nY cu\u00e9ntame cosas de ti: \u00abme gusta la cerveza\u00bb, \u00abmi color favorito es azul\u00bb \u2014 las apunto y te las recuerdo. Lo guardo en este tel\u00e9fono y lo uso siempre.',ts:Date.now(),mod:'ia',j:1});
   return true;
 }
-function ensenaAplica(txt){ /* v1.10.29: aplica los sin\u00f3nimos aprendidos antes de entender */
+function asistMemoriaRama(txt){ /* v1.10.30: Byte amigo \u2014 apunta tus gustos y lo que le cuentas, y te los recuerda */
+  var A=S.aprendido;if(!A)return false;if(!A.memoria)A.memoria=[];
+  var M=A.memoria,n=norm(txt);
+  function dije(m){asistHabla(m.b,m);chatPush(m);render();asistScroll();}
+  if(/^(que sabes de mi|que sabes sobre mi|que recuerdas de mi|que te sabes|mis gustos|cuales son mis gustos|como me llamo yo)\b/.test(n)){
+    if(!M.length){dije({b:'Todav\u00eda no me has contado nada de ti. Cu\u00e9ntame cosas como \u00abme gusta la cerveza\u00bb o \u00abmi color favorito es azul\u00bb y las apunto. \ud83e\udde0',ts:Date.now(),mod:'ia'});return true;}
+    dije({b:'Esto es lo que me s\u00e9 de ti: \ud83e\udde0\n'+M.map(function(x,i){return (i+1)+'. '+x.txt;}).join('\n')+'\n(B\u00f3rralas en Ajustes \u2192 Byte aprendido.)',ts:Date.now(),mod:'ia',j:1});
+    return true;
+  }
+  if(/^(crea|apunta|recuerdame|anota|lista|listame|ensename|muestra|di|dime|habla|pon|borra|completa|mueve|pospone|envia|manda|abre|ayuda|que tengo|que hay|mis correos|mis tareas|tareas|aprende|ensenate|memoriza)\b/.test(n))return false; /* v1.10.30: no robarle frases a las ordenes */
+  var m=null,frase='';
+  if((m=/\b(?:me gusta|me gustan|amo)\s+(.{3,120})/.exec(n)))frase='Te gusta '+m[1];
+  else if((m=/\b(?:me encanta|me encantan)\s+(.{3,120})/.exec(n)))frase='Te encanta '+m[1];
+  else if((m=/\b(?:no me gusta|no me gustan)\s+(.{3,120})/.exec(n)))frase='No te gusta '+m[1];
+  else if((m=/\b(?:odio|detesto)\s+(.{3,120})/.exec(n)))frase='Odias '+m[1];
+  else if((m=/\bmi\s+([a-z]{3,12})\s+favorit[oa]s?\s+(?:es|son)\s+(.{2,80})/.exec(n)))frase='Tu '+m[1]+' favorito: '+m[2];
+  else if((m=/\b(?:me llamo|mi nombre es)\s+([a-z]{2,25}(?:\s+[a-z]{2,25})?)/.exec(n)))frase='Te llamas '+m[1];
+  else if((m=/\bmi cumplea[\u00f1n]os es\s+(.{2,40})/.exec(n)))frase='Tu cumplea\u00f1os: '+m[1];
+  else if((m=/\bprefiero\s+(.{3,120})/.exec(n)))frase='Prefieres '+m[1];
+  if(!frase)return false;
+  frase=frase.replace(/[?!.]+$/,'').trim();
+  var nn=norm(frase);
+  if(M.some(function(x){return norm(x.txt)===nn;}))return false; /* ya lo apunt\u00e9 */
+  M.push({txt:frase,ts:Date.now(),usos:0});
+  if(M.length>100)A.memoria=M.slice(-100);
+  guardar();
+  dije({b:'Apuntado \ud83e\udde0: '+frase+'. Me lo s\u00e9 de memoria. Preg\u00fantame \u00abqu\u00e9 sabes de m\u00ed\u00bb cuando quieras.',ts:Date.now(),mod:'ia',j:1});
+  return true;
+}
+function ensPista(mr,txt){ /* v1.10.30: Byte predice \u2014 si no entendi\u00f3, recuerda algo relacionado que le contaron */
+  try{
+    if(mr&&mr.b&&/^Eso no lo termin/.test(mr.b)&&S.aprendido&&S.aprendido.memoria&&S.aprendido.memoria.length){
+      var ws=norm(txt).split(/[^a-z0-9]+/).filter(function(w){return w.length>=4;});
+      var mem=S.aprendido.memoria.find(function(x){var mw=norm(x.txt).split(/[^a-z0-9]+/);return ws.some(function(w){return mw.indexOf(w)>=0;});});
+      if(mem)mr.b+=' Por cierto: '+mem.txt.charAt(0).toLowerCase()+mem.txt.slice(1)+'. \ud83e\udde0';
+    }
+  }catch(eM){}
+  return mr;
+}
+function ensenaAplica(txt){ /* v1.10.29: aplica los sin\u00f3nimos aprendidos antes de entender */ /* v1.10.29: aplica los sin\u00f3nimos aprendidos antes de entender */
   var out=String(txt||'');
   var A=S.aprendido||{sinon:[]};
   var uso=0;
@@ -7362,6 +7430,11 @@ function ensenaEjecuta(txt){ /* v1.10.29: si el texto casa una regla aprendida, 
   if(!hit)return txt;
   hit.usos=(hit.usos||0)+1;guardar();
   var ac=hit.acc;
+  if(hit.tipo==='resp'){ /* v1.10.30: regla de RESPUESTA (modo amigo): decir tal cual lo ensenado */
+    var msg=ac.replace(/^(di|dime|responde|contesta|respondeme|contestame|dile)\s+/,'').trim(); /* v1.10.30: sin «que/de» para no recortar respuestas que empiezan asi */
+    asistHabla(msg,{b:msg,ts:Date.now(),mod:'ia',j:1});chatPush({b:msg,ts:Date.now(),mod:'ia',j:1});render();asistScroll();
+    return '';
+  }
   if(/^(di|dime|responde|contesta) /.test(ac)){
     var msg=ac.replace(/^(di|dime|responde|contesta) /,'');
     asistHabla(msg,{b:msg,ts:Date.now(),mod:'ia'});chatPush({b:msg,ts:Date.now(),mod:'ia'});render();asistScroll();
@@ -7418,10 +7491,11 @@ function asistManda(txt,prof){ /* v1.10.29: prof = profundidad al ejecutar regla
   try{if(corChatRama(txt))return;}catch(e0){} /* v1.10.27: los correos SIEMPRE local */
   try{if(corAccRama(txt))return;}catch(e0b){} /* v1.10.29: abrir/responder un correo */
   try{if(corEnviaRama(txt))return;}catch(e0c){} /* v1.10.28: enviar correo, SIEMPRE local */
-  try{if(asistContactosRama(txt))return;}catch(e0d){} /* v1.10.28: contactos, SIEMPRE local */
+  try{if(asistContactosRama(txt))return;}catch(e0d){}
+  try{if(asistMemoriaRama(txt))return;}catch(e0e){} /* v1.10.30: Byte amigo \u2014 gustos y recuerdos */ /* v1.10.28: contactos, SIEMPRE local */
   if(modo!=='ia'){
     if(sel==='soloia'){var mso={b:'Ahora no hay internet y estás en modo «Solo en línea»: no puedo responder sin conexión. Si quieres que también responda sin wifi, cambia a «Híbrida» en Ajustes.',ts:Date.now(),mod:'ia'};asistHabla(mso.b,mso);chatPush(mso);render();asistScroll();return;} /* v1.10.25: tambien con voz sin red */
-    var mr=asistReglas(txt,false);asistHabla(mr.b,mr);chatPush(mr); /* v1.10.16 */
+    var mr=ensPista(asistReglas(txt,false),txt);asistHabla(mr.b,mr);chatPush(mr); /* v1.10.16 + v1.10.30 pista de gustos */
     render();asistScroll();
     return;
   }
@@ -7430,7 +7504,7 @@ function asistManda(txt,prof){ /* v1.10.29: prof = profundidad al ejecutar regla
     PENDE=false;
     if(md==='reglas'){
       if(sel==='soloia'){chatPush({b:'No pude conectar con la IA en línea (estás en modo «Solo en línea»). Revisa el wifi y prueba otra vez.',ts:Date.now(),mod:'ia'});render();asistScroll();return;}
-      var mt=asistReglas(txt,true);asistHabla(mt.b,mt);chatPush(mt); /* v1.10.16 */
+      var mt=ensPista(asistReglas(txt,true),txt);asistHabla(mt.b,mt);chatPush(mt); /* v1.10.16 + v1.10.30 pista de gustos */
       render();asistScroll();
       return;
     }
@@ -7475,7 +7549,7 @@ function vistaAsist(){
   return s;
 }
 
-  try{window.__DBG={S:function(){return S;},U:function(){return U();},guardar:guardar,render:render,cargar:cargar,parseNatural:parseNatural,choquesDeDia:choquesDeDia,conflictoDe:conflictoDe,proximaHoraLibre:proximaHoraLibre,cargaDia:cargaDia,crearRapido:crearRapido,repOcurre:repOcurre,enfoqueTareas:function(h){return enfoqueTareas(h);},ordenarMiDia:ordenarMiDia,kanbanHTML:kanbanHTML,kanbanMueve:kanbanMueve,marcarEstado:marcarEstado,repHechoHoy:repHechoHoy,importarCalAuto:importarCalAuto,kanbanSuelta:kanbanSuelta,eliminar:eliminar,copiasBackup:copiasBackup,restaurarCopia:restaurarCopia,pomodoroIniciar:pomodoroIniciar,leerCompartido:leerCompartido,tareasDeDia:function(f){return tareasDeDia(f);},POM:function(){return POM;},chequearAct:chequearAct,asistReglas:asistReglas,asistModo:asistModo,asistEjecutar:asistEjecutar,asistManda:asistManda,asistContexto:asistContexto,asistHueco:asistHueco,chatLoad:chatLoad,chatPush:chatPush,chatClear:chatClear,byteSVG:byteSVG,asistClave:asistClave,asistIntentos:asistIntentos,corSha256:corSha256,revisarCorreo:revisarCorreo,corAtiende:corAtiende,corEstadoTxt:corEstadoTxt,corEstadoHTML:corEstadoHTML,resumenGatillo:resumenGatillo,resumenTexto:resumenTexto,semanDatos:semanDatos,semanTexto:semanTexto,corMensaje:corMensaje,corCid:corCid,corRedirect:corRedirect,abrirTareaDesdeAviso:function(id){return abrirTareaDesdeAviso(id);},widgetVoz:function(){return widgetVoz();},asistHabla:function(t,m){return asistHabla(t,m);},corAsegura:corAsegura,corPonCid:function(a2,b2){COR_A=String(a2||'');COR_B=String(b2||'');},correoVistaos:function(){return S.correo&&S.correo.vistos.length;},corFiltradas:corFiltradas,corRemitentes:corRemitentes,corDeName:corDeName,corB64u:corB64u,corEnvia:corEnvia,corEnviaRama:corEnviaRama,asistContactosRama:asistContactosRama,corAccRama:corAccRama,corChatRama:corChatRama,corAbreCorreo:corAbreCorreo,corDec64u:corDec64u,corCuerpoDe:corCuerpoDe,ensenaRama:ensenaRama,ensenaAplica:ensenaAplica,ensenaEjecuta:ensenaEjecuta,asistDiaDeSemana:asistDiaDeSemana,asistListaDia:asistListaDia,asistListaTexto:asistListaTexto,ajustarChatAltura:ajustarChatAltura, /* v1.10.26 + v1.10.29 */crearTareaDeEvento:crearTareaDeEvento,syncNotif:syncNotif}}catch(e){}
+  try{window.__DBG={S:function(){return S;},U:function(){return U();},guardar:guardar,render:render,cargar:cargar,parseNatural:parseNatural,choquesDeDia:choquesDeDia,conflictoDe:conflictoDe,proximaHoraLibre:proximaHoraLibre,cargaDia:cargaDia,crearRapido:crearRapido,repOcurre:repOcurre,enfoqueTareas:function(h){return enfoqueTareas(h);},ordenarMiDia:ordenarMiDia,kanbanHTML:kanbanHTML,kanbanMueve:kanbanMueve,marcarEstado:marcarEstado,repHechoHoy:repHechoHoy,importarCalAuto:importarCalAuto,kanbanSuelta:kanbanSuelta,eliminar:eliminar,copiasBackup:copiasBackup,restaurarCopia:restaurarCopia,pomodoroIniciar:pomodoroIniciar,leerCompartido:leerCompartido,tareasDeDia:function(f){return tareasDeDia(f);},POM:function(){return POM;},chequearAct:chequearAct,asistReglas:asistReglas,asistModo:asistModo,asistEjecutar:asistEjecutar,asistManda:asistManda,asistContexto:asistContexto,asistHueco:asistHueco,chatLoad:chatLoad,chatPush:chatPush,chatClear:chatClear,byteSVG:byteSVG,asistClave:asistClave,asistIntentos:asistIntentos,corSha256:corSha256,revisarCorreo:revisarCorreo,corAtiende:corAtiende,corEstadoTxt:corEstadoTxt,corEstadoHTML:corEstadoHTML,resumenGatillo:resumenGatillo,resumenTexto:resumenTexto,semanDatos:semanDatos,semanTexto:semanTexto,corMensaje:corMensaje,corCid:corCid,corRedirect:corRedirect,abrirTareaDesdeAviso:function(id){return abrirTareaDesdeAviso(id);},widgetVoz:function(){return widgetVoz();},asistHabla:function(t,m){return asistHabla(t,m);},corAsegura:corAsegura,corPonCid:function(a2,b2){COR_A=String(a2||'');COR_B=String(b2||'');},correoVistaos:function(){return S.correo&&S.correo.vistos.length;},corFiltradas:corFiltradas,corRemitentes:corRemitentes,corDeName:corDeName,corB64u:corB64u,corEnvia:corEnvia,corEnviaRama:corEnviaRama,asistContactosRama:asistContactosRama,corAccRama:corAccRama,corChatRama:corChatRama,corAbreCorreo:corAbreCorreo,corDec64u:corDec64u,corCuerpoDe:corCuerpoDe,ensenaRama:ensenaRama,ensenaAplica:ensenaAplica,ensenaEjecuta:ensenaEjecuta,asistDiaDeSemana:asistDiaDeSemana,asistListaDia:asistListaDia,asistListaTexto:asistListaTexto,asistMemoriaRama:asistMemoriaRama,ensPista:ensPista,ajustarChatAltura:ajustarChatAltura, /* v1.10.26 + v1.10.29 */crearTareaDeEvento:crearTareaDeEvento,syncNotif:syncNotif}}catch(e){}
 })();
 </script>
 </body>
