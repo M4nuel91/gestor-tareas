@@ -276,3 +276,21 @@ entregan como release con enlace directo.
 - Versiones: VER_APP 1.10.31, «Versión instalada», config.xml, package.json, workflow (tag v1.10.31-ci, APK ×2, párrafo arriba de v1.10.30). YAML validado, node --check OK.
 - Suite: 95 OK, 0 FALLAS (sección 10 nueva: asistDictaPronto, polling 12s, 403×3 corta el bucle, reset en OK, c.sco, aviso de retoma, diagnóstico en Ajustes; simulación con mock 403 persistente verificada).
 - PENDIENTE v1.10.32+: si el envío sigue fallando con el permiso concedido, usar «Cambiar cuenta de Gmail» para reconectar completo; decisiones de Manuel tras probar esta versión.
+
+## v1.10.32 — Botón de hablar del widget SIEMPRE visible + permiso de enviar correos se reconecta solo
+
+Reporte de Manuel (v1.10.31): (1) «me pidió dos veces la verificación para el correo, pasa lo mismo» — pedía autorización, aceptaba, y NUNCA enviaba; (2) captura del widget con 5 tareas del día: NO hay ningún botón para hablar.
+
+Causas (confirmadas leyendo código):
+1. **Widget**: el Button `w_voz` era el ÚLTIMO hijo del LinearLayout vertical de `widget.xml`. Con 5 filas de tareas (w_f0..w_f4) el botón quedaba FUERA del área del widget. Lección clave de RemoteViews: lo importante va ARRIBA, nunca al final de una lista variable.
+2. **Correo**: (a) el canje del código de vuelta dependía SOLO del resume `corAtiende` (a veces no llega); (b) el refresh_token viejo concedido con SOLO readonly seguía generando tokens sin `gmail.send` → 403 eterno aunque Manuel aceptara el permiso (Google no re-amplía scopes con un refresh_token limitado).
+
+Cambios:
+- **widget.xml REESCRITO**: cabecera LinearLayout horizontal con `w_titulo` (weight=1) + `Button w_voz` (52dp×30dp, background widget_boton_rojo, texto 🎙) JUNTO al título; 5 filas w_f0..w_f4 sin cambios; `w_pie` «Toca 🎙 para hablar a Byte» al final (texto, no botón). El botón queda SIEMPRE visible aunque haya 5 tareas.
+- **corAbreNavegador**: scopes SIEMPRE `'https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.send'` juntos (pedir leer+enviar desde el primer permiso; evita refresh_tokens cojos).
+- **corCazaCanje(n)** NUEVA: polling de `cdpCuenta.pendiente` 30×1.5s mientras `c.pv` esté seteado; si llega `oauth2redirect` → `corCanjear(u,null)` aunque el resume no dispare. Llamada tras `cb('login')` en corAbreNavegador.
+- **corEnvia 403/401**: al 2º fallo (`enviaPed===2`) RECONEXIÓN COMPLETA: `cP.ref/tok/exp/sco=''` (conservando email/corr/vistos/pendEnvia) + aviso en chat de que va a reconectar el correo completo → el siguiente corAsegura re-abre el navegador y pide TODO el permiso de nuevo.
+- **corCanjear**: chat con «🔑 Permiso de Google actualizado. Permisos concedidos: ...» (j.scope limpio de URLs) para diagnóstico visible.
+- Versiones 1.10.32 en config.xml, package.json, VER_APP, «Versión instalada», workflow (tag v1.10.32-ci, APK ×2, notas).
+
+Suite: sección 11 NUEVA (test32): estáticos (corCazaCanje(30), scopes juntos, reconexión completa, chat de permisos, w_voz ANTES de w_f0 en el layout, w_pie) + funcional (mock send 403 persistente: 1er corEnvia → enviaPed=1 y ref intacta; 2º → enviaPed=2 y ref/tok limpias). **103 OK, 0 FALLAS** (la única falla era un check de versión del suite que el replace 1.10.31→1.10.32 no cubrió; corregido el test).

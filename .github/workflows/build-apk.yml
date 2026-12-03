@@ -67,8 +67,8 @@ jobs:
           BT="$ANDROID_HOME/build-tools/33.0.2"
           APK=platforms/android/app/build/outputs/apk/debug/app-debug.apk
           "$BT/zipalign" -f 4 "$APK" "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.31-debug.apk "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.31-debug.apk
+          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.32-debug.apk "$RUNNER_TEMP/alineada.apk"
+          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.32-debug.apk
           SHA1=$(keytool -list -v -keystore firma/gestor.keystore -alias gestor -storepass gestor2024 | grep 'SHA1:' | head -1)
           echo "SHA1 de la firma (para el OAuth de Gmail): $SHA1"
 
@@ -93,11 +93,15 @@ jobs:
       - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.10.31-ci
-          name: Gestor de Tareas v1.10.31 (debug)
+          tag_name: v1.10.32-ci
+          name: Gestor de Tareas v1.10.32 (debug)
           body: |
             APK generada automáticamente por GitHub Actions.
 
+            **v1.10.32 — El botón de hablar del widget ya no desaparece y el permiso de enviar correos se reconecta solo**
+            - Widget: el botón 🎙 Hablar a Byte ahora vive ARRIBA junto al título (con muchas tareas del día quedaba fuera del widget)
+            - Correos: pide leer+enviar JUNTOS desde el principio, caza el código de Google aunque el teléfono no avise, y al 2º fallo reconecta el correo completo automáticamente
+            - El chat te muestra qué permisos concedió Google después de cada autorización
             **v1.10.31 — El micro del widget vuelve (dicta dentro de la app) y el envío de correos ya no se queda pidiendo permiso**
             - Widget: al tocar el micro, la app abre Y empieza a dictar sola (con reintentos: ya no se pierde el aviso); si algo falla, Byte te dice qué hacer
             - Correos: responder ya no pide autorización en bucle — máximo 3 intentos, avisa el resultado en el chat y deja diagnóstico en Ajustes

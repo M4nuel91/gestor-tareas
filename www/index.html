@@ -1229,7 +1229,7 @@ var OR_MOD=['inclusionai/ling-3.2-flash:free','baidu/ernie-5.5-flash-preview:fre
 var GQA=''; var GQB=''; /* v1.10.6: clave de Groq (console.groq.com, gratis sin tarjeta) por PARTES igual que las de Gemini; cuando las dos partes se completen, Groq va PRIMERO en la lista de intentos */
 var ASIST_MOD=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-flash-latest']; /* v1.10.6: los FLASH-LITE tienen 500 peticiones/dia de cuota gratis (los flash normales solo 20); gemini-3.5-flash retirado por Google el 8 oct 2026; con respaldo flash-latest */
 /* === v1.8.0: actualizacion automatica desde GitHub Releases === */
-var VER_APP='1.10.31';
+var VER_APP='1.10.32';
 /* v1.10.20: RESCATE de plugins. Si cordova.js cargo pero los cdp* no se engancharon
    al window (pasa en algunos WebView), los cargamos a mano desde plugins/ y los
    publicamos igual. Asi el dictado, los avisos y el widget vuelven a funcionar. */
@@ -4031,7 +4031,7 @@ function vistaAjustes(){
         '<span style="font-weight:700">Buscar actualizaciones al abrir <small style="font-weight:400;color:var(--sub);display:block">Comprueba cada vez que abres o vuelves a la app</small></span></label>'+
       '<button class="btn sec" id="a-actnow" style="margin-top:6px">🔎 Verificar ahora</button>'+
       '<div id="act-estado" style="font-size:12px;color:var(--sub);margin:8px 0 0"></div>'+
-      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.31</b></p></div>',
+      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.32</b></p></div>',
     cuenta: '<h2 class="sec">Cuenta</h2><div class="tar" style="display:flex;align-items:center;gap:12px">'+
       '<span class="avatar" style="width:46px;height:46px;font-size:19px;border-radius:14px;background:var(--pri)">'+esc(inicial(S.sesion))+'</span>'+
       '<div><div style="font-weight:800;font-size:17px">'+esc(S.sesion)+'</div>'+
@@ -6460,9 +6460,21 @@ function corAbreNavegador(cb,sc){ /* v1.10.14: abrir Google para el permiso (UNA
   if(!window.cdpCuenta||!cdpCuenta.oauth){cb(null);return;}
   var v=corVerif();
   c.pv=v;guardar();
-  var url='https://accounts.google.com/o/oauth2/v2/auth?client_id='+encodeURIComponent(corCid())+'&response_type=code&scope='+encodeURIComponent('https://www.googleapis.com/auth/gmail.readonly'+(sc?' '+sc:''))+'&redirect_uri='+encodeURIComponent(corRedirect())+'&code_challenge='+corChallenge(v)+'&code_challenge_method=S256&access_type=offline&prompt=consent';
+  var url='https://accounts.google.com/o/oauth2/v2/auth?client_id='+encodeURIComponent(corCid())+'&response_type=code&scope='+encodeURIComponent('https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.send'+(sc&&String(sc).indexOf('gmail.send')<0?' '+sc:'') /* v1.10.32: SIEMPRE pedimos leer+enviar juntos: el permiso incremental no cuajaba y el envio quedaba en bucle */)+'&redirect_uri='+encodeURIComponent(corRedirect())+'&code_challenge='+corChallenge(v)+'&code_challenge_method=S256&access_type=offline&prompt=consent';
   try{cdpCuenta.oauth(url,function(){},function(){cb(null);});}catch(e2){cb(null);return;}
   cb('login'); /* vuelve por com.mitienda.pos.tareas:/oauth2redirect y corAtiende() canjea el codigo */
+  corCazaCanje(30); /* v1.10.32: caza el codigo hasta 45s si el resume no llega */
+}
+function corCazaCanje(n){ /* v1.10.32: mientras vuelve el codigo de Google, lo CAZAMOS con reintentos (el resume a veces no llega y el consentimiento se perdía: por eso "pido autorización y nunca envía") */
+  try{
+    if(!window.cdpCuenta||!cdpCuenta.pendiente)return;
+    if(!S.correo||!S.correo.pv)return; /* ya se canjeó o ya no esperamos nada */
+    cdpCuenta.pendiente(function(u){
+      u=String(u||'');
+      if(u.indexOf('oauth2redirect')>=0||u.indexOf('gestortareas')>=0){corCanjear(u,null);return;}
+      if(n>0)setTimeout(function(){corCazaCanje(n-1);},1500);
+    },function(){ if(n>0)setTimeout(function(){corCazaCanje(n-1);},1500); });
+  }catch(e){}
 }
 function corAsegura(cb){ /* da un token vigente; si no hay, refresca; si nunca hubo o la sesion caduco, manda al navegador UNA vez */
   var c=S.correo;
@@ -6505,9 +6517,10 @@ function corCanjear(u,fin){ /* v1.10.23: canje del permiso por token, COMPARTIDO
   .then(function(r){return r.json();}).then(function(j){
     if(j&&j.access_token){ /* v1.10.23: con consent+offline debe venir refresh_token; si viniera solo el access_token, guardar la sesion igual y NO mal-diagnosticar canje */
       if(j.refresh_token)c.ref=j.refresh_token;
-      if(j.scope)c.sco=String(j.scope); /* v1.10.31: permisos que Google entrego de verdad (diagnostico del bucle de envio) */
+      if(j.scope)c.sco=String(j.scope); /* v1.10.32 */ /* v1.10.31: permisos que Google entrego de verdad (diagnostico del bucle de envio) */
       c.tok=j.access_token;c.exp=Date.now()+Math.max(60,(+j.expires_in||3600)-120)*1000;c.ult='ok';c.ultErr=0;guardar();
       if(!fin)revisarCorreo(); /* corAtiende (retorno automatico): seguir leyendo el correo */
+      try{if(j.scope)chatPush({b:'\ud83d\udd11 Permiso de Google actualizado. Permisos concedidos: '+String(j.scope).replace(/https:\/\/www\.googleapis\.com\/auth\//g,'').split(' ').join(', ')+'.',ts:Date.now(),mod:'ia',j:1});}catch(eSC){} /* v1.10.32: se VE que permisos llegaron */
       if(fin)fin(true);
       if(S.correo&&S.correo.pendEnvia){var pe=S.correo.pendEnvia;S.correo.pendEnvia=null;guardar();setTimeout(function(){corEnvia(pe.para,pe.su,pe.texto,function(res){try{chatPush({b:res?('No pude mandar el correo que qued\u00f3 pendiente: '+res):'\u2705 Envi\u00e9 el correo que qued\u00f3 pendiente del permiso.',ts:Date.now(),mod:'ia'});render();asistScroll();}catch(e7){}});},1200); /* v1.10.31: el resultado se VE en el chat */} /* v1.10.28: terminar el envio que quedo pendiente del permiso */
     }else{ /* v1.10.21: Google recibio el permiso pero NO entrego la llave: casi siempre falta la huella SHA1 de esta instalacion en el proyecto de Google Cloud */
@@ -7265,6 +7278,10 @@ function corEnvia(para,su,texto,cb){ /* v1.10.28: ENVIAR un correo con Gmail (sc
       if(co===403||co===401){ /* falta el permiso de ENVIAR: se pide el consentimiento, pero YA NO EN BUCLE (v1.10.31: max 3 intentos y fuera) */
         var cP=S.correo;
         cP.enviaPed=(cP.enviaPed||0)+1;guardar();
+        if(cP.enviaPed===2){ /* v1.10.32: reconexion COMPLETA: la llave vieja (solo lectura) fuera; el nuevo consentimiento viene con leer+enviar */
+          cP.ref='';cP.tok='';cP.exp=0;cP.sco='';guardar();
+          cb('El permiso de enviar no cuaj\u00f3: voy a reconectar el correo COMPLETO. Te abrir\u00e9 Google una vez m\u00e1s: ac\u00e9ptalo y mando el correo solo.');
+        }
         if(cP.enviaPed>=3){
           S.correo.pendEnvia=null;guardar();
           cb('Ya te ped\u00ed el permiso de enviar '+cP.enviaPed+' veces y Google sigue rechazando el env\u00edo (error '+co+'). Mira el estado del correo en Ajustes (ahora muestra el diagn\u00f3stico del \u00faltimo env\u00edo) y prueba m\u00e1s tarde.');
