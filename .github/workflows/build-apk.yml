@@ -67,8 +67,8 @@ jobs:
           BT="$ANDROID_HOME/build-tools/33.0.2"
           APK=platforms/android/app/build/outputs/apk/debug/app-debug.apk
           "$BT/zipalign" -f 4 "$APK" "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.28-debug.apk "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.28-debug.apk
+          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.29-debug.apk "$RUNNER_TEMP/alineada.apk"
+          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.29-debug.apk
           SHA1=$(keytool -list -v -keystore firma/gestor.keystore -alias gestor -storepass gestor2024 | grep 'SHA1:' | head -1)
           echo "SHA1 de la firma (para el OAuth de Gmail): $SHA1"
 
@@ -93,10 +93,18 @@ jobs:
       - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.10.28-ci
-          name: Gestor de Tareas v1.10.28 (debug)
+          tag_name: v1.10.29-ci
+          name: Gestor de Tareas v1.10.29 (debug)
           body: |
             APK generada automáticamente por GitHub Actions.
+
+            **v1.10.29 — Todo junto: hablar por el widget, chat perfecto, correos que se leen y responden, y un Byte que aprende**
+
+            - WIDGET: tocar el micro del widget abre la app y arranca el dictado directo (la ruta que SÍ funciona). Se abandonó el diálogo de Google que decía «No entendí» y no hacía nada.
+            - CHAT: entra SIEMPRE en el último mensaje de verdad (el scroll ahora es dentro del chat) y la barra de escribir queda fija abajo, siempre visible.
+            - CORREOS: toca cualquier correo de la pestaña y se abre su FICHA con el contenido completo; ahí puedes RESPONDER (quedando como leído) o crear tarea. Además: «abre el correo de maria» y «responde el correo de maria: el texto» funcionan por el chat con Byte.
+            - BYTE MÁS NATURAL: entiende «recuérdame/apúntame/anótame/no olvides/agéndame…», fechas como «el jueves que viene», «pasado mañana», «en 2 horas», «a fin de mes», «el 23»; y acciones: «¿qué tengo el viernes?», «tareas de banco», «tareas vencidas», «y también el sábado» (repite la última tarea con la nueva fecha).
+            - BYTE QUE APRENDE: si no entiende algo, enséñale UNA vez: «aprende: cuando diga el mandado haz crea una tarea de comprar lo del mandado» o «aprende: fulano es lo mismo que llamar al jefe». Lo guarda en tu teléfono y lo usa siempre. Gestión y borrado en Ajustes → Byte aprendido.
 
             **v1.10.28 — Enviar correos desde Byte + contactos + los filtros de Correos ya se ven**
 

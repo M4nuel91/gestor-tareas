@@ -1129,12 +1129,12 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
 .act-prog i{display:block;height:100%;background:var(--pri);width:0%;transition:width .25s}
 
 /* === v1.10.0: Asistente Byte === */
-.chat{display:flex;flex-direction:column;min-height:calc(100vh - 210px)}
+.chat{display:flex;flex-direction:column;height:calc(100dvh - 175px);min-height:0} /* v1.10.29: altura FIJA (ajustada por JS): el scroll vive DENTRO del chat y entra siempre al ultimo mensaje */
 .chat-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px 12px;border-bottom:1px solid var(--bor)}
 .chat-cab-izq{display:flex;align-items:center;gap:10px}
 .chat-cab-t b{display:block;font-size:17px;line-height:1.15}
 .chat-cab-t small{color:var(--sub);font-size:12px}
-.chat-sc{flex:1;padding:12px 12px 4px;display:flex;flex-direction:column;gap:10px;overflow-y:auto;border-bottom:1px solid var(--bor)}
+.chat-sc{flex:1;padding:12px 12px 4px;display:flex;flex-direction:column;gap:10px;overflow-y:auto;min-height:0;overscroll-behavior:contain;border-bottom:1px solid var(--bor)} /* v1.10.29: min-height:0 para que el scroller real sea este y no la pagina */
 .ch-b{display:flex;gap:8px;align-items:flex-end;max-width:90%}
 .ch-b .byte-svg{flex:0 0 auto;margin-bottom:2px}
 .ch-txt{background:var(--tar);border:1px solid var(--bor);border-radius:16px 16px 16px 4px;padding:9px 12px;font-size:14.5px;line-height:1.45;white-space:pre-wrap;word-break:break-word;box-shadow:0 1px 3px rgba(15,25,40,.06)}
@@ -1159,7 +1159,7 @@ html[data-motion=reducido] .dict-on,html[data-motion=reducido] .dict-on i{animat
 .ch-chips{display:flex;gap:8px;overflow-x:auto;padding:9px 12px 5px}
 .ch-chips button{flex:0 0 auto;border:1px solid var(--bor);background:var(--chip);color:var(--tx);border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:600}
 .ch-chips button:active{background:var(--pri-soft)}
-.chat-inp{display:flex;gap:8px;align-items:center;padding:8px 12px calc(10px + env(safe-area-inset-bottom))}
+.chat-inp{display:flex;gap:8px;align-items:center;padding:8px 12px calc(10px + env(safe-area-inset-bottom));background:var(--bg)} /* v1.10.29: fondo solido: la barra queda clavada abajo aunque el chat tenga scroll */
 .chat-inp input{flex:1;min-width:0}
 
 /* v1.10.1: Byte animado */
@@ -1229,7 +1229,7 @@ var OR_MOD=['inclusionai/ling-3.2-flash:free','baidu/ernie-5.5-flash-preview:fre
 var GQA=''; var GQB=''; /* v1.10.6: clave de Groq (console.groq.com, gratis sin tarjeta) por PARTES igual que las de Gemini; cuando las dos partes se completen, Groq va PRIMERO en la lista de intentos */
 var ASIST_MOD=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-flash-latest']; /* v1.10.6: los FLASH-LITE tienen 500 peticiones/dia de cuota gratis (los flash normales solo 20); gemini-3.5-flash retirado por Google el 8 oct 2026; con respaldo flash-latest */
 /* === v1.8.0: actualizacion automatica desde GitHub Releases === */
-var VER_APP='1.10.28';
+var VER_APP='1.10.29';
 /* v1.10.20: RESCATE de plugins. Si cordova.js cargo pero los cdp* no se engancharon
    al window (pasa en algunos WebView), los cargamos a mano desde plugins/ y los
    publicamos igual. Asi el dictado, los avisos y el widget vuelven a funcionar. */
@@ -1449,6 +1449,7 @@ function cargar(){
   if(S.semanOn===undefined)S.semanOn=true; /* v1.10.9: revision de la semana, por defecto ENCENDIDO */
   if(!S.resumen)S.resumen={dia:'',t:'',ia:0}; /* v1.10.9: una tarjeta por dia */
   if(!S.correo)S.correo={email:'',ref:'',tok:'',exp:0,vistos:[],pv:'',todoTarea:0,pendEnvia:null}; /* v1.10.9: conector de Gmail; v1.10.28: todoTarea + pendEnvia */
+  if(!S.aprendido)S.aprendido={reglas:[],sinon:[]}; /* v1.10.29: lo que Manuel le ensena a Byte (memoria con inteligencia, 100% en este telefono) */
   if(S.correo&&!S.correo.corr)S.correo.corr=[]; /* v1.10.26: cache de la pestana Correos */
   if(!S.correo.vistos)S.correo.vistos=[];
   if(!S.ui.vista)S.ui.vista='hoy';
@@ -2653,9 +2654,16 @@ function parseNatural(texto){
     /* v1.9.4: dias cortos (lun/mar/...) solo con calificador delante */
     var prev=i>0?lim(tokens[i-1]||''):'';
     var cualif=(prev==='el'||prev==='la'||prev==='los'||prev==='las'||prev==='cada'||prev==='de'||prev==='al'||prev==='para'||prev==='hasta'||prev===''||prev===undefined||prev==='este'||prev==='esta'||prev==='todo'||prev==='toda'||prev==='todos'||prev==='todas');
+    if(l==='fin'&&lim(tokens[i+1]||'')==='de'&&lim(tokens[i+2]||'')==='mes'){ /* v1.10.29: a fin de mes */
+      var df1=parse(h),u1=new Date(df1.getFullYear(),df1.getMonth()+1,0);
+      if(iso(u1)===h)u1=new Date(df1.getFullYear(),df1.getMonth()+2,0);
+      r.fecha=iso(u1);i+=2;continue;}
     if(Object.prototype.hasOwnProperty.call(DIAS_NAT,l)&&(l.length>3||cualif||prox||serie)){
       var dif=(DIAS_NAT[l]-parse(h).getDay()+7)%7;
-      if(prox){if(!dif)dif=7;dif+=7;prox=0;}
+      var nk1=tokens[i+1]?lim(tokens[i+1]):'',nk2=tokens[i+2]?lim(tokens[i+2]):'';
+      var qv=(nk1==='que'&&(nk2==='viene'||nk2==='sigue'||nk2==='siguiente')); /* v1.10.29: \u00abel jueves que viene\u00bb = el de la semana pr\u00f3xima */
+      if(qv){dif=dif===0?7:dif+7;i+=2;}
+      else if(prox){if(!dif)dif=7;dif+=7;prox=0;}
       else if(dif===0)dif=serie?0:7;
       r.fecha=sumar(h,dif);
       if(serie){r.rep='semanal';serie=false;}
@@ -3916,6 +3924,19 @@ function ajTabsHTML(act){
     return '<button type="button" role="tab" data-ajtab="'+t[0]+'" aria-selected="'+(act===t[0])+'" class="'+(act===t[0]?'on':'')+'">'+t[1]+' '+t[2]+'</button>';
   }).join('')+'</div>';
 }
+function ensListaHTML(){ /* v1.10.29: lo aprendido por Byte, con borrar */
+  var A=S.aprendido||{reglas:[],sinon:[]};
+  var nr=(A.reglas||[]).length,ns=(A.sinon||[]).length;
+  if(!nr&&!ns)return '<p style="font-size:13px;color:var(--sub);margin:0">Todav\u00eda no le has ense\u00f1ado nada. En el chat: \u00abaprende: cuando diga el mandado haz crea una tarea de comprar lo del mandado\u00bb.</p>';
+  var out='';
+  (A.reglas||[]).forEach(function(x,i){
+    out+='<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--bor)"><div style="flex:1;font-size:13px">\u00ab'+esc(x.q)+'\u00bb \u2192 '+esc(x.acc)+(x.usos?' <small style="color:var(--sub)">(usado '+x.usos+')</small>':'')+'</div><button class="btn sec" data-ens-del="r'+i+'" style="padding:4px 8px;font-size:12px">\u2715</button></div>';
+  });
+  (A.sinon||[]).forEach(function(x,i){
+    out+='<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--bor)"><div style="flex:1;font-size:13px">\u00ab'+esc(x.de)+'\u00bb = \u00ab'+esc(x.a)+'\u00bb'+(x.usos?' <small style="color:var(--sub)">(usado '+x.usos+')</small>':'')+'</div><button class="btn sec" data-ens-del="s'+i+'" style="padding:4px 8px;font-size:12px">\u2715</button></div>';
+  });
+  return out;
+}
 function vistaAjustes(){
   var u=U(),tab=S.ui.ajTab||'apariencia';
   var colRows=Object.keys(TIPOS).map(function(k){
@@ -3948,6 +3969,9 @@ function vistaAjustes(){
       '<h2 class="sec">'+byteSVG('saludo',26)+' Avisos de Byte</h2><div class="tar">'+
       '<label class="switch" for="a-resman" style="margin-top:0"><input type="checkbox" id="a-resman"'+(S.resumenOn?' checked':'')+'><span class="sw"></span><span class="sw-t">Resumen de la ma\u00f1ana<small>Al abrir la app: qu\u00e9 hay hoy, la primera tarea, lo vencido y una sugerencia. Calculado en el tel\u00e9fono, sin internet.</small></span></label>'+
       '<label class="switch" for="a-seman" style="margin-top:14px"><input type="checkbox" id="a-seman"'+(S.semanOn?' checked':'')+'><span class="sw"></span><span class="sw-t">Revisi\u00f3n de la semana<small>Aviso suave el domingo a las 19:00 y la tarjeta en Estad\u00edsticas.</small></span></label></div>'+
+      '<h2 class="sec">\ud83e\udde0 Byte aprendido</h2><div class="tar">'+
+      '<p style="font-size:13px;color:var(--sub);margin:2px 0 8px">Lo que le has ense\u00f1ado a Byte (queda en este tel\u00e9fono). Para ense\u00f1arle: en el chat escribe \u00abaprende: cuando diga \u2026 haz \u2026\u00bb o \u00abaprende: \u2026 es lo mismo que \u2026\u00bb.</p>'+
+      '<div id="a-ens-list">'+ensListaHTML()+'</div></div>'+
       '<h2 class="sec">\u2709 Correo (Gmail)</h2><div class="tar">'+
       '<p style="font-size:13px;color:var(--sub);margin:2px 0 8px">Conecta tu Gmail UNA vez: con internet, la app revisa los correos nuevos y convierte en tareas los que piden una acci\u00f3n (etiqueta Correo). El permiso y el token quedan SOLO en este tel\u00e9fono; sin internet no se toca nada.</p>'+
       '<div id="correo-estado" style="font-size:13px;font-weight:700;margin-bottom:10px">'+corEstadoHTML()+'</div>'+ /* v1.10.17: estado con color */
@@ -4003,7 +4027,7 @@ function vistaAjustes(){
         '<span style="font-weight:700">Buscar actualizaciones al abrir <small style="font-weight:400;color:var(--sub);display:block">Comprueba cada vez que abres o vuelves a la app</small></span></label>'+
       '<button class="btn sec" id="a-actnow" style="margin-top:6px">🔎 Verificar ahora</button>'+
       '<div id="act-estado" style="font-size:12px;color:var(--sub);margin:8px 0 0"></div>'+
-      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.28</b></p></div>',
+      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.29</b></p></div>',
     cuenta: '<h2 class="sec">Cuenta</h2><div class="tar" style="display:flex;align-items:center;gap:12px">'+
       '<span class="avatar" style="width:46px;height:46px;font-size:19px;border-radius:14px;background:var(--pri)">'+esc(inicial(S.sesion))+'</span>'+
       '<div><div style="font-weight:800;font-size:17px">'+esc(S.sesion)+'</div>'+
@@ -4076,7 +4100,7 @@ function render(anim){
     return '<button data-v="'+p.v+'" class="'+(vNav===p.v?'on':'')+'"><span class="ico">'+p.i+'</span>'+p.n+'</button>';}).join('')+'</nav>';
   app.innerHTML=cabHTML()+'<main'+(anim?' class="aparece"':'')+'>'+cuerpo+'</main>'+nav;
   enlazar();
-  if(v==='asist')[0,80,350,800,1500,2500].forEach(function(t2){setTimeout(function(){try{asistScroll();}catch(e2){}},t2);}); /* v1.10.26: salto al final en varias tandas; SIEMPRE queda en el ultimo mensaje */
+  if(v==='asist'){ajustarChatAltura();[0,80,350,800,1500,2500].forEach(function(t2){setTimeout(function(){try{asistScroll();}catch(e2){}},t2);});} /* v1.10.29: altura fija + salto al final del chat interno */
 }
 
 /* login con transición suave */
@@ -5522,6 +5546,15 @@ function enlazar(){
         si:'Abrir ajustes',no:'Ahora no',cb:function(ok){
           if(ok&&window.cdpNotificaciones)cdpNotificaciones.abrirAjustes('mic',function(){},function(){});}});
     },function(e){toast('Error de permiso: '+e);actualizaEstadoNotif();});});
+  document.querySelectorAll('[data-ens-del]').forEach(function(bd){ /* v1.10.29: borrar una ensenanza */
+    bd.addEventListener('click',function(){
+      var k=bd.getAttribute('data-ens-del')||'';
+      var A=S.aprendido;if(!A)return;
+      if(k.charAt(0)==='r'){var i2=+k.slice(1);if(A.reglas[i2])A.reglas.splice(i2,1);}
+      else{var i3=+k.slice(1);if(A.sinon[i3])A.sinon.splice(i3,1);}
+      guardar();render();toast('Ense\u00f1anza borrada');
+    });
+  });
   var cp2=$('a-ctperm');if(cp2)cp2.addEventListener('click',function(){
     if(!window.cdpContactos){toast('No disponible en este entorno');return;}
     window.cdpContactos.pedirPermiso(function(r){toast(r==='otorgado'?'Contactos activados':'Permiso denegado');actualizaEstadoContactos();},
@@ -6255,6 +6288,14 @@ function asistIA(txt,cb,ai){
   .catch(function(){cb('','', 'reglas');}); /* v1.10.4: red colgada -> offline directo (25s max) */
 }
 function asistScroll(){var sc=$('chat-sc');if(sc){try{sc.scrollTop=sc.scrollHeight;}catch(e){}}}
+function ajustarChatAltura(){ /* v1.10.29: el chat ocupa entre la cabecera y el nav -> scroll interno real + barra de escribir siempre visible */
+  var ch=document.querySelector('.chat');if(!ch)return;
+  var top=ch.getBoundingClientRect().top||0;
+  var nv=document.querySelector('nav.tab');
+  var h=window.innerHeight-top-(nv?nv.offsetHeight:0);
+  ch.style.height=Math.max(280,h)+'px';
+}
+window.addEventListener('resize',function(){try{ajustarChatAltura();}catch(e){}});
 /* v1.10.16: botón COPIAR junto a cada mensaje del chat */
 document.addEventListener('click',function(e){
   var b=e.target&&e.target.closest?e.target.closest('[data-copy]'):null;
@@ -6584,6 +6625,66 @@ function corResumenChat(deF){ /* v1.10.26: Byte responde con el resumen de corre
   }
   asistHabla(mq.b,mq);chatPush(mq);render();asistScroll();
 }
+function corDec64u(s){ /* v1.10.29: base64url -> texto UTF-8 */
+  try{var b=String(s||'').replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';return decodeURIComponent(escape(atob(b)));}catch(e){return '';}
+}
+function corCuerpoDe(p){ /* v1.10.29: busca el text/plain (o html sin etiquetas) del mensaje completo */
+  if(!p)return '';
+  if(p.mimeType==='text/plain'&&p.body&&p.body.data)return corDec64u(p.body.data);
+  var parts=p.parts||[];
+  for(var i=0;i<parts.length;i++){var t=corCuerpoDe(parts[i]);if(t)return t;}
+  if(p.mimeType==='text/html'&&p.body&&p.body.data)return corDec64u(p.body.data).replace(/<br\s*\/?>/gi,'\n').replace(/<\/p>/gi,'\n').replace(/<[^>]+>/g,' ');
+  return '';
+}
+function corMarcaLeido(x){ /* v1.10.29: dejar el correo como leido (cache + Gmail UNREAD) */
+  try{
+    var cambio=false;
+    ((S.correo||{}).corr||[]).some(function(y){if(y.id===x.id&&!y.leido){y.leido=true;cambio=true;return true;}return false;});
+    if(cambio){guardar();try{render();}catch(e9){}}
+    if(cambio&&navigator.onLine&&S.correo&&S.correo.tok)fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/'+encodeURIComponent(x.id)+'/modify',{method:'POST',headers:{Authorization:'Bearer '+S.correo.tok,'Content-Type':'application/json'},body:JSON.stringify({removeLabelIds:['UNREAD']})}).catch(function(){});
+  }catch(e8){}
+}
+function corAbreCorreo(id){ /* v1.10.29: ficha del correo: contenido completo + responder + crear tarea */
+  var x=((S.correo||{}).corr||[]).filter(function(y){return y.id===id;})[0];
+  if(!x){toast('Correo no encontrado');return;}
+  $('overlay').innerHTML='<div class="overlay" role="dialog" aria-modal="true"><div class="sheet"><div class="grab"></div>'+
+    '<div style="font-size:12px;color:var(--sub)">'+esc(corDeName(x.de))+' \u00b7 '+corFechaCorta(x.fe)+'</div>'+
+    '<h3 style="margin:4px 0 8px">'+esc(x.su)+'</h3>'+
+    '<div id="co-cuerpo" style="font-size:14px;line-height:1.5;white-space:pre-wrap;max-height:34vh;overflow-y:auto;color:var(--txt)">Cargando el contenido\u2026</div>'+
+    '<textarea id="co-resp" placeholder="Escribe tu respuesta\u2026" style="display:none;width:100%;box-sizing:border-box;margin-top:10px;padding:9px 11px;border:1px solid rgba(128,128,128,.35);border-radius:10px;font-size:14px;background:transparent;color:inherit;min-height:70px;resize:vertical"></textarea>'+
+    '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">'+
+    '<button class="btn" id="co-enviar" style="display:none">Enviar respuesta</button>'+
+    '<button class="btn sec" data-co-tarea="'+esc(x.id)+'">\u2795 Crear tarea</button>'+
+    '<button class="btn sec" id="ov-close">Cerrar</button></div></div></div>';
+  var ov=document.querySelector('.overlay');if(ov)ov.addEventListener('click',function(e){if(e.target===this)cerrarOverlay();});
+  $('ov-close').addEventListener('click',cerrarOverlay);
+  var correo=x;
+  $('co-enviar').addEventListener('click',function(){
+    var tx=($('co-resp')||{}).value||'';
+    if(!tx.trim()){toast('Escribe la respuesta primero');return;}
+    var em=(/<([^>]+)>/.exec(correo.de)||[])[1]||'';
+    if(!em){toast('No pude sacar la direcci\u00f3n del remitente');return;}
+    var bt=$('co-enviar');bt.disabled=true;bt.textContent='Enviando\u2026';
+    corEnvia(em,'Re: '+correo.su,tx,function(res){
+      cerrarOverlay();
+      if(res){toast(res);return;}
+      toast('Respuesta enviada \u2709');
+      corMarcaLeido(correo);
+    });
+  });
+  if(!navigator.onLine){$('co-cuerpo').textContent=x.sn||'(sin conexi\u00f3n: no puedo bajar el contenido completo)';return;}
+  corAsegura(function(ok){
+    if(ok!==true){$('co-cuerpo').textContent=x.sn||'(no pude conectar para bajar el contenido)';return;}
+    fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/'+encodeURIComponent(id)+'?format=full',{headers:{Authorization:'Bearer '+S.correo.tok}})
+    .then(function(r){return r.json();}).then(function(m){
+      var cu=corCuerpoDe((m||{}).payload)||((m||{}).snippet||'');
+      $('co-cuerpo').textContent=cu||'(el correo no tiene texto)';
+      $('co-resp').style.display='block';
+      $('co-enviar').style.display='inline-block';
+      if(!correo.leido)corMarcaLeido(correo); /* v1.10.29: leerlo lo deja como leido (extra aprobado implicito) */
+    }).catch(function(){ $('co-cuerpo').textContent=x.sn||'(no pude bajar el contenido)';});
+  });
+}
 function vistaCorreos(){
   var lis=corFiltradas(),rem=corRemitentes(),est=((S.correo||{}).corr||[]).length;
   if(!CO.cargando&&!CO.pedido&&navigator.onLine&&S.correo&&S.correo.ref){CO.pedido=1;setTimeout(function(){corLista(function(){try{if(S.ui.vista==='correos')render();}catch(e4){}});},80);} /* v1.10.26: primera carga sola */
@@ -6603,7 +6704,7 @@ function vistaCorreos(){
   if(CO.cargando)s+='<div style="text-align:center;color:var(--sub);padding:20px">Cargando correos…</div>';
   else if(!lis.length)s+='<div style="text-align:center;color:var(--sub);padding:20px">'+(est?'No hay correos con ese filtro.':'Sin correos guardados todavía: toca Actualizar con internet.')+'</div>';
   else lis.forEach(function(x){
-    s+='<div style="border:1px solid rgba(128,128,128,.3);border-radius:12px;padding:10px 12px;margin:8px 0">';
+    s+='<div data-co-abrir="'+esc(x.id)+'" style="border:1px solid rgba(128,128,128,.3);border-radius:12px;padding:10px 12px;margin:8px 0;cursor:pointer">'; /* v1.10.29: tocar el correo abre su ficha */
     s+='<div style="display:flex;gap:8px;align-items:baseline"><b style="font-size:13.5px;flex:1">'+esc(corDeName(x.de))+'</b><small style="color:var(--sub)">'+(x.leido?'':'\ud83d\udd35 ')+corFechaCorta(x.fe)+'</small></div>';
     s+='<div style="font-size:13.5px;margin:3px 0">'+esc(x.su)+'</div>';
     s+='<div style="font-size:12px;color:var(--sub)">'+esc(x.sn)+'</div>';
@@ -6614,13 +6715,14 @@ function vistaCorreos(){
   return s;
 }
 document.addEventListener('click',function(ev){
-  var b=(ev.target&&ev.target.closest)?ev.target.closest('[data-co-ref],[data-co-todo],[data-co-noleer],[data-co-quitade],[data-co-de],[data-co-tarea],[data-co-todot],[data-co-cuenta]'):null; /* v1.10.28 */
+  var b=(ev.target&&ev.target.closest)?ev.target.closest('[data-co-ref],[data-co-todo],[data-co-noleer],[data-co-quitade],[data-co-de],[data-co-tarea],[data-co-todot],[data-co-cuenta],[data-co-abrir]'):null; /* v1.10.28 + v1.10.29 */
   if(!b)return;
   try{
     if(b.hasAttribute('data-co-ref')){CO.cargando=1;render();corLista(function(){render();});}
     else if(b.hasAttribute('data-co-todo')){CO.noleer=0;render();}
     else if(b.hasAttribute('data-co-noleer')){CO.noleer=1;render();}
     else if(b.hasAttribute('data-co-todot')){S.correo.todoTarea=S.correo.todoTarea?0:1;guardar();toast(S.correo.todoTarea?'Cada correo nuevo creara su tarea':'Solo crean tareas los correos con accion');render();} /* v1.10.28 */
+    else if(b.hasAttribute('data-co-abrir')){corAbreCorreo(b.getAttribute('data-co-abrir'));} /* v1.10.29: ficha del correo */
     else if(b.hasAttribute('data-co-cuenta')){ /* v1.10.28: cambiar cuenta de Gmail (borra la sesion y pide el permiso con otra cuenta) */
       if(!navigator.onLine){toast('Necesitas internet para cambiar la cuenta de Gmail');return;}
       var cc=S.correo;cc.ref='';cc.tok='';cc.exp=0;cc.email='';cc.corr=[];cc.vistos=[];cc.ult='';cc.ultErr=0;guardar();
@@ -6819,11 +6921,12 @@ function asistDime(n){
 function asistCrear(txt){
   var rest=String(txt||'').trim();
   rest=rest.replace(/^\s*(?:crea(?:r|me)?|a\u00f1ad(?:e|ir|eme)|anade(?:me)?|agreg(?:a|ame|ar)|pon(?:me)?|apunta(?:r|me)?|nueva tarea|nueva|recu[e\u00e9]rd(?:a|ame|elo)|recuerda(?:me|elo))\b[\s:,\-]*/i,'');
-  rest=rest.replace(/^(?:necesito|tengo que|hay que|no olvide|no olvidar|quiero)\s+/i,''); /* v1.10.16: frases habladas */
+  rest=rest.replace(/^(?:necesito|tengo que|hay que|no olvide|no olvidar|no olvides|no olvidemos|quiero|apuntame|anotame|agendame|acuerdate|acordate|planificame|organizame)\s+/i,''); /* v1.10.16 + v1.10.29: frases habladas */
   rest=rest.replace(/^(?:una\s+|un\s+)?(?:tarea|recordatorio)\s+(?:de\s+|que\s+|para\s+)?/i,'');
   rest=rest.replace(/^\s*:\s*/,'').trim();
   var t=crearRapido(rest||'Nueva tarea');
   ASIST.lastT=t.id;
+  ASIST.ultTarea=t.titulo; /* v1.10.29: para \u00aby tambi\u00e9n el s\u00e1bado\u00bb */
   return 'Listo, a\u00f1ad\u00ed \u00ab'+t.titulo+'\u00bb'+(t.fecha?' para el '+linda(t.fecha)+(t.hora?' a las '+t.hora:'')+'. El calendario se actualiza solo.':' en la bandeja (sin fecha).');
 }
 function asistLista(dias){
@@ -6838,6 +6941,28 @@ function asistLista(dias){
   }
   if(!lined.length)return 'No tienes nada pendiente para ese periodo. \ud83c\udf89';
   return 'Tienes pendiente:\n'+lined.join('\n');
+}
+function asistDiaDeSemana(n){ /* v1.10.29: el pr\u00f3ximo d\u00eda de semana mencionado */
+  var h=parse(hoyISO()),mejor=99;
+  Object.keys(DIAS_NAT).forEach(function(k){
+    if(new RegExp('\\b'+k+'\\b').test(n)){var dif=(DIAS_NAT[k]-h.getDay()+7)%7;if(dif===0)dif=7;if(dif<mejor)mejor=dif;}
+  });
+  return mejor<99?sumar(hoyISO(),mejor):hoyISO();
+}
+function asistListaDia(f){ /* v1.10.29: listar las tareas de un d\u00eda concreto */
+  var ds=tareasDeDia(f),pend=ds.filter(function(t){return !(t.rep?repHechoHoy(t):t.hecha);});
+  if(!pend.length)return 'El '+linda(f)+' no tienes nada pendiente. \ud83c\udf89';
+  return 'Para el '+linda(f)+':\n'+pend.map(function(t){return '\u2022 '+t.titulo+(t.hora?' ('+t.hora+')':'')+(t.pri==='alta'?' \u26a1':'');}).join('\n');
+}
+function asistListaTexto(q){ /* v1.10.29: buscar tareas pendientes por texto */
+  var qq=norm(q);if(!qq)return '';
+  var ls=(U().tareas||[]).filter(function(t){
+    if(t.hecha)return false;
+    var blob=norm(t.titulo)+' '+((t.tags||[]).join(' '))+' '+norm(t.nota||'');
+    return blob.indexOf(qq)>=0;
+  });
+  if(!ls.length)return 'No encuentro tareas pendientes con \u00ab'+q+'\u00bb.';
+  return 'Tareas con \u00ab'+q+'\u00bb:\n'+ls.slice(0,10).map(function(t){return '\u2022 '+t.titulo+(t.fecha?' ('+linda(t.fecha)+(t.hora?' '+t.hora:'')+')':'');}).join('\n');
 }
 function asistPendAyer(){
   var h=hoyISO();
@@ -6906,12 +7031,12 @@ function asistReglas(txt,nota){
   var n=norm(txt).replace(/[\u00bf?!^\u00a1.,;:'"]/g,' ').replace(/\s+/g,' ').trim();
   var r={b:'',ts:Date.now(),mod:'reglas'};
   var dice=function(list){for(var i=0;i<list.length;i++)if(n.indexOf(list[i])>=0)return true;return false;};
-  var accionCrea=dice(['crea','crear','creame','agrega','agregame','agregar','anade','anademe','anadir','apunta','apuntame','anota','ponme','recordame','recuerdame','nueva tarea','nuevo recordatorio','quiero una tarea','quiero agendar','quiero apuntar','necesito','tengo que','hay que','no olvide','no olvidar','recordatorio','meteme','hazme una']); /* v1.10.16: mas formas de pedirlo */
+  var accionCrea=dice(['crea','crear','creame','agrega','agregame','agregar','anade','anademe','anadir','apunta','apuntame','anota','ponme','recordame','recuerdame','nueva tarea','nuevo recordatorio','quiero una tarea','quiero agendar','quiero apuntar','necesito','tengo que','hay que','no olvide','no olvidar','recordatorio','meteme','hazme una','apuntame','anotame','no olvides','no olvidemos','acuerdate','acordate','agendame','planifica','planificame','organizame','apuntalo','anotalo','recuerdame de','acuerdame','apuntar que','anotar que']); /* v1.10.16 + v1.10.29: vocabulario hablado */
   var accionBorra=dice(['borra','borrame','elimina','eliminame','quita','quitame','saca','sacame','descarta','desecha','tacha']); /* v1.10.16 */
   var accionCompleta=dice(['completa','completar','termina','terminar','terminada','marca como hecha','marcada','ya hice','ya lo hice','ya  esta hecha','hazla','acabe','termine','realice','cumplida','ya la hice','ya esta lista','quedo lista']); /* v1.10.16 */
   var accionMueve=dice(['mueve','mover','muevelo','muevela','pasala','pasalo','pasar','cambiala','cambialo','cambiar','corremela','empuja','lleva','llevar','mudar']); /* v1.10.16 */
   var accionPospone=dice(['pospone','posponer','pospongamos','mas tarde','otro dia','para despues','luego','mas ratito']); /* v1.10.16 */
-  var esListar=dice(['que tengo','tengo ','mis tareas','tareas de hoy','tareas para hoy','tareas para manana','que hay','mi dia','agenda de','agenda del','cosas por hacer','que toca','que me queda','que queda','pendiente','tareas pendientes','que hay para','muestrame','ensename','ver mis']); /* v1.10.16 */
+  var esListar=dice(['que tengo','tengo ','mis tareas','tareas de hoy','tareas para hoy','tareas para manana','que hay','mi dia','agenda de','agenda del','cosas por hacer','que toca','que me queda','que queda','pendiente','tareas pendientes','que hay para','muestrame','ensename','ver mis','vencid','atrasad']); /* v1.10.16 */
 
   if(dice(['hola','holi','buenas','buenos dias','buenas tardes','buenas noches','que tal','saludos','que mas','hey byte','epa','que bola','oye','ey byte'])&&n.length<40){ /* v1.10.26: mas saludos (y cubanos) */
     r.b='\u00a1Hola, aqu\u00ed Byte \ud83e\udd16 Dime qu\u00e9 necesitas: puedo listar tus tareas (\u00ab\u00bfqu\u00e9 tengo hoy?\u00bb), crearlas, moverlas, completarlas, posponerlas, borrarte una o darte un resumen.';
@@ -6998,9 +7123,20 @@ function asistReglas(txt,nota){
   }
   else if(esListar){
     if(dice(['ayer','pasad','antes de hoy','los ultimos dias']))r.b=asistPendAyer();
+    else if(/vencid|atrasad/.test(n))r.b=asistPendAyer(); /* v1.10.29: tareas vencidas */
+    else if(/tareas? (?:de|del) /.test(n)){ /* v1.10.29: tareas de banco, tareas de la casa... */
+      var mtt=/tareas? (?:de|del) ([a-z0-9 ]{2,30})/.exec(n);
+      var qtt=mtt?mtt[1].replace(/\b(hoy|manana|ma\u00f1ana|semana|ayer)\b/g,' ').trim():'';
+      var rlx=qtt?asistListaTexto(qtt):'';
+      r.b=rlx||asistLista(1);
+    }
+    else if(/(lunes|martes|miercoles|jueves|viernes|sabado|domingo)/.test(n))r.b=asistListaDia(asistDiaDeSemana(n)); /* v1.10.29: \u00bfque tengo el viernes? */
     else if(dice(['semana']))r.b=asistLista(7);
     else if(dice(['manana']))r.b=asistLista(2);
     else r.b=asistLista(1);
+  }
+  else if(/^(y |tambien |ademas |otro |otra vez )/.test(n)&&ASIST.ultTarea&&/(hoy |manana|pasado|lunes|martes|miercoles|jueves|viernes|sabado|domingo|a las \d|en \d+ (min|hora)|\d{1,2}:\d{2})/.test(n+' ')){
+    r.b=asistCrear(ASIST.ultTarea+' '+n.replace(/^(?:y |tambien |ademas |otro |otra vez )+/,'')); /* v1.10.29: \u00aby tambi\u00e9n el s\u00e1bado\u00bb repite la ultima tarea con la fecha nueva */
   }
   else if(n.replace(/hoy|manana|lunes|martes|miercoles|jueves|viernes|sabado|domingo/g,' ').trim().length>=3&&/(hoy |manana|lunes|martes|miercoles|jueves|viernes|sabado|domingo|a las \d|cada |en \d+ min|en \d+ hora|\d{1,2}:\d{2})/.test(n+' ')){ /* v1.10.26: sin red, si suena a tarea con fecha u hora, la agendo sin que diga «crea» */
     r.b=asistCrear(txt);
@@ -7019,7 +7155,7 @@ function asistReglas(txt,nota){
     if(sug){
       r.b='Eso no lo termin\u00e9 de captar \ud83d\ude17 \u00bfte refieres a \u00ab'+sug.titulo+'\u00bb? Prueba: \u00abcompleta la tarea '+sug.titulo+'\u00bb, \u00abmueve '+sug.titulo+' para el viernes\u00bb o \u00abborra la tarea '+sug.titulo+'\u00bb.';
     } else {
-      r.b='Eso no lo terminé de entender \ud83d\ude17. Si es una tarea, dímela con fecha y la agendo aunque no digas «crea» (ej: \u00abcomprar pan mañana a las 9\u00bb). También sé listar (\u00ab¿qué tengo hoy?\u00bb), mover, completar, borrar, resumen y tus correos (\u00abmis correos\u00bb). Escribe \u00abayuda\u00bb para verlo todo.'; /* v1.10.26 */
+      r.b='Eso no lo terminé de entender \ud83d\ude17. Si es una tarea, dímela con fecha y la agendo aunque no digas «crea» (ej: \u00abcomprar pan mañana a las 9\u00bb). También sé listar (\u00ab¿qué tengo hoy?\u00bb), mover, completar, borrar, resumen, tus correos (\u00abmis correos\u00bb). y ENVIAR o RESPONDER correos. Y si me enseñas una vez, lo aprendo: «aprende: cuando diga … haz …». Escribe \u00abayuda\u00bb para verlo todo.'; /* v1.10.26 */
     }
   }
   if(nota)r.off=1;
@@ -7079,7 +7215,8 @@ function asistEjecutar(tipo,acc){
   return null;
 }
 function corChatRama(txt){ /* v1.10.27: «mis correos» y filtros se atienden LOCAL, con y sin internet (antes se los comia la IA online) */
-  var n=norm(txt).replace(/[\u00bf?!\u00a1.,;:'"]/g,' ').replace(/\s+/g,' ').trim();
+  var n=norm(txt).replace(/[¿?!¡.,;:'"]/g,' ').replace(/\s+/g,' ').trim();
+  if(/\b(responde|responder|contesta|contestar|abre|abrir|abreme)\b/.test(n))return false; /* v1.10.29: esos los atiende corAccRama */
   if(!/\b(correo|correos|email|mails|gmail|bandeja|buzon)\b/.test(n))return false;
   var pedir=/\b(mis|muestra|muestrame|lista|listame|ensename|ver|dame|cuantos|cuantas|nuevos|recientes|ultimos|quien|remitente|remitentes|filtra|filtro)\b/.test(n)||/ (de|del) /.test(' '+n+' ');
   if(!pedir)return false;
@@ -7118,7 +7255,121 @@ function corEnvia(para,su,texto,cb){ /* v1.10.28: ENVIAR un correo con Gmail (sc
     }).catch(function(){cb('Sin conexión con Google: no pude enviar. Prueba otra vez.');});
   });
 }
-function corEnviaRama(txt){ /* v1.10.28: «envía correo a X: texto» se atiende LOCAL (con y sin internet la parte de entenderlo) */
+function corAccRama(txt){ /* v1.10.29: \u00ababre el correo de X\u00bb y \u00abresponde el correo de X: texto\u00bb desde Byte */
+  var n=norm(txt);
+  var abre=/\b(abre|abrir|abreme)\b/.test(n)&&/\b(correo|correos|email|mail|mensaje)\b/.test(n)&&/ (de|del) /.test(' '+n+' ');
+  var resp=/\b(responde|responder|contesta|contestar|respondele)\b/.test(n)&&/\b(correo|correos|email|mail|mensaje)\b/.test(n);
+  if(!abre&&!resp)return false;
+  function dije(m){asistHabla(m.b,m);chatPush(m);render();asistScroll();}
+  var mx=/(?:correos?|email|mail|mensaje) (?:de|del) ([a-z0-9@._ ]{2,40})/.exec(n);
+  var deF=mx?mx[1].replace(/\b(el|la|los|las|ultimo|ultima|reciente)\b/g,' ').replace(/\b(que|diciendo|dile|con el texto)\b[\s\S]*$/,'').replace(/:.*/,'').replace(/\b(el|la|los|las|ultimo|ultima|reciente)\b/g,' ').trim():''; /* v1.10.29: corta en \u00abque diga...\u00bb para no tragarse la frase */
+  function hallar(cb2){
+    var c=((S.correo&&S.correo.corr)||[]),x=null;
+    if(deF)c.some(function(y){if(norm(corDeName(y.de)).indexOf(deF)>=0){x=y;return true;}return false;});
+    if(!x&&c.length)x=c[0];
+    cb2(x);
+  }
+  var faltaEnCache=deF&&(!((S.correo&&S.correo.corr)||[]).some(function(y){return norm(corDeName(y.de)).indexOf(deF)>=0;}));
+  if(resp){
+    var mtx=/(?:que diga|diciendo|dile|con el texto|:)\s*(\S.{1,380})$/.exec(n);
+    if(!mtx){dije({b:'\u00bfQu\u00e9 le respondo? Escr\u00edbelo as\u00ed: \u00abresponde el correo de maria: el texto\u00bb.',ts:Date.now(),mod:'ia'});return true;}
+    var txR=mtx[1].replace(/^["\u00ab]|["\u00bb]$/g,'').trim();
+    var mandar=function(x){
+      if(!x){dije({b:'No encontr\u00e9 ese correo. Toca \u00abActualizar\u00bb en la pesta\u00f1a Correos y prueba otra vez.',ts:Date.now(),mod:'ia'});return;}
+      var em=(/<([^>]+)>/.exec(x.de)||[])[1]||'';
+      if(!em){dije({b:'No pude sacar la direcci\u00f3n de ese remitente.',ts:Date.now(),mod:'ia'});return;}
+      dije({b:'Respondiendo el correo de '+corDeName(x.de)+'\u2026',ts:Date.now(),mod:'ia'});
+      corEnvia(em,'Re: '+x.su,txR,function(res){
+        dije({b:res||('Respuesta enviada \u2709 A '+corDeName(x.de)+'. Lo dej\u00e9 como le\u00eddo.'),ts:Date.now(),mod:'ia'});
+        if(!res)corMarcaLeido(x);
+      });
+    };
+    if(faltaEnCache&&navigator.onLine){
+      dije({b:'Busco ese correo, dame un segundo.',ts:Date.now(),mod:'ia'});
+      setTimeout(function(){corLista(function(){hallar(mandar);});},60);
+      return true;
+    }
+    hallar(mandar);
+    return true;
+  }
+  var abrir1=function(){
+    hallar(function(x){
+      if(!x){dije({b:'No tengo ese correo guardado. Toca \u00abActualizar\u00bb en la pesta\u00f1a Correos.',ts:Date.now(),mod:'ia'});return;}
+      corAbreCorreo(x.id);
+    });
+  };
+  if(faltaEnCache&&navigator.onLine){
+    dije({b:'Busco ese correo, dame un segundo.',ts:Date.now(),mod:'ia'});
+    setTimeout(function(){corLista(function(){abrir1();});},60);
+    return true;
+  }
+  abrir1();
+  return true;
+}
+function ensenaRama(txt){ /* v1.10.29: \u00abaprende: cuando diga X haz Y\u00bb \u2014 Byte aprende TUS formas de pedir */
+  var n=norm(txt);
+  if(!/^(aprende|ensenate|te enseno|memoriza)\b/.test(n))return false;
+  function dije(m){asistHabla(m.b,m);chatPush(m);render();asistScroll();}
+  var A=S.aprendido;if(!A)S.aprendido=A={reglas:[],sinon:[]};
+  var m2=/(?:aprende|ensenate|te enseno|memoriza):?\s*(.+?) es lo mismo que (.+)/.exec(n);
+  var m3=/(?:aprende|ensenate|te enseno|memoriza):?\s*(.+?) significa (.+)/.exec(n);
+  var m1=/(?:aprende|ensenate|te enseno|memoriza):?\s*cual?ndo (?:diga|te diga|diga yo|pregunte|pida) (.+?) (?:haz|has|hazme|crea|haga|muestra|muestrame|ensename|di|dime|responde|lista) (.+)/.exec(n);
+  if(m2||m3){
+    var de=(m2?m2[1]:m3[1]).trim(),aa=(m2?m2[2]:m3[2]).trim();
+    if(de.length<2||aa.length<2){dije({b:'D\u00edmelo as\u00ed: \u00abaprende: el mandado es lo mismo que comprar lo del mandado\u00bb.',ts:Date.now(),mod:'ia'});return true;}
+    A.sinon=A.sinon.filter(function(x){return x.de!==de;});
+    A.sinon.push({de:de,a:aa,usos:0});
+    if(A.sinon.length>50)A.sinon=A.sinon.slice(-50);
+    guardar();
+    dije({b:'Aprendido \u2705 Cuando digas \u00ab'+de+'\u00bb lo entender\u00e9 como \u00ab'+aa+'\u00bb. Lo ves en Ajustes \u2192 Byte aprendido.',ts:Date.now(),mod:'ia',j:1});
+    return true;
+  }
+  if(m1){
+    var q=m1[1].trim(),ac=m1[2].trim();
+    if(q.length<2||ac.length<2){dije({b:'D\u00edmelo as\u00ed: \u00abaprende: cuando diga el mandado haz crea una tarea de comprar lo del mandado\u00bb.',ts:Date.now(),mod:'ia'});return true;}
+    A.reglas=A.reglas.filter(function(x){return x.q!==q;});
+    A.reglas.push({q:q,acc:ac,usos:0});
+    if(A.reglas.length>50)A.reglas=A.reglas.slice(-50);
+    guardar();
+    dije({b:'Aprendido \u2705 Cuando digas \u00ab'+q+'\u00bb har\u00e9: '+ac+'. Lo ves en Ajustes \u2192 Byte aprendido.',ts:Date.now(),mod:'ia',j:1});
+    return true;
+  }
+  dije({b:'Ens\u00e9\u00f1ame as\u00ed:\n\u2022 \u00abaprende: cuando diga el mandado haz crea una tarea de comprar lo del mandado\u00bb\n\u2022 \u00abaprende: fulano es lo mismo que llamar al jefe\u00bb\nLo guardo en este tel\u00e9fono y lo uso siempre.',ts:Date.now(),mod:'ia'});
+  return true;
+}
+function ensenaAplica(txt){ /* v1.10.29: aplica los sin\u00f3nimos aprendidos antes de entender */
+  var out=String(txt||'');
+  var A=S.aprendido||{sinon:[]};
+  var uso=0;
+  (A.sinon||[]).forEach(function(s){
+    try{
+      var pat=s.de.split('').map(function(ch){
+        if(ch===' ')return '\\s+';
+        if(/[a-z]/.test(ch)){var cl='['+ch;var ac2={'a':'\u00e1\u00e4\u00e2','e':'\u00e9\u00eb\u00ea','i':'\u00ed\u00ef\u00ee','o':'\u00f3\u00f6\u00f4','u':'\u00fa\u00fc\u00fb'}[ch];if(ac2)cl+=ac2;cl+=ch.toUpperCase()+']';return cl;}
+        return ch.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+      }).join('');
+      var re=new RegExp('\\b'+pat,'i');
+      if(re.test(out)){out=out.replace(re,s.a);s.usos=(s.usos||0)+1;uso++;}
+    }catch(e){}});
+  if(uso){try{guardar();}catch(e2){}}
+  return out;
+}
+function ensenaEjecuta(txt){ /* v1.10.29: si el texto casa una regla aprendida, la ejecuta */
+  if(asistManda._prof&&asistManda._prof>0)return txt; /* v1.10.29: en la re-entrada el texto YA es la accion aprendida: no volver a casar (contaba 2 usos y mataba la ejecucion) */
+  var n=norm(txt),hit=null;
+  var A=S.aprendido||{reglas:[]};
+  (A.reglas||[]).some(function(x){if(n.indexOf(norm(x.q))>=0){hit=x;return true;}return false;});
+  if(!hit)return txt;
+  hit.usos=(hit.usos||0)+1;guardar();
+  var ac=hit.acc;
+  if(/^(di|dime|responde|contesta) /.test(ac)){
+    var msg=ac.replace(/^(di|dime|responde|contesta) /,'');
+    asistHabla(msg,{b:msg,ts:Date.now(),mod:'ia'});chatPush({b:msg,ts:Date.now(),mod:'ia'});render();asistScroll();
+    return '';
+  }
+  return ac; /* el texto aprendido sigue el camino normal (se ejecuta de verdad) */
+}
+function corEnviaRama(txt){ /* v1.10.28: \u00abenv\u00eda correo a X: texto\u00bb se atiende LOCAL (con y sin internet la parte de entenderlo) */
   var n=norm(txt);
   if(!/\b(envia|enviar|manda|mandar|escribe|escribir)\b/.test(n)||!/\b(correo|email|mail|gmail)\b/.test(n))return false;
   function dije(m){asistHabla(m.b,m);chatPush(m);render();asistScroll();}
@@ -7156,11 +7407,16 @@ function asistContactosRama(txt){ /* v1.10.28: «mis contactos» desde Byte (plu
   },function(){dije({b:'No pude pedir el permiso de contactos.',ts:Date.now(),mod:'ia'});});
   return true;
 }
-function asistManda(txt){
+function asistManda(txt,prof){ /* v1.10.29: prof = profundidad al ejecutar reglas aprendidas (evita bucles) */
   var modo;
+  prof=prof||0;try{asistManda._prof=prof;}catch(e00){}
   try{modo=asistModo();}catch(e){modo='reglas';}
   var sel='hibrido';try{sel=(S.asist&&S.asist.modo)||'hibrido';}catch(e2){} /* v1.10.15: hibrido | soloia | solooff */
+  try{if(ensenaRama(txt))return;}catch(e00a){} /* v1.10.29: ense\u00f1ar a Byte */
+  try{txt=ensenaAplica(txt);}catch(e00b){} /* v1.10.29: sin\u00f3nimos aprendidos */
+  try{var acE=ensenaEjecuta(txt);if(acE==='')return;if(acE!==txt)return asistManda(acE,prof+1);}catch(e00c){} /* v1.10.29: reglas aprendidas */
   try{if(corChatRama(txt))return;}catch(e0){} /* v1.10.27: los correos SIEMPRE local */
+  try{if(corAccRama(txt))return;}catch(e0b){} /* v1.10.29: abrir/responder un correo */
   try{if(corEnviaRama(txt))return;}catch(e0c){} /* v1.10.28: enviar correo, SIEMPRE local */
   try{if(asistContactosRama(txt))return;}catch(e0d){} /* v1.10.28: contactos, SIEMPRE local */
   if(modo!=='ia'){
@@ -7219,7 +7475,7 @@ function vistaAsist(){
   return s;
 }
 
-  try{window.__DBG={S:function(){return S;},U:function(){return U();},guardar:guardar,render:render,cargar:cargar,parseNatural:parseNatural,choquesDeDia:choquesDeDia,conflictoDe:conflictoDe,proximaHoraLibre:proximaHoraLibre,cargaDia:cargaDia,crearRapido:crearRapido,repOcurre:repOcurre,enfoqueTareas:function(h){return enfoqueTareas(h);},ordenarMiDia:ordenarMiDia,kanbanHTML:kanbanHTML,kanbanMueve:kanbanMueve,marcarEstado:marcarEstado,repHechoHoy:repHechoHoy,importarCalAuto:importarCalAuto,kanbanSuelta:kanbanSuelta,eliminar:eliminar,copiasBackup:copiasBackup,restaurarCopia:restaurarCopia,pomodoroIniciar:pomodoroIniciar,leerCompartido:leerCompartido,tareasDeDia:function(f){return tareasDeDia(f);},POM:function(){return POM;},chequearAct:chequearAct,asistReglas:asistReglas,asistModo:asistModo,asistEjecutar:asistEjecutar,asistManda:asistManda,asistContexto:asistContexto,asistHueco:asistHueco,chatLoad:chatLoad,chatPush:chatPush,chatClear:chatClear,byteSVG:byteSVG,asistClave:asistClave,asistIntentos:asistIntentos,corSha256:corSha256,revisarCorreo:revisarCorreo,corAtiende:corAtiende,corEstadoTxt:corEstadoTxt,corEstadoHTML:corEstadoHTML,resumenGatillo:resumenGatillo,resumenTexto:resumenTexto,semanDatos:semanDatos,semanTexto:semanTexto,corMensaje:corMensaje,corCid:corCid,corRedirect:corRedirect,abrirTareaDesdeAviso:function(id){return abrirTareaDesdeAviso(id);},widgetVoz:function(){return widgetVoz();},asistHabla:function(t,m){return asistHabla(t,m);},corAsegura:corAsegura,corPonCid:function(a2,b2){COR_A=String(a2||'');COR_B=String(b2||'');},correoVistaos:function(){return S.correo&&S.correo.vistos.length;},corFiltradas:corFiltradas,corRemitentes:corRemitentes,corDeName:corDeName,corB64u:corB64u,corEnvia:corEnvia,corEnviaRama:corEnviaRama,asistContactosRama:asistContactosRama, /* v1.10.26 */crearTareaDeEvento:crearTareaDeEvento,syncNotif:syncNotif}}catch(e){}
+  try{window.__DBG={S:function(){return S;},U:function(){return U();},guardar:guardar,render:render,cargar:cargar,parseNatural:parseNatural,choquesDeDia:choquesDeDia,conflictoDe:conflictoDe,proximaHoraLibre:proximaHoraLibre,cargaDia:cargaDia,crearRapido:crearRapido,repOcurre:repOcurre,enfoqueTareas:function(h){return enfoqueTareas(h);},ordenarMiDia:ordenarMiDia,kanbanHTML:kanbanHTML,kanbanMueve:kanbanMueve,marcarEstado:marcarEstado,repHechoHoy:repHechoHoy,importarCalAuto:importarCalAuto,kanbanSuelta:kanbanSuelta,eliminar:eliminar,copiasBackup:copiasBackup,restaurarCopia:restaurarCopia,pomodoroIniciar:pomodoroIniciar,leerCompartido:leerCompartido,tareasDeDia:function(f){return tareasDeDia(f);},POM:function(){return POM;},chequearAct:chequearAct,asistReglas:asistReglas,asistModo:asistModo,asistEjecutar:asistEjecutar,asistManda:asistManda,asistContexto:asistContexto,asistHueco:asistHueco,chatLoad:chatLoad,chatPush:chatPush,chatClear:chatClear,byteSVG:byteSVG,asistClave:asistClave,asistIntentos:asistIntentos,corSha256:corSha256,revisarCorreo:revisarCorreo,corAtiende:corAtiende,corEstadoTxt:corEstadoTxt,corEstadoHTML:corEstadoHTML,resumenGatillo:resumenGatillo,resumenTexto:resumenTexto,semanDatos:semanDatos,semanTexto:semanTexto,corMensaje:corMensaje,corCid:corCid,corRedirect:corRedirect,abrirTareaDesdeAviso:function(id){return abrirTareaDesdeAviso(id);},widgetVoz:function(){return widgetVoz();},asistHabla:function(t,m){return asistHabla(t,m);},corAsegura:corAsegura,corPonCid:function(a2,b2){COR_A=String(a2||'');COR_B=String(b2||'');},correoVistaos:function(){return S.correo&&S.correo.vistos.length;},corFiltradas:corFiltradas,corRemitentes:corRemitentes,corDeName:corDeName,corB64u:corB64u,corEnvia:corEnvia,corEnviaRama:corEnviaRama,asistContactosRama:asistContactosRama,corAccRama:corAccRama,corChatRama:corChatRama,corAbreCorreo:corAbreCorreo,corDec64u:corDec64u,corCuerpoDe:corCuerpoDe,ensenaRama:ensenaRama,ensenaAplica:ensenaAplica,ensenaEjecuta:ensenaEjecuta,asistDiaDeSemana:asistDiaDeSemana,asistListaDia:asistListaDia,asistListaTexto:asistListaTexto,ajustarChatAltura:ajustarChatAltura, /* v1.10.26 + v1.10.29 */crearTareaDeEvento:crearTareaDeEvento,syncNotif:syncNotif}}catch(e){}
 })();
 </script>
 </body>
