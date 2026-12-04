@@ -11,7 +11,7 @@
         android:textSize="13sp" android:textStyle="bold" android:textColor="#4CAF50" android:singleLine="true" android:text="Organizador" />
     <Button android:id="@+id/w_voz" android:layout_width="52dp" android:layout_height="30dp"
         android:background="@drawable/widget_boton_rojo"
-        android:text="\ud83c\udf99" android:textSize="14sp"
+        android:text="HABLAR" android:textSize="10sp" android:textStyle="bold"
         android:textColor="#FFFFFF" android:singleLine="true" />
   </LinearLayout>
 
@@ -67,6 +67,6 @@
       </LinearLayout>
 
   <TextView android:id="@+id/w_pie" android:layout_width="match_parent" android:layout_height="wrap_content"
-      android:layout_marginTop="4dp" android:text="Toca 🎙 para hablar a Byte" android:textSize="10sp"
+      android:layout_marginTop="4dp" android:text="Toca HABLAR y dile cosas a Byte" android:textSize="10sp"
       android:textColor="#80FFFFFF" android:singleLine="true" />
 </LinearLayout>

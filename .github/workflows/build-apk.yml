@@ -67,8 +67,8 @@ jobs:
           BT="$ANDROID_HOME/build-tools/33.0.2"
           APK=platforms/android/app/build/outputs/apk/debug/app-debug.apk
           "$BT/zipalign" -f 4 "$APK" "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.32-debug.apk "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.32-debug.apk
+          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.33-debug.apk "$RUNNER_TEMP/alineada.apk"
+          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.33-debug.apk
           SHA1=$(keytool -list -v -keystore firma/gestor.keystore -alias gestor -storepass gestor2024 | grep 'SHA1:' | head -1)
           echo "SHA1 de la firma (para el OAuth de Gmail): $SHA1"
 
@@ -93,12 +93,20 @@ jobs:
       - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.10.32-ci
+          tag_name: v1.10.33-ci
           name: Gestor de Tareas v1.10.32 (debug)
           body: |
             APK generada automáticamente por GitHub Actions.
 
-            **v1.10.32 — El botón de hablar del widget ya no desaparece y el permiso de enviar correos se reconecta solo**
+            **v1.10.33 — La app nunca se queda en blanco (se recupera sola), botón HABLAR del widget de verdad, Byte aprende sin «aprende» y correos con reconexión inmediata**
+- La app muestra el error y se recupera sola si algo falla al dibujar (nunca más pantalla en blanco)
+- Botón **HABLAR** en el widget (siempre visible) + Byte responde al instante con feedback visible
+- Byte aprende tus frases sin decir «aprende»: si no entiende y tú lo explicas, lo guarda
+- Más humano offline: hora, fecha, ¿quién eres?, chistes, ánimo, despedidas, saludos variados
+- Correos: si falta el permiso de enviar, reconecta COMPLETO desde el primer intento y muestra el error real de Google
+- Nuevo: **Cambiar cuenta de Gmail** en Ajustes
+
+**v1.10.32 — El botón de hablar del widget ya no desaparece y el permiso de enviar correos se reconecta solo**
             - Widget: el botón 🎙 Hablar a Byte ahora vive ARRIBA junto al título (con muchas tareas del día quedaba fuera del widget)
             - Correos: pide leer+enviar JUNTOS desde el principio, caza el código de Google aunque el teléfono no avise, y al 2º fallo reconecta el correo completo automáticamente
             - El chat te muestra qué permisos concedió Google después de cada autorización

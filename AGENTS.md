@@ -294,3 +294,22 @@ Cambios:
 - Versiones 1.10.32 en config.xml, package.json, VER_APP, «Versión instalada», workflow (tag v1.10.32-ci, APK ×2, notas).
 
 Suite: sección 11 NUEVA (test32): estáticos (corCazaCanje(30), scopes juntos, reconexión completa, chat de permisos, w_voz ANTES de w_f0 en el layout, w_pie) + funcional (mock send 403 persistente: 1er corEnvia → enviaPed=1 y ref intacta; 2º → enviaPed=2 y ref/tok limpias). **103 OK, 0 FALLAS** (la única falla era un check de versión del suite que el replace 1.10.31→1.10.32 no cubrió; corregido el test).
+
+## v1.10.33 — Paracaidas anti pantalla en blanco + widget HABLAR + Byte aprende sin decir aprende + correos con reconexion inmediata
+
+Reporte de Manuel (probando 1.10.32): (a) al abrir la APK se quedaba en blanco con un error y no salia; (b) el widget mostraba un boton rojo sin microfono y al tocarlo solo abria la app; (c) "aprende cuando diga saluda a luis me respondas..." lo guardaba pero luego "saluda a luis" no lo reconocia; (d) no dejaba responder correos; (e) pide asistente offline mas humano con mas vocabulario, que aprenda sin decir "aprende" y que use el contexto.
+
+Hecho:
+- PARACAIDAS: window.onerror + unhandledrejection guardan el error en localStorage (mtp_err_ult), avisan con toast y re-renderizan; vista de emergencia con las tareas pendientes si el render explota (boton reintentar); watchdog de 5s si #app queda vacio; cuarentena de datos rotos (mtp_organizador_tareas_rota); el ultimo error se ve en Ajustes ("Ultimo error interno"). La pantalla en blanco NO era reproducible en jsdom (probadas varias semillas): el paracaidas cubre el caso desconocido.
+- WIDGET: el emoji del microfono estaba escrito como escape literal \ud83c\udf99 en widget.xml (Android XML NO soporta escapes JS) → nunca se dibujo. Ahora el boton dice "HABLAR" (texto real, 10sp bold) + pie "Toca HABLAR y dile cosas a Byte". Flujo WVOZ intacto (voz_pide + abrirApp + widgetVoz con polling y feedback en el chat).
+- APRENDER bug real: en ensenaRama la captura perezosa (.*?) tragaba el "me": "saluda a luis me respondas..." guardaba q="saluda a luis me" y nunca casaba. FIX: quitar pronombres finales (me/le/te/lo/la/les) del disparador + nuevos verbos (respondas, contestale, etc.); match tolerante en ensenaEjecuta para reglas viejas.
+- aprendeAutoRama: si Manuel explica tras un no-entendido ("es que cuando diga X responde Y" / "X es lo mismo que Y"), lo aprende SIN que diga "aprende" (ASIST.noEnt guarda el ultimo no-entendido).
+- VOCABULARIO offline: hora, fecha, quien eres, como estas, chistes, animo, halagos, despedidas, saludos ampliados con respuestas aleatorias (pk()).
+- CORREOS: corEnvia reconecta COMPLETO desde el PRIMER intento si el error es insufficientPermissions (antes solo al 2º fallo); el chat muestra el error REAL de Google; corCanjear avisa si el canje entrega scope sin gmail.send. Boton "Cambiar cuenta de Gmail" en Ajustes.
+- Versiones 1.10.33 en index.html/config.xml/package.json + workflow tag v1.10.33-ci.
+
+Lecciones:
+- NUNCA escribir escapes \uXXXX dentro de XML de Android (solo caracteres reales o entidades).
+- Las capturas perezosas (.*?) en regex de ensenanza se comen pronombres ("me respondas") → limpiar el disparador.
+- Al empalmar texto nuevo en ramas if/else, el find() del segundo anchor puede coger el texto recien insertado → empalmar el bloque completo de una vez.
+- Suite: 124 checks OK, 0 fallas (seccion 12 nueva: paracaidas, cuarentena, watchdog, aprendeAutoRama, pronombres, vocabulario, reconexion inmediata, aviso gmail.send, HABLAR en XML).

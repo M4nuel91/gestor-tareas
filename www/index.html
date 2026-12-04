@@ -1229,7 +1229,7 @@ var OR_MOD=['inclusionai/ling-3.2-flash:free','baidu/ernie-5.5-flash-preview:fre
 var GQA=''; var GQB=''; /* v1.10.6: clave de Groq (console.groq.com, gratis sin tarjeta) por PARTES igual que las de Gemini; cuando las dos partes se completen, Groq va PRIMERO en la lista de intentos */
 var ASIST_MOD=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-flash-latest']; /* v1.10.6: los FLASH-LITE tienen 500 peticiones/dia de cuota gratis (los flash normales solo 20); gemini-3.5-flash retirado por Google el 8 oct 2026; con respaldo flash-latest */
 /* === v1.8.0: actualizacion automatica desde GitHub Releases === */
-var VER_APP='1.10.32';
+var VER_APP='1.10.33';
 /* v1.10.20: RESCATE de plugins. Si cordova.js cargo pero los cdp* no se engancharon
    al window (pasa en algunos WebView), los cargamos a mano desde plugins/ y los
    publicamos igual. Asi el dictado, los avisos y el widget vuelven a funcionar. */
@@ -1430,7 +1430,9 @@ function U(){if(!S||!S.sesion)return {tareas:[],responsables:[],seq:1,rseq:1};
 function colTipo(k){var c=S.colores&&S.colores[k];return c||coloresDef()[k]||'#1E5AE8';}
 
 function cargar(){
-  try{var j=localStorage.getItem(K);S=j?JSON.parse(j):null;}catch(e){S=null;}
+  var jRaw=null;try{jRaw=localStorage.getItem(K);}catch(e0){} /* v1.10.33 */
+  var j=null;try{j=jRaw?JSON.parse(jRaw):null;}catch(e){try{localStorage.setItem(K+'_rota',String(jRaw||'').slice(0,30000));}catch(e2){}j=null;} /* v1.10.33: datos ilegibles \u2192 copia en mtp_organizador_tareas_rota y arranque limpio: NUNCA pantalla en blanco */
+  S=j;
   if(!S||typeof S!=='object')S=defecto();
   if(!S.usuarios)S.usuarios={};
   if(S.sesion==='null'||S.sesion==='undefined')S.sesion=null;
@@ -1711,6 +1713,25 @@ var tT=null;
 function toast(m){var t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tT);tT=setTimeout(function(){t.classList.remove('on');},2300);}
 
 /* cargador */
+/* v1.10.33: PARACAIDAS \u2014 la app NUNCA se queda en blanco: cualquier error se muestra en un aviso,
+   se guarda en localStorage (mtp_err_ult, visible en Ajustes) y la pantalla se recupera sola. */
+function errMuestra(msg){
+  try{localStorage.setItem('mtp_err_ult',String(msg).slice(0,300)+' @ '+new Date().toLocaleTimeString());}catch(e0){}
+  try{var b=$('toast');if(b){b.textContent='\u26a0\ufe0f Error interno: '+String(msg).slice(0,120);b.classList.add('on');setTimeout(function(){try{b.classList.remove('on');}catch(e1){}},6000);}}catch(e1){}
+}
+function emergencia(){ /* v1.10.33: vista minima con lo esencial (tus datos estan intactos) */
+  try{
+    var L2=U().tareas.filter(function(t){return !t.hecha;}).slice(0,8);
+    $('app').innerHTML='<main style="padding:18px 16px;max-width:520px;margin:0 auto"><h2 style="margin:0 0 8px">Modo de emergencia \u26a0\ufe0f</h2>'+
+    '<p style="font-size:14px;line-height:1.5">Tus datos est\u00e1n a salvo. Ocurri\u00f3 un error al dibujar la pantalla \u00ab'+esc(String(S.ui.vista||''))+'\u00bb. El detalle queda en Ajustes.</p>'+
+    '<div class="tar">'+(L2.length?L2.map(function(t){return '<div style="padding:4px 0;border-bottom:1px solid #3333">'+esc(t.titulo)+(t.fecha?' \u00b7 '+esc(linda(t.fecha))+(t.hora?' '+esc(t.hora):''):'')+'</div>';}).join(''):'<div>Sin tareas pendientes.</div>')+'</div>'+
+    '<button class="btn" id="em-rec" style="margin-top:12px">Volver a la normalidad</button></main>';
+    var bE=$('em-rec');
+    if(bE)bE.addEventListener('click',function(){S.ui.vista='hoy';try{render();}catch(e3){emergencia();}});
+  }catch(e4){}
+}
+window.onerror=function(m,s2,l){try{errMuestra(m+' (l\u00ednea '+(l||'?')+')');setTimeout(function(){try{if(S&&S.sesion)render();}catch(e2){}},1200);}catch(e1){}return true;}; /* v1.10.33 */
+window.addEventListener('unhandledrejection',function(ev){try{errMuestra('promesa: '+String((ev&&ev.reason&&ev.reason.message)||(ev&&ev.reason)||'?').slice(0,150));}catch(e0){}}); /* v1.10.33 */
 var cargaT=null;
 function carga(txt,ms){ var c=$('carga'); $('carga-txt').textContent=txt||'Un momento…'; c.classList.remove('off');
   clearTimeout(cargaT); if(ms)cargaT=setTimeout(function(){c.classList.add('off');},ms); }
@@ -3978,8 +3999,11 @@ function vistaAjustes(){
       '<div id="a-ens-list">'+ensListaHTML()+'</div></div>'+
       '<h2 class="sec">\u2709 Correo (Gmail)</h2><div class="tar">'+
       '<p style="font-size:13px;color:var(--sub);margin:2px 0 8px">Conecta tu Gmail UNA vez: con internet, la app revisa los correos nuevos y convierte en tareas los que piden una acci\u00f3n (etiqueta Correo). El permiso y el token quedan SOLO en este tel\u00e9fono; sin internet no se toca nada.</p>'+
-      '<div id="correo-estado" style="font-size:13px;font-weight:700;margin-bottom:10px">'+corEstadoHTML()+'</div>'+ /* v1.10.17: estado con color */
-      '<button class="btn sec" id="a-correolink">'+(S.correo&&S.correo.ref?'\ud83d\udd0d Revisar ahora':'\ud83d\udd10 Conectar Gmail')+'</button></div>',
+      corEstadoHTML()+'</div>'+
+      (function(){var eu='';try{eu=localStorage.getItem('mtp_err_ult')||'';}catch(eEU){}return eu?'<div style="font-size:11px;opacity:.7;margin-bottom:8px">\u26a0\ufe0f \u00daltimo error interno: '+esc(eu)+'</div>':'';})() /* v1.10.33: diagnostico del paracaidas */+ /* v1.10.17: estado con color */
+      '<button class="btn sec" <button class="btn sec" id="a-correolink">'+(S.correo&&S.correo.ref?'\ud83d\udd0d Revisar ahora':'\ud83d\udd10 Conectar Gmail')+'</button>'+
+      (S.correo&&(S.correo.ref||S.correo.email)?'<button class="btn sec" id="a-corcambiar" style="margin-top:8px">\u21bb Cambiar cuenta de Gmail</button>':'')+ /* v1.10.33 */
+      '</div>',
     calendario: '<h2 class="sec">📅 Calendario del teléfono</h2><div class="tar">'+
       '<p style="font-size:13px;color:var(--sub);margin:2px 0 8px">Conecta tu agenda con el calendario del móvil: tus tareas con fecha aparecen como eventos del calendario, y los eventos que agende Muse (o cualquier otra app) puedes traerlos aquí con 📥. Todo queda en el teléfono, sin internet.</p>'+
       '<div id="cal-estado" style="font-size:13px;font-weight:700;margin-bottom:10px">Comprobando…</div>'+
@@ -4031,7 +4055,7 @@ function vistaAjustes(){
         '<span style="font-weight:700">Buscar actualizaciones al abrir <small style="font-weight:400;color:var(--sub);display:block">Comprueba cada vez que abres o vuelves a la app</small></span></label>'+
       '<button class="btn sec" id="a-actnow" style="margin-top:6px">🔎 Verificar ahora</button>'+
       '<div id="act-estado" style="font-size:12px;color:var(--sub);margin:8px 0 0"></div>'+
-      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.32</b></p></div>',
+      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.33</b></p></div>',
     cuenta: '<h2 class="sec">Cuenta</h2><div class="tar" style="display:flex;align-items:center;gap:12px">'+
       '<span class="avatar" style="width:46px;height:46px;font-size:19px;border-radius:14px;background:var(--pri)">'+esc(inicial(S.sesion))+'</span>'+
       '<div><div style="font-weight:800;font-size:17px">'+esc(S.sesion)+'</div>'+
@@ -4079,7 +4103,9 @@ function cabHTML(){
     '<button class="yo" id="tb-yo">'+esc(inicial(S.sesion))+'</button>'+'<button class="icon-btn" id="tb-chat" aria-label="Asistente Byte">'+byteSVG('normal',22)+'</button>'+
     '<button class="icon-btn" id="tb-out" aria-label="Cerrar sesión">'+SVG_OUT+'</button></div>';
 }
-function render(anim){
+function render(anim){ /* v1.10.33: blindado \u2014 si dibujar explota, emergencia y aviso; nunca pantalla en blanco */
+  try{return renderInt(anim);}catch(eR){try{errMuestra('al dibujar: '+((eR&&eR.message)||eR));emergencia();}catch(e5){}return;}}
+function renderInt(anim){
   aplicarTema();
   var app=$('app');
   if(!S.sesion){app.innerHTML=vistaLogin();enlazarLogin();return;}
@@ -5481,7 +5507,14 @@ function enlazar(){
   if(crs)crs.addEventListener('change',function(){S.semanOn=crs.checked;guardar();syncNotif();});
   var crl=$('a-correolink');
   if(crl)crl.addEventListener('click',function(){revisarCorreo(function(q){var st=$('correo-estado');if(st)st.innerHTML=corEstadoHTML();}); /* v1.10.17 */});
-  var bmn=$('byte-menu');
+  var ccg=$('a-corcambiar'); /* v1.10.33: cambiar de cuenta de Gmail: borra la conexion y abre el login desde cero */
+  if(ccg)ccg.addEventListener('click',function(){
+    confirmar('Cambiar cuenta de Gmail','\u00bfDesconectar el correo actual y empezar de cero con otra cuenta? (se borra la conexi\u00f3n, no tus datos)',{icono:'\u21bb',si:'S\u00ed, desconectar'},function(siX){
+      if(!siX)return;
+      S.correo={email:'',ref:'',tok:'',exp:0,vistos:[],pv:'',todoTarea:0,pendEnvia:null,corr:S.correo&&S.correo.corr?S.correo.corr:[],enviaPed:0,ultEnvio:null,sco:''};
+      guardar();render();toast('Correo desconectado: toca Conectar Gmail');
+    });
+  });  var bmn=$('byte-menu');
   if(bmn)bmn.addEventListener('click',byteMenu);
   document.querySelectorAll('[data-pantalla]').forEach(function(b){b.addEventListener('click',function(){
     S.ui.pantalla=b.getAttribute('data-pantalla')==='byte'?'byte':'hoy';guardar();render();});});
@@ -6052,6 +6085,7 @@ function widgetVoz(){ /* v1.10.31: el micro del widget SIEMPRE acaba dictando de
         if(!cdpWidget.voz)return;
         cdpWidget.voz(function(v2){
           if(String(v2||'')!=='1')return;
+          try{if(S&&S.sesion){S.ui.vista='asist';chatPush({b:'\ud83c\udf99 Viniste del bot\u00f3n HABLAR del widget: te escucho\u2026 (si no te pide hablar, toca el micro de la barra de abajo)',ts:Date.now(),mod:'ia'});render();}}catch(eV){} /* v1.10.33: NUNCA silencio */
           asistDictaPronto(6); /* v1.10.31 */
         },function(){});
       },function(){});
@@ -6060,6 +6094,7 @@ function widgetVoz(){ /* v1.10.31: el micro del widget SIEMPRE acaba dictando de
     if(!cdpWidget.voz)return;
     cdpWidget.voz(function(v){
       if(String(v||'')!=='1')return;
+      try{if(S&&S.sesion){S.ui.vista='asist';chatPush({b:'\ud83c\udf99 Viniste del bot\u00f3n HABLAR del widget: te escucho\u2026 (si no te pide hablar, toca el micro de la barra de abajo)',ts:Date.now(),mod:'ia'});render();}}catch(eV){} /* v1.10.33: NUNCA silencio */
       asistDictaPronto(6); /* v1.10.31 */
     },function(){});
   }catch(e){}
@@ -6079,7 +6114,7 @@ try{ resumenGatillo(); }catch(e){ } /* v1.10.9 */
 /* v1.10.9: revisar el correo al abrir SOLO si ya hay permiso guardado (no lanzar el navegador solo) */
 setTimeout(function(){try{ if(S&&S.sesion&&S.correo&&S.correo.ref&&navigator.onLine)revisarCorreo(); }catch(e){}},6000);
 if(!S.sesion)carga('Cargando…',650); else carga('Un momento…',500);
-/* red de seguridad: si algo falla, el cargador nunca se queda para siempre */
+setTimeout(function(){try{var a2=$('app');if(a2&&S&&S.sesion&&a2.innerHTML.replace(/\s/g,'').length<60){errMuestra('pantalla vacia al arrancar');emergencia();}}catch(eW){}},5000); /* v1.10.33: si a los 5s no dibujo nada, emergencia *//* red de seguridad: si algo falla, el cargador nunca se queda para siempre */
 setTimeout(function(){ if($('carga')&&!$('carga').classList.contains('off')){ $('carga').classList.add('off'); } },4000);
 
 /* configuración del dashboard (Ajustes): checkboxes + arrastre para reordenar */
@@ -6520,7 +6555,11 @@ function corCanjear(u,fin){ /* v1.10.23: canje del permiso por token, COMPARTIDO
       if(j.scope)c.sco=String(j.scope); /* v1.10.32 */ /* v1.10.31: permisos que Google entrego de verdad (diagnostico del bucle de envio) */
       c.tok=j.access_token;c.exp=Date.now()+Math.max(60,(+j.expires_in||3600)-120)*1000;c.ult='ok';c.ultErr=0;guardar();
       if(!fin)revisarCorreo(); /* corAtiende (retorno automatico): seguir leyendo el correo */
-      try{if(j.scope)chatPush({b:'\ud83d\udd11 Permiso de Google actualizado. Permisos concedidos: '+String(j.scope).replace(/https:\/\/www\.googleapis\.com\/auth\//g,'').split(' ').join(', ')+'.',ts:Date.now(),mod:'ia',j:1});}catch(eSC){} /* v1.10.32: se VE que permisos llegaron */
+      try{if(j.scope){var scT=String(j.scope);chatPush({b:'\ud83d\udd11 Permiso de Google actualizado. Permisos concedidos: '+scT.replace(/https:\/\/www\.googleapis\.com\/auth\//g,'').split(' ').join(', ')+'.',ts:Date.now(),mod:'ia',j:1}); /* v1.10.32: se VE que permisos llegaron */
+      if(scT.indexOf('gmail.send')<0){ /* v1.10.33: Google dio solo lectura \u2014 avisar CLARO */
+        var cNS=S.correo;if(cNS){cNS.sco=scT;guardar();}
+        chatPush({b:'\u26a0\ufe0f Ojo: Google dio permiso de LEER pero NO de ENVIAR. Cuando intentes responder un correo, voy a reconectar el permiso completo solo. Si vuelve a pasar, usa Ajustes \u2192 \u00abCambiar cuenta de Gmail\u00bb.',ts:Date.now(),mod:'ia'});}}
+      }catch(eSC){} /* v1.10.32: se VE que permisos llegaron */
       if(fin)fin(true);
       if(S.correo&&S.correo.pendEnvia){var pe=S.correo.pendEnvia;S.correo.pendEnvia=null;guardar();setTimeout(function(){corEnvia(pe.para,pe.su,pe.texto,function(res){try{chatPush({b:res?('No pude mandar el correo que qued\u00f3 pendiente: '+res):'\u2705 Envi\u00e9 el correo que qued\u00f3 pendiente del permiso.',ts:Date.now(),mod:'ia'});render();asistScroll();}catch(e7){}});},1200); /* v1.10.31: el resultado se VE en el chat */} /* v1.10.28: terminar el envio que quedo pendiente del permiso */
     }else{ /* v1.10.21: Google recibio el permiso pero NO entrego la llave: casi siempre falta la huella SHA1 de esta instalacion en el proyecto de Google Cloud */
@@ -7066,8 +7105,33 @@ function asistReglas(txt,nota){
   var accionPospone=dice(['pospone','posponer','pospongamos','mas tarde','otro dia','para despues','luego','mas ratito']); /* v1.10.16 */
   var esListar=dice(['que tengo','tengo ','mis tareas','tareas de hoy','tareas para hoy','tareas para manana','que hay','mi dia','agenda de','agenda del','cosas por hacer','que toca','que me queda','que queda','pendiente','tareas pendientes','que hay para','muestrame','ensename','ver mis','vencid','atrasad']); /* v1.10.16 */
 
-  if(dice(['hola','holi','buenas','buenos dias','buenas tardes','buenas noches','que tal','saludos','que mas','hey byte','epa','que bola','oye','ey byte'])&&n.length<40){ /* v1.10.26: mas saludos (y cubanos) */
-    r.b='\u00a1Hola, aqu\u00ed Byte \ud83e\udd16 Dime qu\u00e9 necesitas: puedo listar tus tareas (\u00ab\u00bfqu\u00e9 tengo hoy?\u00bb), crearlas, moverlas, completarlas, posponerlas, borrarte una o darte un resumen.';
+    var pk=function(a){return a[Math.floor(Math.random()*a.length)];}; /* v1.10.33: respuestas variadas, no siempre la misma */
+  if(/que hora es|que hora|hora es|dime la hora|la hora por favor/.test(n)&&n.length<32){ /* v1.10.33: hora offline */
+    var hh=new Date();r.b='Son las '+hh.getHours()+':'+(hh.getMinutes()<10?'0':'')+hh.getMinutes()+(hh.getHours()<12?' de la ma\u00f1ana':(hh.getHours()<19?' de la tarde':' de la noche'))+'.';
+  }
+  else if(/que dia es hoy|que dia es|que fecha es|fecha de hoy|en que dia vamos|cuando es hoy/.test(n)&&n.length<36){ /* v1.10.33: fecha offline */
+    var df=new Date();r.b='Hoy es '+['domingo','lunes','martes','mi\u00e9rcoles','jueves','viernes','s\u00e1bado'][df.getDay()]+', '+df.getDate()+' de '+['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][df.getMonth()]+'.';
+  }
+  else if(/quien eres|que eres tu|tu nombre|como te llamas|eres una ia/.test(n)&&n.length<40){ /* v1.10.33: quien eres */
+    r.b='Soy Byte \ud83e\udd16, tu asistente de este tel\u00e9fono. Vivo AQU\u00cd (nada sale de tu tel\u00e9fono salvo cuando t\u00fa activas internet o el correo). Te ayudo con tus tareas, tus correos y a recordarte lo que me cuentas.';
+  }
+  else if(/como estas|como te sientes|como te va|todo bien byte|estas bien/.test(n)&&n.length<40){ /* v1.10.33: como estas */
+    r.b=pk(['\u00a1De lujo y con la bater\u00eda llena! \ud83d\ude0e \u00bfY t\u00fa c\u00f3mo vas con tus tareas?','Aqu\u00ed pendiente como siempre \ud83e\udd16 \u00bfTe ayudo con algo del d\u00eda?','Bien \u00bfy t\u00fa? Si tienes mucho que hacer, dime \u00ab\u00bfqu\u00e9 tengo hoy?\u00bb y lo ordenamos.']);
+  }
+  else if(/chiste|cuentalo|hazme reir|cuentame algo|sorprendeme|algo curioso/.test(n)&&n.length<38){ /* v1.10.33: chistes */
+    r.b=pk(['\u00bfQu\u00e9 le dijo una tarea a la otra? \u00abNos vemos en la lista de pendientes\u2026 o no nos vemos jam\u00e1s\u00bb \ud83d\ude02','Me pidieron que baje el tono. Ahora hablo en min\u00fasculas. \ud83d\ude05 \u00bfOtra cosa?','\u00bfSabes por qu\u00e9 nunca me estreso? Porque tengo todo en localStorage \ud83d\ude0e.']);
+  }
+  else if(/estoy cansado|estoy agotado|estoy estresad|estoy triste|tengo un mal dia|dia fuerte|dame animo|estoy deprimid|estoy quemao|estoy quemado/.test(n)){ /* v1.10.33: animo */
+    r.b=pk(['Te entiendo \ud83d\ude57 Respira. Mira: elige SOLO la tarea m\u00e1s importante de hoy y vamos una a una. \u00bfCu\u00e1l es?','\u00c1nimo \ud83d\udcaa Poco a poco. Si quieres te digo qu\u00e9 tienes para hoy: dime \u00ab\u00bfqu\u00e9 tengo hoy?\u00bb.','Un d\u00eda a la vez \ud83e\udd17 Si quieres, apunto algo peque\u00f1o para ma\u00f1ana y hoy lo dejamos aqu\u00ed.']);
+  }
+  else if(/te quiero|eres genial|eres el mejor|eres lo maximo|me caes bien|buen trabajo byte|muy bien byte|te admiro/.test(n)&&n.length<42){ /* v1.10.33: halagos */
+    r.b=pk(['\u00a1Gracias! \ud83e\udd29 Aqu\u00ed estar\u00e9 siempre que me necesites.','Wao, gracias \ud83d\ude0a T\u00fa tambi\u00e9n est\u00e1s haciendo que esto funcione.','\u00a1Epa! \ud83d\ude04 Para eso estoy: dime qu\u00e9 necesitas.']);
+  }
+  else if(/^(adios|chao|chaoo|hasta luego|hasta manana|nos vemos|me voy|me fui|buenas noches)$/.test(n)){ /* v1.10.33: despedidas */
+    r.b=pk(['\u00a1Hasta luego! \ud83d\ude4b Aqu\u00ed me quedo cuidando tus tareas.','Chao \ud83d\ude4b Si se te olvida algo, dime \u00ab\u00bfqu\u00e9 tengo hoy?\u00bb cuando vuelvas.','Nos vemos \ud83d\ude0e Deja todo apuntado y tranquilo.']);
+  }
+  else if(dice(['hola','holi','buenas','buenos dias','buenas tardes','buenas noches','que tal','saludos','que mas','hey byte','epa','que bola','oye','ey byte','aso','que pasa','dime byte','estas ahi','alguien hay','tuki','wao','brutal','en hora buena','que vola','ki bola'])&&n.length<40){ /* v1.10.33: aun mas saludos (y cubanos) */
+    r.b=pk(['\u00a1Hola, aqu\u00ed Byte \ud83e\udd16 Dime qu\u00e9 necesitas: listar (\u00ab\u00bfqu\u00e9 tengo hoy?\u00bb), crear, mover, completar, borrar o un resumen.','\u00a1Epa! \ud83e\udd16 Aqu\u00ed estoy. Dime una orden o preg\u00fantame \u00ab\u00bfqu\u00e9 tengo hoy?\u00bb.','\u00a1Hola! \ud83e\udd16 Esc\u00fachame: tareas, correos (\u00abmis correos\u00bb), resumen del d\u00eda, o ens\u00e9\u00f1ame algo y lo aprendo.']);
   }
   else if(dice(['gracias','grax','genial buena','muy bien byte','perfecto byte','buen trabajo'])&&n.length<34){
     r.b='\u00a1Para eso estoy! \ud83e\udd16 M\u00e1ndame otra orden cuando quieras.';
@@ -7180,10 +7244,11 @@ function asistReglas(txt,nota){
   }
   else{
     var sug=asistDime(n);
+    ASIST.noEnt=n; /* v1.10.33: si Manuel explica a continuacion, aprendeAutoRama lo captura */
     if(sug){
-      r.b='Eso no lo termin\u00e9 de captar \ud83d\ude17 \u00bfte refieres a \u00ab'+sug.titulo+'\u00bb? Prueba: \u00abcompleta la tarea '+sug.titulo+'\u00bb, \u00abmueve '+sug.titulo+' para el viernes\u00bb o \u00abborra la tarea '+sug.titulo+'\u00bb.';
+      r.b='Eso no lo termin\u00e9 de captar \ud83d\ude17 \u00bfte refieres a \u00ab'+sug.titulo+'\u00bb? Prueba: \u00abcompleta la tarea '+sug.titulo+'\u00bb, \u00abmueve '+sug.titulo+' para el viernes\u00bb o \u00abborra la tarea '+sug.titulo+'\u00bb.'; /* v1.10.33 */
     } else {
-      r.b='Eso no lo terminé de entender \ud83d\ude17. Si es una tarea, dímela con fecha y la agendo aunque no digas «crea» (ej: \u00abcomprar pan mañana a las 9\u00bb). También sé listar (\u00ab¿qué tengo hoy?\u00bb), mover, completar, borrar, resumen, tus correos (\u00abmis correos\u00bb). y ENVIAR o RESPONDER correos. Y si me enseñas una vez, lo aprendo: «aprende: cuando diga … haz …». Escribe \u00abayuda\u00bb para verlo todo.'; /* v1.10.26 */
+      r.b='Eso no lo capt\u00e9 bien \ud83d\ude45\u200d\u2642\ufe0f. \u00bfMe lo explicas? D\u00edmelo as\u00ed: \u00abcuando diga X responde Y\u00bb o \u00abX es lo mismo que Y\u00bb, y lo aprendo AL MOMENTO (sin decir \u00abaprende\u00bb). Si era una tarea, d\u00edmela con fecha (\u00abcomprar pan ma\u00f1ana a las 9\u00bb) y la agendo. Tambi\u00e9n s\u00e9 listar (\u00ab\u00bfqu\u00e9 tengo hoy?\u00bb), mover, completar, borrar, resumen, tus correos (\u00abmis correos\u00bb), ENVIAR y RESPONDER correos, la hora, el d\u00eda y hasta un chiste. O ens\u00e9\u00f1ame as\u00ed: \u00abaprende: cuando diga X responde Y\u00bb. Escribe \u00abayuda\u00bb para verlo todo.'; /* v1.10.33 */
     }
   }
   if(nota)r.off=1;
@@ -7260,6 +7325,51 @@ function corChatRama(txt){ /* v1.10.27: «mis correos» y filtros se atienden LO
   setTimeout(function(){corLista(function(){corResumenChat(deF);});},60);
   return true;
 }
+function aprendeAutoRama(txt){ /* v1.10.33: si Byte NO entendi\u00f3 y Manuel explica, aprende SOLO (sin decir \u00abaprende\u00bb) */
+  try{
+    var n=norm(txt);
+    var activo=!!ASIST.noEnt;
+    var explica=/^(es que|osea|o sea|porque|por que|me refiero|lo que dije|lo que quiero decir|quiero decir|es decir|cuando (?:te )?diga|ya te explique|te lo explique)/.test(n);
+    if(!activo&&!explica)return false;
+    ASIST.noEnt=null;
+    function dije(m){asistHabla(m.b,m);chatPush(m);render();asistScroll();}
+    var A=S.aprendido;if(!A)S.aprendido=A={reglas:[],sinon:[],memoria:[]};
+    if(!A.reglas)A.reglas=[];if(!A.sinon)A.sinon=[];
+    /* \u00abcuando diga X responde/contesta/dime Y\u00bb (con o sin \u00abaprende\u00bb) */
+    var m1=/cuando (?:te diga|diga yo|diga|digamos|pida|pregunte)\s+(.+?)\s+(?:me debes responder|me debes decir|debes responder|debes decir|tienes que responder|tienes que decir|respondeme|respondele|contestame|respondas|responde|contesta|contestas|conteste|respondes|digas|dices|dime que|dime|di)\b[:,]?\s*(.+)/.exec(n);
+    if(m1){
+      var q=m1[1].replace(/[,:!?.\u00bf\u00a1]+$/,'').replace(/\s+(?:me|le|te|lo|la|les)\s*$/,'').trim(),ac=m1[2].replace(/[!?.\u00bf\u00a1]+$/,'').trim();
+      if(q.length>=2&&ac.length>=2){
+        var accion=/^(crea|lista|listame|muestrame|muestra|ensename|borra|elimina|mueve|pospone|completa|marca|revisa|envia|manda|abre|busca|agenda|pon|limpia|cuantos|cuantas|que tengo|que hay|mis correos|mis tareas|tareas)\b/.test(ac);
+        A.reglas=A.reglas.filter(function(x){return x.q!==q;});
+        A.reglas.push({q:q,acc:ac,usos:0,tipo:accion?'acc':'resp'});
+        if(A.reglas.length>50)A.reglas=A.reglas.slice(-50);
+        guardar();
+        dije({b:'Entendido \ud83e\udd0d Lo aprend\u00ed sin que dijeras \u00abaprende\u00bb: cuando digas \u00ab'+q+'\u00bb '+(accion?'har\u00e9: '+ac:'te responder\u00e9: \u00ab'+ac+'\u00bb')+'.',ts:Date.now(),mod:'ia',j:1});
+        return true;
+      }
+    }
+    /* \u00abX es lo mismo que Y\u00bb / \u00abX significa Y\u00bb */
+    var m2=/(.{3,60}?) es lo mismo que (.{3,80})/.exec(n);
+    var m3=/(.{3,60}?) significa (.{3,80})/.exec(n);
+    if(m2||m3){
+      var de=(m2?m2[1]:m3[1]).replace(/^(es que|osea|o sea|porque|por que|me refiero a|quiero decir que|quiero decir)\s+/,'').replace(/[,:]\s*$/,'').trim(),aa=(m2?m2[2]:m3[2]).trim();
+      if(de.length>=2&&aa.length>=2){
+        A.sinon=A.sinon.filter(function(x){return x.de!==de;});
+        A.sinon.push({de:de,a:aa,usos:0});
+        if(A.sinon.length>50)A.sinon=A.sinon.slice(-50);
+        guardar();
+        dije({b:'Entendido \ud83e\udd0d Cuando digas \u00ab'+de+'\u00bb lo entender\u00e9 como \u00ab'+aa+'\u00bb.',ts:Date.now(),mod:'ia',j:1});
+        return true;
+      }
+    }
+    if(explica){
+      dije({b:'Quiero aprend\u00e9rmelo bien \ud83e\udd0d D\u00edmelo exactamente as\u00ed: \u00abcuando diga X responde Y\u00bb (as\u00ed aprendo a contestarte) o \u00abX es lo mismo que Y\u00bb (as\u00ed entiendo tu forma de pedir).',ts:Date.now(),mod:'ia'});
+      return true;
+    }
+  }catch(eA){}
+  return false;
+}
 function corB64u(s){ /* v1.10.28: base64url de texto UTF-8 (para el MIME del envio) */
   return btoa(unescape(encodeURIComponent(String(s==null?'':s)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 }
@@ -7278,20 +7388,23 @@ function corEnvia(para,su,texto,cb){ /* v1.10.28: ENVIAR un correo con Gmail (sc
       if(co===403||co===401){ /* falta el permiso de ENVIAR: se pide el consentimiento, pero YA NO EN BUCLE (v1.10.31: max 3 intentos y fuera) */
         var cP=S.correo;
         cP.enviaPed=(cP.enviaPed||0)+1;guardar();
-        if(cP.enviaPed===2){ /* v1.10.32: reconexion COMPLETA: la llave vieja (solo lectura) fuera; el nuevo consentimiento viene con leer+enviar */
-          cP.ref='';cP.tok='';cP.exp=0;cP.sco='';guardar();
-          cb('El permiso de enviar no cuaj\u00f3: voy a reconectar el correo COMPLETO. Te abrir\u00e9 Google una vez m\u00e1s: ac\u00e9ptalo y mando el correo solo.');
-        }
+        var emsg=String((S.correo.ultEnvio&&S.correo.ultEnvio.err)||'').toLowerCase(); /* v1.10.33 */
         if(cP.enviaPed>=3){
           S.correo.pendEnvia=null;guardar();
-          cb('Ya te ped\u00ed el permiso de enviar '+cP.enviaPed+' veces y Google sigue rechazando el env\u00edo (error '+co+'). Mira el estado del correo en Ajustes (ahora muestra el diagn\u00f3stico del \u00faltimo env\u00edo) y prueba m\u00e1s tarde.');
+          cb('Ya te ped\u00ed el permiso de enviar '+cP.enviaPed+' veces y Google sigue rechazando el env\u00edo (error '+co+(emsg?': '+emsg.slice(0,100):'')+'). Mira el estado del correo en Ajustes y usa \u00abCambiar cuenta de Gmail\u00bb.');
+          return;
+        }
+        if(cP.enviaPed>=2||emsg.indexOf('insufficient')>=0||emsg.indexOf('permiso')>=0||emsg.indexOf('permission')>=0){ /* v1.10.33: reconexion COMPLETA YA \u2014 desde el PRIMER rechazo de permiso (la llave vieja de solo-lectura no sirve) */
+          cP.ref='';cP.tok='';cP.exp=0;cP.sco='';guardar();
+          S.correo.pendEnvia={para:para,su:su,texto:texto};guardar();
+          corAbreNavegador(function(lo){cb(lo==='login'?'El permiso de enviar no cuaj\u00f3: te abr\u00ed Google para reconectar el correo COMPLETO (leer + enviar). Ac\u00e9ptalo y mando el correo solo.':'No pude abrir Google para reconectar el permiso de env\u00edo.');},'https://www.googleapis.com/auth/gmail.send');
           return;
         }
         S.correo.pendEnvia={para:para,su:su,texto:texto};guardar();
-        corAbreNavegador(function(lo){cb(lo==='login'?'Google pidió permiso para ENVIAR correos: acéptalo y lo mando solo.':'No pude abrir Google para el permiso de envío.');},'https://www.googleapis.com/auth/gmail.send');
+        corAbreNavegador(function(lo){cb(lo==='login'?'Google pidi\u00f3 permiso para ENVIAR correos: ac\u00e9ptalo y lo mando solo.':'No pude abrir Google para el permiso de env\u00edo.');},'https://www.googleapis.com/auth/gmail.send');
         return;
       }
-      cb('Google rechazó el envío (error '+co+'). Revisa la dirección del destinatario.');
+      cb('Google rechaz\u00f3 el env\u00edo (error '+co+(S.correo.ultEnvio&&S.correo.ultEnvio.err?' \u00b7 '+String(S.correo.ultEnvio.err).slice(0,120):'')+'). Revisa la direcci\u00f3n del destinatario.'); /* v1.10.33: el error REAL de Google en el chat */
     }).catch(function(){cb('Sin conexión con Google: no pude enviar. Prueba otra vez.');});
   });
 }
@@ -7367,9 +7480,9 @@ function ensenaRama(txt){ /* v1.10.29/30: \u00abaprende: cuando diga X haz Y\u00
     return true;
   }
   /* v1.10.30: verbos puente ampliados (haz, responde, respondeme, contesta, ME DEBES RESPONDER, tienes que decir...) */
-  var m1=/cuando (?:diga|te diga|diga yo|pregunte|pida|le diga)\s+(.+?)\s+(?:me debes responder|me debes decir|debes responder|debes decir|tienes que responder|tienes que decir|respondeme|respondele|contestame|responde|contesta|respondes|hazme|haz|has|haga|crea|muestra|muestrame|ensename|dime que|dime|di|lista)\b[:,]?\s*(.+)/.exec(limpio);
+  var m1=/cuando (?:diga|te diga|diga yo|pregunte|pida|le diga)\s+(.+?)\s+(?:me debes responder|me debes decir|debes responder|debes decir|tienes que responder|tienes que decir|respondeme|respondele|contestame|responde|contesta|respondes|respondas|contestas|conteste|contestale|respondan|digas|hazme|haz|has|haga|crea|muestra|muestrame|ensename|dime que|dime|di|lista)\b[:,]?\s*(.+)/.exec(limpio); /* v1.10.33: mas verbos (respondas, contestale...) */
   if(m1){
-    var q=m1[1].replace(/[,:!?.\u00bf\u00a1]+$/,'').trim(),ac=m1[2].replace(/[!?.\u00bf\u00a1]+$/,'').trim();
+    var q=m1[1].replace(/[,:!?.\u00bf\u00a1]+$/,'').replace(/\s+(?:me|le|te|lo|la|les)\s*$/,'').trim(),ac=m1[2].replace(/[!?.\u00bf\u00a1]+$/,'').trim(); /* v1.10.33: CRITICO \u2014 quitar el pronombre final del disparador (\u00absaluda a luis me respondes...\u00bb guardaba \u00absaluda a luis me\u00bb y luego no casaba nunca) */
     if(q.length>=2&&ac.length>=2){
       var accion=/^(crea|lista|listame|muestrame|muestra|ensename|borra|elimina|mueve|pospone|completa|marca|revisa|envia|manda|abre|busca|agenda|pon|limpia|cuantos|cuantas|que tengo|que hay|mis correos|mis tareas|tareas)\b/.test(ac);
       var tipo=accion?'acc':'resp'; /* v1.10.30: si no es una orden, es una RESPUESTA de amigo: Byte la dice tal cual */
@@ -7432,7 +7545,7 @@ function asistMemoriaRama(txt){ /* v1.10.30: Byte amigo \u2014 apunta tus gustos
 }
 function ensPista(mr,txt){ /* v1.10.30: Byte predice \u2014 si no entendi\u00f3, recuerda algo relacionado que le contaron */
   try{
-    if(mr&&mr.b&&/^Eso no lo termin/.test(mr.b)&&S.aprendido&&S.aprendido.memoria&&S.aprendido.memoria.length){
+    if(mr&&mr.b&&/^Eso no lo (?:termin|capt)/.test(mr.b)&&S.aprendido&&S.aprendido.memoria&&S.aprendido.memoria.length){
       var ws=norm(txt).split(/[^a-z0-9]+/).filter(function(w){return w.length>=4;});
       var mem=S.aprendido.memoria.find(function(x){var mw=norm(x.txt).split(/[^a-z0-9]+/);return ws.some(function(w){return mw.indexOf(w)>=0;});});
       if(mem)mr.b+=' Por cierto: '+mem.txt.charAt(0).toLowerCase()+mem.txt.slice(1)+'. \ud83e\udde0';
@@ -7461,7 +7574,7 @@ function ensenaEjecuta(txt){ /* v1.10.29: si el texto casa una regla aprendida, 
   if(asistManda._prof&&asistManda._prof>0)return txt; /* v1.10.29: en la re-entrada el texto YA es la accion aprendida: no volver a casar (contaba 2 usos y mataba la ejecucion) */
   var n=norm(txt),hit=null;
   var A=S.aprendido||{reglas:[]};
-  (A.reglas||[]).some(function(x){if(n.indexOf(norm(x.q))>=0){hit=x;return true;}return false;});
+  (A.reglas||[]).some(function(x){var qn=norm(x.q);if(n.indexOf(qn)>=0){hit=x;return true;}var qn2=qn.replace(/\s+(?:me|le|te|lo|la|les)\s*$/,'');if(qn2&&qn2!==qn&&n.indexOf(qn2)>=0){hit=x;return true;}return false;}); /* v1.10.33: tolera reglas viejas guardadas con pronombre de mas */
   if(!hit)return txt;
   hit.usos=(hit.usos||0)+1;guardar();
   var ac=hit.acc;
@@ -7521,7 +7634,7 @@ function asistManda(txt,prof){ /* v1.10.29: prof = profundidad al ejecutar regla
   try{modo=asistModo();}catch(e){modo='reglas';}
   var sel='hibrido';try{sel=(S.asist&&S.asist.modo)||'hibrido';}catch(e2){} /* v1.10.15: hibrido | soloia | solooff */
   try{if(ensenaRama(txt))return;}catch(e00a){} /* v1.10.29: ense\u00f1ar a Byte */
-  try{txt=ensenaAplica(txt);}catch(e00b){} /* v1.10.29: sin\u00f3nimos aprendidos */
+  try{if(aprendeAutoRama(txt))return;}catch(e00f){} /* v1.10.33: aprender SOLO de la explicacion (sin decir \u00abaprende\u00bb) */  try{txt=ensenaAplica(txt);}catch(e00b){} /* v1.10.29: sin\u00f3nimos aprendidos */
   try{var acE=ensenaEjecuta(txt);if(acE==='')return;if(acE!==txt)return asistManda(acE,prof+1);}catch(e00c){} /* v1.10.29: reglas aprendidas */
   try{if(corChatRama(txt))return;}catch(e0){} /* v1.10.27: los correos SIEMPRE local */
   try{if(corAccRama(txt))return;}catch(e0b){} /* v1.10.29: abrir/responder un correo */
