@@ -1229,7 +1229,7 @@ var OR_MOD=['inclusionai/ling-3.2-flash:free','baidu/ernie-5.5-flash-preview:fre
 var GQA=''; var GQB=''; /* v1.10.6: clave de Groq (console.groq.com, gratis sin tarjeta) por PARTES igual que las de Gemini; cuando las dos partes se completen, Groq va PRIMERO en la lista de intentos */
 var ASIST_MOD=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-flash-latest']; /* v1.10.6: los FLASH-LITE tienen 500 peticiones/dia de cuota gratis (los flash normales solo 20); gemini-3.5-flash retirado por Google el 8 oct 2026; con respaldo flash-latest */
 /* === v1.8.0: actualizacion automatica desde GitHub Releases === */
-var VER_APP='1.10.33';
+var VER_APP='1.10.34';
 /* v1.10.20: RESCATE de plugins. Si cordova.js cargo pero los cdp* no se engancharon
    al window (pasa en algunos WebView), los cargamos a mano desde plugins/ y los
    publicamos igual. Asi el dictado, los avisos y el widget vuelven a funcionar. */
@@ -4055,7 +4055,7 @@ function vistaAjustes(){
         '<span style="font-weight:700">Buscar actualizaciones al abrir <small style="font-weight:400;color:var(--sub);display:block">Comprueba cada vez que abres o vuelves a la app</small></span></label>'+
       '<button class="btn sec" id="a-actnow" style="margin-top:6px">🔎 Verificar ahora</button>'+
       '<div id="act-estado" style="font-size:12px;color:var(--sub);margin:8px 0 0"></div>'+
-      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.33</b></p></div>',
+      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.34</b></p></div>',
     cuenta: '<h2 class="sec">Cuenta</h2><div class="tar" style="display:flex;align-items:center;gap:12px">'+
       '<span class="avatar" style="width:46px;height:46px;font-size:19px;border-radius:14px;background:var(--pri)">'+esc(inicial(S.sesion))+'</span>'+
       '<div><div style="font-weight:800;font-size:17px">'+esc(S.sesion)+'</div>'+
@@ -6997,16 +6997,18 @@ function asistCrear(txt){
   return 'Listo, a\u00f1ad\u00ed \u00ab'+t.titulo+'\u00bb'+(t.fecha?' para el '+linda(t.fecha)+(t.hora?' a las '+t.hora:'')+'. El calendario se actualiza solo.':' en la bandeja (sin fecha).');
 }
 function asistLista(dias){
-  var h=hoyISO(),lined=[];
+  var h=hoyISO(),lined=[],todos=[];
   for(var d=0;d<dias;d++){
     var f=sumar(h,d),ds=tareasDeDia(f);
     var pend=ds.filter(function(t){return !(t.rep?repHechoHoy(t):t.hecha);});
     if(!pend.length)continue;
+    pend.forEach(function(t){todos.push(t);});
     var cuando=d===0?'hoy':d===1?'ma\u00f1ana':'el '+linda(f);
     var lin=pend.map(function(t){return '\u2022 '+t.titulo+(t.hora?' ('+t.hora+')':'')+(t.pri==='alta'?' \u26a1':'');}).join('\n');
     lined.push(cuando+':\n'+lin);
   }
   if(!lined.length)return 'No tienes nada pendiente para ese periodo. \ud83c\udf89';
+  try{ASIST.ultLista=todos.map(function(t){return t.id;});}catch(eL1){}
   return 'Tienes pendiente:\n'+lined.join('\n');
 }
 function asistDiaDeSemana(n){ /* v1.10.29: el pr\u00f3ximo d\u00eda de semana mencionado */
@@ -7018,6 +7020,7 @@ function asistDiaDeSemana(n){ /* v1.10.29: el pr\u00f3ximo d\u00eda de semana me
 }
 function asistListaDia(f){ /* v1.10.29: listar las tareas de un d\u00eda concreto */
   var ds=tareasDeDia(f),pend=ds.filter(function(t){return !(t.rep?repHechoHoy(t):t.hecha);});
+  try{ASIST.ultLista=pend.map(function(t){return t.id;});}catch(eL2){}
   if(!pend.length)return 'El '+linda(f)+' no tienes nada pendiente. \ud83c\udf89';
   return 'Para el '+linda(f)+':\n'+pend.map(function(t){return '\u2022 '+t.titulo+(t.hora?' ('+t.hora+')':'')+(t.pri==='alta'?' \u26a1':'');}).join('\n');
 }
@@ -7028,6 +7031,7 @@ function asistListaTexto(q){ /* v1.10.29: buscar tareas pendientes por texto */
     var blob=norm(t.titulo)+' '+((t.tags||[]).join(' '))+' '+norm(t.nota||'');
     return blob.indexOf(qq)>=0;
   });
+  try{ASIST.ultLista=ls.slice(0,10).map(function(t){return t.id;});}catch(eL3){}
   if(!ls.length)return 'No encuentro tareas pendientes con \u00ab'+q+'\u00bb.';
   return 'Tareas con \u00ab'+q+'\u00bb:\n'+ls.slice(0,10).map(function(t){return '\u2022 '+t.titulo+(t.fecha?' ('+linda(t.fecha)+(t.hora?' '+t.hora:'')+')':'');}).join('\n');
 }
@@ -7136,6 +7140,9 @@ function asistReglas(txt,nota){
   else if(dice(['gracias','grax','genial buena','muy bien byte','perfecto byte','buen trabajo'])&&n.length<34){
     r.b='\u00a1Para eso estoy! \ud83e\udd16 M\u00e1ndame otra orden cuando quieras.';
   }
+  else if(/^(cuentame mas|explicate mejor|explicate|mas despacio|no te entendi|no te capte|que dijiste|como asi|repite eso)$/.test(n)){ /* v1.10.34: si no me capto, repito la explicacion con otras palabras */
+    r.b='Sin problema, me lo dices con otras palabras y lo capto. Recuerda: \u00ab\u00bfqu\u00e9 tengo hoy?\u00bb, \u00abcrea una tarea: comprar pan ma\u00f1ana a las 9\u00bb, \u00abresumen de hoy\u00bb, \u00abmis correos\u00bb, \u00abenv\u00eda correo a maria@gmail.com: hola\u00bb. Y si me ense\u00f1as (\u00abaprende: cuando diga X responde Y\u00bb o solo explic\u00e1ndomelo), lo aprendo. \ud83d\ude0a';
+  }
   else if(dice(['ayuda','que puedes hacer','como te uso','que sabes hacer','instrucciones','no te entiendo','no entiendo','como funcionas'])){
     r.b='Claro, te ayudo. Escr\u00edbeme as\u00ed (o parecido, yo capto lo general):\n\u2022 \u00ab\u00bfqu\u00e9 tengo hoy?\u00bb \u00b7 \u00ab\u00bfqu\u00e9 tengo ma\u00f1ana?\u00bb \u00b7 \u00ab\u00bfqu\u00e9 tengo esta semana?\u00bb\n\u2022 \u00abcrea una tarea: comprar pan ma\u00f1ana a las 9\u00bb\n\u2022 \u00abmueve comprar pan para el viernes\u00bb\n\u2022 \u00abcompleta la tarea de comprar pan\u00bb\n\u2022 \u00abpospone esto\u00bb\n\u2022 \u00abborra la tarea comprar pan\u00bb\n\u2022 \u00ab\u00bfqu\u00e9 puedo hacer en 30 minutos?\u00bb\n\u2022 \u00abresumen de hoy\u00bb';
   }
@@ -7143,6 +7150,19 @@ function asistReglas(txt,nota){
     r.b=/manana/.test(n)?asistResumen(1):asistResumen(0);
   }
   else if(accionCrea&&!accionBorra){ r.b=asistCrear(txt); }
+  else if(/\b(completa|completar|termina|terminar|marca|marcame|borra|borrame|elimina|eliminame|quita|quitame)\b/.test(n)&&/\b(primera|primero|segunda|segundo|tercera|tercero|cuarta|cuarto|quinta|quinto|sexta|sexto|ultima|ultimo|penultima|penultimo)\b/.test(n)&&ASIST.ultLista&&ASIST.ultLista.length){ /* v1.10.34: contexto \u2014 ordinales sobre la ultima lista que mostre */
+    var ORD={'primera':1,'primero':1,'segunda':2,'segundo':2,'tercera':3,'tercero':3,'cuarta':4,'cuarto':4,'quinta':5,'quinto':5,'sexta':6,'sexto':6,'penultima':-2,'penultimo':-2,'ultima':-1,'ultimo':-1};
+    var mo=/\b(primera|primero|segunda|segundo|tercera|tercero|cuarta|cuarto|quinta|quinto|sexta|sexto|penultima|penultimo|ultima|ultimo)\b/.exec(n);
+    var pos=mo?ORD[mo[1]]:0;
+    if(pos<0)pos=ASIST.ultLista.length+1+pos;
+    var idT=ASIST.ultLista[pos-1],tO=idT?porId(idT):null;
+    if(!tO){r.b='Ya no tengo esa lista a mano. Pideme la lista otra vez (\u00ab\u00bfqu\u00e9 tengo hoy?\u00bb) y luego me dices cu\u00e1l. \ud83d\ude0a';}
+    else if(/\b(borra|borrame|elimina|eliminame|quita|quitame)\b/.test(n)){
+      var nomB=tO.titulo;eliminar(tO.id);r.b='Listo, borr\u00e9 \u00ab'+nomB+'\u00bb (la '+mo[1]+' de la lista que te ense\u00f1\u00e9). \ud83d\ddd\ufe0f';r.j=1;
+    } else {
+      var nomC=tO.titulo;marcarEstado(tO);r.b='Listo, complet\u00e9 \u00ab'+nomC+'\u00bb (la '+mo[1]+' de tu lista). \u2705';r.j=1;
+    }
+  }
   else if(accionBorra){
     var frag=n.replace(/^(?:borra|borrame|elimina|eliminame|quita|quitame|saca|sacame)\s*/,'').replace(/^(?:la|el|los|las|una|un)\s+(?:tarea\s+)?/,'').replace(/^(?:tarea\s+)(?:de\s+)?/,'').replace(/^(?:de\s+)/,'');
     var tb=asistFragmento(frag);
@@ -7533,6 +7553,11 @@ function asistMemoriaRama(txt){ /* v1.10.30: Byte amigo \u2014 apunta tus gustos
   else if((m=/\b(?:me llamo|mi nombre es)\s+([a-z]{2,25}(?:\s+[a-z]{2,25})?)/.exec(n)))frase='Te llamas '+m[1];
   else if((m=/\bmi cumplea[\u00f1n]os es\s+(.{2,40})/.exec(n)))frase='Tu cumplea\u00f1os: '+m[1];
   else if((m=/\bprefiero\s+(.{3,120})/.exec(n)))frase='Prefieres '+m[1];
+  else if((m=/\b(?:trabajo|laboro)\s+(?:en|de|para)\s+(.{2,80})/.exec(n)))frase='Trabajas en '+m[1];
+  else if((m=/\bvivo\s+en\s+(.{2,60})/.exec(n)))frase='Vives en '+m[1];
+  else if((m=/\bestudio\s+(.{3,80})/.exec(n)))frase='Estudias '+m[1];
+  else if((m=/\btengo\s+(\d{1,2})\s+anos\b/.exec(n)))frase='Tienes '+m[1]+' a\u00f1os';
+  else if((m=/\bmi\s+(mama|papa|hermana|hermano|hijo|hija|esposa|esposo|novia|novio|jefe|jefa|amigo|amiga|prima|primo)\s+(?:se\s+llama\s+|es\s+|se\s+llama|)(.{2,40})/.exec(n)))frase='Tu '+m[1]+' se llama '+m[2];
   if(!frase)return false;
   frase=frase.replace(/[?!.]+$/,'').trim();
   var nn=norm(frase);

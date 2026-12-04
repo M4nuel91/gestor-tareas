@@ -67,8 +67,8 @@ jobs:
           BT="$ANDROID_HOME/build-tools/33.0.2"
           APK=platforms/android/app/build/outputs/apk/debug/app-debug.apk
           "$BT/zipalign" -f 4 "$APK" "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.33-debug.apk "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.33-debug.apk
+          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.34-debug.apk "$RUNNER_TEMP/alineada.apk"
+          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.34-debug.apk
           SHA1=$(keytool -list -v -keystore firma/gestor.keystore -alias gestor -storepass gestor2024 | grep 'SHA1:' | head -1)
           echo "SHA1 de la firma (para el OAuth de Gmail): $SHA1"
 
@@ -93,10 +93,15 @@ jobs:
       - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.10.33-ci
-          name: Gestor de Tareas v1.10.33 (debug)
+          tag_name: v1.10.34-ci
+          name: Gestor de Tareas v1.10.34 (debug)
           body: |
             APK generada automáticamente por GitHub Actions.
+
+            **v1.10.34 — Byte entiende el contexto: «completa la primera», se aprende tu vida y repite la explicación si no le capta**
+            - Contexto: pide una lista («¿qué tengo hoy?») y luego di «completa la primera», «borra la segunda», «la última ya la hice» — Byte sabe cuál es cuál
+            - Byte amigo: cuéntale dónde trabajas, dónde vives, qué estudias, tu edad, tu familia... y lo recuerda («qué sabes de mí»)
+            - Si no te entiende y le dices «no te entendí» o «cuéntame más», te repite la explicación con ejemplos
 
             **v1.10.33 — La app nunca se queda en blanco (se recupera sola), botón HABLAR del widget de verdad, Byte aprende sin «aprende» y correos con reconexión inmediata**
             - La app muestra el error y se recupera sola si algo falla al dibujar (nunca más pantalla en blanco)

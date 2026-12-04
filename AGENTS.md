@@ -313,3 +313,18 @@ Lecciones:
 - Las capturas perezosas (.*?) en regex de ensenanza se comen pronombres ("me respondas") → limpiar el disparador.
 - Al empalmar texto nuevo en ramas if/else, el find() del segundo anchor puede coger el texto recien insertado → empalmar el bloque completo de una vez.
 - Suite: 124 checks OK, 0 fallas (seccion 12 nueva: paracaidas, cuarentena, watchdog, aprendeAutoRama, pronombres, vocabulario, reconexion inmediata, aviso gmail.send, HABLAR en XML).
+
+## v1.10.34 - Byte entiende el contexto (ordinales sobre la ultima lista) + memoria extendida + repite la explicacion
+
+Pendiente del plan aprobado (restos) + mejora de conversacion pedida por Manuel ("que analice la conversacion y responda segun contexto").
+
+Hecho:
+- CONTEXTO CONVERSACIONAL: asistLista/asistListaDia/asistListaTexto guardan ASIST.ultLista (ids de las tareas mostradas). Nueva rama en asistReglas (ANTES de accionBorra y accionCompleta - importante el orden): "completa la primera/segunda/...", "borra la segunda", "la ultima ya esta", "penultima" actuan sobre esa lista (marcarEstado / eliminar). Si no hay lista reciente, pide pedirla otra vez.
+- MEMORIA EXTENDIDA (asistMemoriaRama): ahora tambien apunta trabajo en/de/para, vivo en, estudio, tengo N anos, "mi hermana/mama/jefe/etc se llama X". Todo offline, visible con "que sabes de mi" y borrable en Ajustes > Byte aprendido.
+- CUENTAME MAS: "no te entendi", "cuentame mas", "explicate mejor", "mas despacio", "que dijiste" -> Byte repite la explicacion con ejemplos (rama nueva antes de la de ayuda).
+- Versiones 1.10.34 + workflow tag v1.10.34-ci (body del release con sangria de 12 espacios, leccion v1.10.33).
+- Suite: 137 checks OK, 0 fallas (seccion 13: ordinales funcionales completan/borran de verdad, memoria extendida, cuentame mas).
+
+Lecciones:
+- El ORDEN de las ramas en asistReglas importa: la rama de ordinales va ANTES de accionBorra o "borra la segunda" se lo come el borrado por texto.
+- Python heredoc con "# -*- coding: ascii -*-" explota si hay cualquier byte no-ASCII (aunque sea en un comentario): no usar esa declaracion.
