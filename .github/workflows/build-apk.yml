@@ -94,19 +94,19 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.10.33-ci
-          name: Gestor de Tareas v1.10.32 (debug)
+          name: Gestor de Tareas v1.10.33 (debug)
           body: |
             APK generada automáticamente por GitHub Actions.
 
             **v1.10.33 — La app nunca se queda en blanco (se recupera sola), botón HABLAR del widget de verdad, Byte aprende sin «aprende» y correos con reconexión inmediata**
-- La app muestra el error y se recupera sola si algo falla al dibujar (nunca más pantalla en blanco)
-- Botón **HABLAR** en el widget (siempre visible) + Byte responde al instante con feedback visible
-- Byte aprende tus frases sin decir «aprende»: si no entiende y tú lo explicas, lo guarda
-- Más humano offline: hora, fecha, ¿quién eres?, chistes, ánimo, despedidas, saludos variados
-- Correos: si falta el permiso de enviar, reconecta COMPLETO desde el primer intento y muestra el error real de Google
-- Nuevo: **Cambiar cuenta de Gmail** en Ajustes
+            - La app muestra el error y se recupera sola si algo falla al dibujar (nunca más pantalla en blanco)
+            - Botón **HABLAR** en el widget (siempre visible) + Byte responde al instante con feedback visible
+            - Byte aprende tus frases sin decir «aprende»: si no entiende y tú lo explicas, lo guarda
+            - Más humano offline: hora, fecha, ¿quién eres?, chistes, ánimo, despedidas, saludos variados
+            - Correos: si falta el permiso de enviar, reconecta COMPLETO desde el primer intento y muestra el error real de Google
+            - Nuevo: **Cambiar cuenta de Gmail** en Ajustes
 
-**v1.10.32 — El botón de hablar del widget ya no desaparece y el permiso de enviar correos se reconecta solo**
+            **v1.10.32 — El botón de hablar del widget ya no desaparece y el permiso de enviar correos se reconecta solo**
             - Widget: el botón 🎙 Hablar a Byte ahora vive ARRIBA junto al título (con muchas tareas del día quedaba fuera del widget)
             - Correos: pide leer+enviar JUNTOS desde el principio, caza el código de Google aunque el teléfono no avise, y al 2º fallo reconecta el correo completo automáticamente
             - El chat te muestra qué permisos concedió Google después de cada autorización
