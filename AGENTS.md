@@ -328,3 +328,19 @@ Hecho:
 Lecciones:
 - El ORDEN de las ramas en asistReglas importa: la rama de ordinales va ANTES de accionBorra o "borra la segunda" se lo come el borrado por texto.
 - Python heredoc con "# -*- coding: ascii -*-" explota si hay cualquier byte no-ASCII (aunque sea en un comentario): no usar esa declaracion.
+
+## v1.10.35 - Widget HABLAR rapido de verdad (dicta en fondo, guarda y se minimiza sola) + coma en aprender + soloia con locales
+
+Reporte de Manuel (v1.10.34 con capturas): (a) la regla aprendida "saluda a luis, me respondas..." guardo el disparador CON el "me" (la coma lo salvaba de la limpieza de la v1.10.33) => "saluda a luis" no funcionaba; (b) en modo "Solo en linea" y sin internet, Byte rechazaba hasta "que tengo hoy?" (100% local); (c) el widget HABLAR abre la app y no dicta; pide que desde HABLAR se guarde la tarea SIN que la app se quede abierta.
+
+Hecho:
+- APRENDER coma: la limpieza del disparador ahora tambien quita pronombres DETRAS de coma/punto y coma ("saluda a luis, me" -> "saluda a luis") en los 3 sitios: ensenaRama, aprendeAutoRama y ensenaEjecuta (match tolerante para reglas viejas ya guardadas con ", me").
+- WIDGET FONDO: WidgetTarea WVOZ ahora lanza SpeechRecognizer SIN CABEZA (sin dialogo de Google, sin abrir la app) con goAsync + hilo principal, es-ES + EXTRA_PREFER_OFFLINE. Lo dicho queda en voz_texto; la app se abre SOLO para guardar y a los 4s se mete al fondo SOLA (nuevo cdpWidget.minimizar -> moveTaskToBack). Si el reconocimiento de fondo falla -> ruta vieja (abrir y dictar dentro). Bridge JS: cdpWidget.minimizar.
+- SOLOIA: en "Solo en linea" sin internet (o si la IA falla), primero se intentan las reglas locales (tareas, hora, aprendido, chistes); solo si no capta la frase se muestra el aviso del modo.
+- Versiones 1.10.35 + workflow v1.10.35-ci.
+- Suite: 149 checks OK, 0 fallas (seccion 14: frase exacta con coma aprende y ejecuta, regla vieja con coma casa, soloia sin internet contesta lo local, widget vozTexto crea tarea y minimiza).
+
+Lecciones:
+- La limpieza de pronombres debe correr DESPUES de quitar puntuacion, en bucle: coma + "me" era un caso no cubierto.
+- Los check viejos que describen el comportamiento ANTERIOR hay que actualizarlos cuando el comportamiento cambia a proposito.
+- JSON del tool escapa el UTF-8: un "a real en el fichero se ve como \u00e1 en el stdout - no confundir con escapes literales.

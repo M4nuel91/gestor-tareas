@@ -60,6 +60,13 @@ public class CdpWidget extends CordovaPlugin {
             }
             return true;
         }
+        if ("minimizar".equals(accion)) { /* v1.10.35: la app se mete al fondo sola tras guardar lo dicho desde el widget */
+            cordova.getActivity().runOnUiThread(new Runnable() { @Override public void run() {
+                try { cordova.getActivity().moveTaskToBack(true); } catch (Throwable t) { }
+                cb.success("ok");
+            } });
+            return true;
+        }
         return false;
     }
 }

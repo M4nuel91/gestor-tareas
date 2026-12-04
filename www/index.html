@@ -1229,7 +1229,7 @@ var OR_MOD=['inclusionai/ling-3.2-flash:free','baidu/ernie-5.5-flash-preview:fre
 var GQA=''; var GQB=''; /* v1.10.6: clave de Groq (console.groq.com, gratis sin tarjeta) por PARTES igual que las de Gemini; cuando las dos partes se completen, Groq va PRIMERO en la lista de intentos */
 var ASIST_MOD=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-flash-latest']; /* v1.10.6: los FLASH-LITE tienen 500 peticiones/dia de cuota gratis (los flash normales solo 20); gemini-3.5-flash retirado por Google el 8 oct 2026; con respaldo flash-latest */
 /* === v1.8.0: actualizacion automatica desde GitHub Releases === */
-var VER_APP='1.10.34';
+var VER_APP='1.10.35';
 /* v1.10.20: RESCATE de plugins. Si cordova.js cargo pero los cdp* no se engancharon
    al window (pasa en algunos WebView), los cargamos a mano desde plugins/ y los
    publicamos igual. Asi el dictado, los avisos y el widget vuelven a funcionar. */
@@ -4055,7 +4055,7 @@ function vistaAjustes(){
         '<span style="font-weight:700">Buscar actualizaciones al abrir <small style="font-weight:400;color:var(--sub);display:block">Comprueba cada vez que abres o vuelves a la app</small></span></label>'+
       '<button class="btn sec" id="a-actnow" style="margin-top:6px">🔎 Verificar ahora</button>'+
       '<div id="act-estado" style="font-size:12px;color:var(--sub);margin:8px 0 0"></div>'+
-      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.34</b></p></div>',
+      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.35</b></p></div>',
     cuenta: '<h2 class="sec">Cuenta</h2><div class="tar" style="display:flex;align-items:center;gap:12px">'+
       '<span class="avatar" style="width:46px;height:46px;font-size:19px;border-radius:14px;background:var(--pri)">'+esc(inicial(S.sesion))+'</span>'+
       '<div><div style="font-weight:800;font-size:17px">'+esc(S.sesion)+'</div>'+
@@ -6081,7 +6081,7 @@ function widgetVoz(){ /* v1.10.31: el micro del widget SIEMPRE acaba dictando de
     if(cdpWidget.vozTexto){
       cdpWidget.vozTexto(function(v){
         v=String(v||'');
-        if(v){ if(!S||!S.sesion)return; S.ui.vista='asist';render(); setTimeout(function(){try{asistScroll();}catch(e2){}},200); asistManda(v); return; }
+        if(v){ if(!S||!S.sesion)return; S.ui.vista='asist';render(); setTimeout(function(){try{asistScroll();}catch(e2){}},200); asistManda(v); /* v1.10.35: vino del widget: tras guardar, la app se mete al fondo SOLA (rapidito, sin quedarse abierta) */ setTimeout(function(){try{ if(window.cdpWidget&&cdpWidget.minimizar)cdpWidget.minimizar(function(){},function(){}); }catch(eM){} },4000); return; }
         if(!cdpWidget.voz)return;
         cdpWidget.voz(function(v2){
           if(String(v2||'')!=='1')return;
@@ -7358,7 +7358,7 @@ function aprendeAutoRama(txt){ /* v1.10.33: si Byte NO entendi\u00f3 y Manuel ex
     /* \u00abcuando diga X responde/contesta/dime Y\u00bb (con o sin \u00abaprende\u00bb) */
     var m1=/cuando (?:te diga|diga yo|diga|digamos|pida|pregunte)\s+(.+?)\s+(?:me debes responder|me debes decir|debes responder|debes decir|tienes que responder|tienes que decir|respondeme|respondele|contestame|respondas|responde|contesta|contestas|conteste|respondes|digas|dices|dime que|dime|di)\b[:,]?\s*(.+)/.exec(n);
     if(m1){
-      var q=m1[1].replace(/[,:!?.\u00bf\u00a1]+$/,'').replace(/\s+(?:me|le|te|lo|la|les)\s*$/,'').trim(),ac=m1[2].replace(/[!?.\u00bf\u00a1]+$/,'').trim();
+      var q=m1[1].replace(/[,:!?.\u00bf\u00a1]+$/,'').replace(/\s*[,:;]?\s*(?:me|le|te|lo|la|les)\s*$/,'').trim(),ac=m1[2].replace(/[!?.\u00bf\u00a1]+$/,'').trim();
       if(q.length>=2&&ac.length>=2){
         var accion=/^(crea|lista|listame|muestrame|muestra|ensename|borra|elimina|mueve|pospone|completa|marca|revisa|envia|manda|abre|busca|agenda|pon|limpia|cuantos|cuantas|que tengo|que hay|mis correos|mis tareas|tareas)\b/.test(ac);
         A.reglas=A.reglas.filter(function(x){return x.q!==q;});
@@ -7502,7 +7502,7 @@ function ensenaRama(txt){ /* v1.10.29/30: \u00abaprende: cuando diga X haz Y\u00
   /* v1.10.30: verbos puente ampliados (haz, responde, respondeme, contesta, ME DEBES RESPONDER, tienes que decir...) */
   var m1=/cuando (?:diga|te diga|diga yo|pregunte|pida|le diga)\s+(.+?)\s+(?:me debes responder|me debes decir|debes responder|debes decir|tienes que responder|tienes que decir|respondeme|respondele|contestame|responde|contesta|respondes|respondas|contestas|conteste|contestale|respondan|digas|hazme|haz|has|haga|crea|muestra|muestrame|ensename|dime que|dime|di|lista)\b[:,]?\s*(.+)/.exec(limpio); /* v1.10.33: mas verbos (respondas, contestale...) */
   if(m1){
-    var q=m1[1].replace(/[,:!?.\u00bf\u00a1]+$/,'').replace(/\s+(?:me|le|te|lo|la|les)\s*$/,'').trim(),ac=m1[2].replace(/[!?.\u00bf\u00a1]+$/,'').trim(); /* v1.10.33: CRITICO \u2014 quitar el pronombre final del disparador (\u00absaluda a luis me respondes...\u00bb guardaba \u00absaluda a luis me\u00bb y luego no casaba nunca) */
+    var q=m1[1].replace(/[,:!?.\u00bf\u00a1]+$/,'').replace(/\s*[,:;]?\s*(?:me|le|te|lo|la|les)\s*$/,'').trim(),ac=m1[2].replace(/[!?.\u00bf\u00a1]+$/,'').trim(); /* v1.10.33: CRITICO \u2014 quitar el pronombre final del disparador (\u00absaluda a luis me respondes...\u00bb guardaba \u00absaluda a luis me\u00bb y luego no casaba nunca) */
     if(q.length>=2&&ac.length>=2){
       var accion=/^(crea|lista|listame|muestrame|muestra|ensename|borra|elimina|mueve|pospone|completa|marca|revisa|envia|manda|abre|busca|agenda|pon|limpia|cuantos|cuantas|que tengo|que hay|mis correos|mis tareas|tareas)\b/.test(ac);
       var tipo=accion?'acc':'resp'; /* v1.10.30: si no es una orden, es una RESPUESTA de amigo: Byte la dice tal cual */
@@ -7599,7 +7599,7 @@ function ensenaEjecuta(txt){ /* v1.10.29: si el texto casa una regla aprendida, 
   if(asistManda._prof&&asistManda._prof>0)return txt; /* v1.10.29: en la re-entrada el texto YA es la accion aprendida: no volver a casar (contaba 2 usos y mataba la ejecucion) */
   var n=norm(txt),hit=null;
   var A=S.aprendido||{reglas:[]};
-  (A.reglas||[]).some(function(x){var qn=norm(x.q);if(n.indexOf(qn)>=0){hit=x;return true;}var qn2=qn.replace(/\s+(?:me|le|te|lo|la|les)\s*$/,'');if(qn2&&qn2!==qn&&n.indexOf(qn2)>=0){hit=x;return true;}return false;}); /* v1.10.33: tolera reglas viejas guardadas con pronombre de mas */
+  (A.reglas||[]).some(function(x){var qn=norm(x.q);if(n.indexOf(qn)>=0){hit=x;return true;}var qn2=qn.replace(/\s*[,:;]?\s*(?:me|le|te|lo|la|les)\s*$/,'').replace(/[,:!?.]+$/,'');if(qn2&&qn2!==qn&&n.indexOf(qn2)>=0){hit=x;return true;}return false;}); /* v1.10.33: tolera reglas viejas guardadas con pronombre de mas */
   if(!hit)return txt;
   hit.usos=(hit.usos||0)+1;guardar();
   var ac=hit.acc;
@@ -7667,7 +7667,11 @@ function asistManda(txt,prof){ /* v1.10.29: prof = profundidad al ejecutar regla
   try{if(asistContactosRama(txt))return;}catch(e0d){}
   try{if(asistMemoriaRama(txt))return;}catch(e0e){} /* v1.10.30: Byte amigo \u2014 gustos y recuerdos */ /* v1.10.28: contactos, SIEMPRE local */
   if(modo!=='ia'){
-    if(sel==='soloia'){var mso={b:'Ahora no hay internet y estás en modo «Solo en línea»: no puedo responder sin conexión. Si quieres que también responda sin wifi, cambia a «Híbrida» en Ajustes.',ts:Date.now(),mod:'ia'};asistHabla(mso.b,mso);chatPush(mso);render();asistScroll();return;} /* v1.10.25: tambien con voz sin red */
+    var mr=ensPista(asistReglas(txt,false),txt); /* v1.10.35: Solo en linea + sin internet NO bloquea las ordenes locales (tareas, hora, aprendido, chistes...): solo avisa si no capto la frase */
+    if(sel==='soloia'&&/^Eso no lo (?:termin|capt)/.test(mr.b)){var mso={b:'Ahora no hay internet y est\u00e1s en modo \u00abSolo en l\u00ednea\u00bb: no puedo responder sin conexi\u00f3n. Si quieres que tambi\u00e9n responda sin wifi, cambia a \u00abH\u00edbrida\u00bb en Ajustes.',ts:Date.now(),mod:'ia'};asistHabla(mso.b,mso);chatPush(mso);render();asistScroll();return;}
+    asistHabla(mr.b,mr);chatPush(mr); /* v1.10.16 + v1.10.30 pista de gustos */
+    render();asistScroll();
+    return; /* v1.10.25: tambien con voz sin red */
     var mr=ensPista(asistReglas(txt,false),txt);asistHabla(mr.b,mr);chatPush(mr); /* v1.10.16 + v1.10.30 pista de gustos */
     render();asistScroll();
     return;
@@ -7676,7 +7680,8 @@ function asistManda(txt,prof){ /* v1.10.29: prof = profundidad al ejecutar regla
   asistIA(txt,function(res,acc,md){
     PENDE=false;
     if(md==='reglas'){
-      if(sel==='soloia'){chatPush({b:'No pude conectar con la IA en línea (estás en modo «Solo en línea»). Revisa el wifi y prueba otra vez.',ts:Date.now(),mod:'ia'});render();asistScroll();return;}
+      if(sel==='soloia'){var mt2=ensPista(asistReglas(txt,true),txt);if(!/^Eso no lo (?:termin|capt)/.test(mt2.b)){asistHabla(mt2.b,mt2);chatPush(mt2);render();asistScroll();return;} /* v1.10.35: si la IA no conecta, respondo con lo local si puedo */
+      chatPush({b:'No pude conectar con la IA en l\u00ednea (est\u00e1s en modo \u00abSolo en l\u00ednea\u00bb). Revisa el wifi y prueba otra vez.',ts:Date.now(),mod:'ia'});render();asistScroll();return;}
       var mt=ensPista(asistReglas(txt,true),txt);asistHabla(mt.b,mt);chatPush(mt); /* v1.10.16 + v1.10.30 pista de gustos */
       render();asistScroll();
       return;
