@@ -1,4 +1,5 @@
-cordova.define("cdp-contactos.Contactos", function(require, exports, module) {
+/* v1.10.36: SIN el envoltorio de modulo (cordova + define) - Cordova lo anade el solo al compilar (js-module);
+   si lo ponemos a mano, la APK queda con DOBLE envoltorio y revienta con "module ... already defined". */
 var exec = require('cordova/exec');
 
 function call(name, args, ok, fail) {
@@ -12,5 +13,3 @@ module.exports = {
     tienePermiso: function (ok, fail) { call('tienePermiso', [], ok, fail); },
     abrirAjustes: function (ok, fail) { call('abrirAjustes', [], ok, fail); }
 };
-
-});

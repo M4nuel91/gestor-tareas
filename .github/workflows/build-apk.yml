@@ -67,8 +67,8 @@ jobs:
           BT="$ANDROID_HOME/build-tools/33.0.2"
           APK=platforms/android/app/build/outputs/apk/debug/app-debug.apk
           "$BT/zipalign" -f 4 "$APK" "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.35-debug.apk "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.35-debug.apk
+          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.36-debug.apk "$RUNNER_TEMP/alineada.apk"
+          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.36-debug.apk
           SHA1=$(keytool -list -v -keystore firma/gestor.keystore -alias gestor -storepass gestor2024 | grep 'SHA1:' | head -1)
           echo "SHA1 de la firma (para el OAuth de Gmail): $SHA1"
 
@@ -93,11 +93,17 @@ jobs:
       - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.10.35-ci
-          name: Gestor de Tareas v1.10.35 (debug)
+          tag_name: v1.10.36-ci
+          name: Gestor de Tareas v1.10.36 (debug)
           body: |
             APK generada automáticamente por GitHub Actions.
 
+
+            **v1.10.36 — Arreglos de verdad: sin más «Error interno» de módulos, el micro dice el motivo REAL y el widget no repite el aviso**
+
+            - ELIMINADO el aviso «Error interno: module ... already defined»: los plugins venían con un envoltorio DUPLICADO dentro de la APK (Cordova lo añade él solo) y eso rompía la carga nativa; ahora la carga es limpia y el rescate interno sigue de respaldo.
+            - MICRÓFONO SIN CONEXIÓN: antes decía «no se escuchó nada» y ya. Ahora, ANTES de escuchar, si no hay internet te avisa que el dictado usa la voz offline de Google y que también puedes escribir; y si falla, dice el MOTIVO REAL (sin internet, red muy lenta, no se entendió, micro ocupado, falta permiso...).
+            - El mensaje «Viniste del botón HABLAR del widget» ya NO sale repetido dos veces.
             **v1.10.35 — El widget HABLAR por fin rápido: escucha sin abrir la app, guarda y se mete al fondo solo**
             - Toca HABLAR en el widget, dilo y listo: la tarea se guarda y la app NO se queda abierta encima
             - Arreglado: «saluda a luis, me respondas...» ya aprende bien (la coma ya no rompe el disparador)

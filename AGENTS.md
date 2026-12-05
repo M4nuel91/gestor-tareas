@@ -344,3 +344,13 @@ Lecciones:
 - La limpieza de pronombres debe correr DESPUES de quitar puntuacion, en bucle: coma + "me" era un caso no cubierto.
 - Los check viejos que describen el comportamiento ANTERIOR hay que actualizarlos cuando el comportamiento cambia a proposito.
 - JSON del tool escapa el UTF-8: un "a real en el fichero se ve como \u00e1 en el stdout - no confundir con escapes literales.
+
+## v1.10.36 - Fin del "module already defined" + micro honesto sin conexion + aviso del widget sin duplicar
+
+- REPORTE de Manuel (3 capturas): (a) "Error interno: Uncaught Error: module cdp-notificaciones.Notificaciones already defined (linea 73)"; (b) sin conexion el micro siempre dice "No pude escucharte: no se escucho nada"; (c) el aviso "Viniste del boton HABLAR del widget" salia DOS veces.
+- CAUSA RAIZ (a): la especificacion de Cordova dice "Do not wrap the file with cordova.define, as it is added automatically" - los 5 js-module de plugins-locales/*/www traian el envoltorio a mano => la APK quedaba con DOBLE envoltorio => al requerir el modulo, el define interno re-registraba y cordova.js:73 lanzaba "already defined". mapModules abortaba y los plugins nativos NO enganchaban (el rescate de v1.10.20 los salvaba). FIX: envoltorio QUITADO de los 5 ficheros; rescataPlugins ahora admite fichero con o sin envoltorio (ramas new Function('cordova',...) / new Function('require','module','exports',...)).
+- CAUSA (b): el SpeechRecognizer falla por red y Notificaciones.java lo tragaba como "no se escucho nada". FIX: dictaErr (codigo del onError) + motivoDictado(int) traduce a espanol (1/2/4 red, 6 timeout, 7 no match, 8 busy, 9 permiso); asistDictar avisa ANTES si !navigator.onLine y anade pista si el motivo habla de red.
+- CAUSA (c): carrera voz_pide - la accion "voz" de CdpWidget.java leia y borraba el flag sin sincronizar y cordova ejecuta en pool de hilos (resume 500ms + timers 700/1800ms) => dos lecturas del mismo flag => dos avisos. FIX: bloque synchronized en Java + guarda JS window.__vozAviso (20s).
+- PRUEBAS en sandbox (node): rescate carga 5/5 con ficheros SIN envoltorio y 5/5 con los ficheros como llegan al telefono (envueltos); 3 llamadas concurrentes => exactamente 1 aviso. node --check del JS grande y de los 5 cuerpos.
+- Versiones: VER_APP 1.10.36, "Version instalada", config.xml, package.json, workflow (tag v1.10.36-ci, name, APK x2, parrafo v1.10.36 arriba). YAML validado.
+- LECCION CLAVE: en js-module JAMAS poner cordova.define a mano (Cordova lo anade). safMediastore no sufria porque usa <asset> + script tag, no js-module.

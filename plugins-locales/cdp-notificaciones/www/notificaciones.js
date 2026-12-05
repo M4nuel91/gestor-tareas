@@ -1,4 +1,5 @@
-cordova.define("cdp-notificaciones.Notificaciones", function(require, exports, module) {
+/* v1.10.36: SIN el envoltorio de modulo (cordova + define) - Cordova lo anade el solo al compilar (js-module);
+   si lo ponemos a mano, la APK queda con DOBLE envoltorio y revienta con "module ... already defined". */
 var exec = require('cordova/exec');
 
 // notifs: array de {id, titulo, texto, ts} (ts = epoch ms). El plugin cancela
@@ -34,5 +35,3 @@ module.exports = {
     /* v1.10.16: respuestas del asistente con VOZ (TTS de Android) */
     hablar: function (texto, ok, fail) { call('hablar', [String(texto || '')], ok, fail); }
 };
-
-});

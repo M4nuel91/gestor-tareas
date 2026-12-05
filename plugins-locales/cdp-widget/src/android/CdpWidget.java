@@ -43,9 +43,11 @@ public class CdpWidget extends CordovaPlugin {
         }
         if ("voz".equals(accion)) {
             SharedPreferences p = ctx.getSharedPreferences("gt_widget", Context.MODE_PRIVATE);
-            long t = p.getLong("voz_pide", 0);
             String r = "";
-            if (t > 0) { r = "1"; p.edit().putLong("voz_pide", 0).apply(); }
+            synchronized (CdpWidget.class) { /* v1.10.36: leer y borrar voz_pide en UN paso (dos llamadas seguidas lo leian las dos y duplicaban el aviso) */
+                long t = p.getLong("voz_pide", 0);
+                if (t > 0) { r = "1"; p.edit().putLong("voz_pide", 0).apply(); }
+            }
             cb.success(r);
             return true;
         }

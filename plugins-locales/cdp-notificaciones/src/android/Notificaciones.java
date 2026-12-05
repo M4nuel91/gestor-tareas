@@ -49,6 +49,7 @@ public class Notificaciones extends CordovaPlugin {
     private android.speech.SpeechRecognizer reconocedor;
     private CallbackContext dictaCb;
     private StringBuilder dictaTexto;
+    private volatile int dictaErr; /* v1.10.36: codigo de error del SpeechRecognizer, para dar el motivo REAL */
     private android.speech.tts.TextToSpeech tts;
     private volatile boolean ttsListo;
 
@@ -417,6 +418,7 @@ public class Notificaciones extends CordovaPlugin {
                 @Override public void run() {
                     try {
                         dictaCb = cb;
+                        dictaErr = 0; /* v1.10.36: resetear el error de la ronda anterior */
                         dictaTexto = new StringBuilder();
                         if (reconocedor != null) {
                             try { reconocedor.destroy(); } catch (Throwable ignored) { }
@@ -431,7 +433,7 @@ public class Notificaciones extends CordovaPlugin {
                             @Override public void onEndOfSpeech() { }
                             @Override public void onPartialResults(android.os.Bundle p) { }
                             @Override public void onEvent(int t, android.os.Bundle p) { }
-                            @Override public void onError(int err) { entregarDictado(); }
+                            @Override public void onError(int err) { dictaErr = err; entregarDictado(); } /* v1.10.36: guardar el codigo */
                             @Override public void onResults(android.os.Bundle p) {
                                 try {
                                     java.util.ArrayList<String> l =
@@ -531,8 +533,23 @@ public class Notificaciones extends CordovaPlugin {
         if (cbx == null) return;
         String t = dictaTexto == null ? "" : dictaTexto.toString().trim();
         dictaTexto = null;
-        if (t.length() == 0) cbx.error("no se escucho nada");
+        if (t.length() == 0) cbx.error(motivoDictado(dictaErr)); /* v1.10.36: motivo real, no un "no se escucho nada" generico */
         else cbx.success(t);
+    }
+
+    /* v1.10.36: traduce el codigo de error de SpeechRecognizer a un motivo que Manuel entiende */
+    private static String motivoDictado(int err) {
+        switch (err) {
+            case 1: return "la red tard\u00f3 demasiado: sin internet (o muy lenta) el dictado no puede funcionar";
+            case 2: return "sin internet para el dictado: enciende el wifi o los datos, o escr\u00edbeme con el teclado";
+            case 3: return "error del micr\u00f3fono del tel\u00e9fono";
+            case 4: return "el servidor de voz de Google no respondi\u00f3 (sin internet o red muy lenta)";
+            case 6: return "no se escuch\u00f3 nada (se agot\u00f3 la espera): habla m\u00e1s cerca del micr\u00f3fono";
+            case 7: return "no se entendi\u00f3 lo que dijiste: habla m\u00e1s despacio y claro";
+            case 8: return "el micr\u00f3fono estaba ocupado: intenta otra vez";
+            case 9: return "falta el permiso del micr\u00f3fono";
+            default: return "no se escuch\u00f3 nada";
+        }
     }
 
     private static String msg(Throwable e) {
