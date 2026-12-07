@@ -377,3 +377,8 @@ Lecciones:
 2. CON INTERNET COMBINA (lo que pidió Manuel): ensenaEjecuta, si hay internet y modo IA (asistModo()==='ia') y la regla es de RESPUESTA → NO responde todavía; guarda `ASIST.locResp=acc` y deja seguir hacia la IA. En el callback de la IA: m.b = loAprendido + '\n\nY en internet encontre: ' + res, y aprendeDeIA(txt, m.b, true) deja la combinada aprendida (offline responderá la combinada completa). Si la IA falla → responde lo que ya sabía (locResp o ensIARespuesta). OJO: `prof` no existe en ensenaEjecuta → usar `asistManda._prof` (strict mode lanza ReferenceError con una variable no declarada).
 3. El micro arreglado de la v1.10.38 va incluido (reintento aparte + diálogo del sistema como último recurso).
 4. Suite: 95 checks. Lección: al mover lógica entre funciones, verificar qué variables existen en el scope destino ANTES de pushear.
+
+## v1.10.40 (2026-12, en CI) — pregunta de Manuel: ¿y si ya no hay nada nuevo de internet?
+1. NO REPETIR: al combinar, si lo que trae internet ya está dentro de lo aprendido (norm, primeros 80 chars), m.b = lo aprendido tal cual — sin «Y en internet encontre:» otra vez, sin volver a aprender.
+2. NO ACUMULAR: si trae algo nuevo, lo nuevo REEMPLAZA a la sección vieja de internet (base + MAR + res), nunca se concatena al infinito.
+3. Suite: 97 checks.

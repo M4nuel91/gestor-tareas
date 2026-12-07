@@ -67,8 +67,8 @@ jobs:
           BT="$ANDROID_HOME/build-tools/33.0.2"
           APK=platforms/android/app/build/outputs/apk/debug/app-debug.apk
           "$BT/zipalign" -f 4 "$APK" "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.39-debug.apk "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.39-debug.apk
+          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.40-debug.apk "$RUNNER_TEMP/alineada.apk"
+          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.40-debug.apk
           SHA1=$(keytool -list -v -keystore firma/gestor.keystore -alias gestor -storepass gestor2024 | grep 'SHA1:' | head -1)
           echo "SHA1 de la firma (para el OAuth de Gmail): $SHA1"
 
@@ -93,11 +93,15 @@ jobs:
       - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.10.39-ci
-          name: Gestor de Tareas v1.10.39 (debug)
+          tag_name: v1.10.40-ci
+          name: Gestor de Tareas v1.10.40 (debug)
           body: |
             APK generada automáticamente por GitHub Actions.
 
+
+            **v1.10.40 — Byte ya no repite: si lo de internet ya lo sabe, NO lo vuelve a aprender ni a repetir; solo añade lo realmente nuevo**
+
+            - Preguntale dos veces lo mismo con internet: la respuesta aprendida no crece ni repite «Y en internet encontré...»; si internet trae algo nuevo, lo nuevo REEMPLAZA a lo viejo (nunca se acumula).
 
             **v1.10.39 — Byte aprende SIEMPRE (sin tope) y con internet COMBINA: te responde con lo que ya le enseñaste + lo nuevo de internet, y aprende la combinada**
 
