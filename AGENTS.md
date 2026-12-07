@@ -382,3 +382,14 @@ Lecciones:
 1. NO REPETIR: al combinar, si lo que trae internet ya está dentro de lo aprendido (norm, primeros 80 chars), m.b = lo aprendido tal cual — sin «Y en internet encontre:» otra vez, sin volver a aprender.
 2. NO ACUMULAR: si trae algo nuevo, lo nuevo REEMPLAZA a la sección vieja de internet (base + MAR + res), nunca se concatena al infinito.
 3. Suite: 97 checks.
+
+## v1.10.41 — El micro del asistente vuelve a funcionar como antes, SIN abrir el diálogo de voz de Google dentro de la app
+
+- **Reporte de Manuel**: el micro dentro del asistente seguía sin funcionar (con y sin internet) y, peor, la v1.10.38/40 le abría el diálogo de voz de Google DENTRO de la APK. «Quiero que funcione mejor como antes, que si funcionaba al menos con internet que funcionaba sin levantar el micro de Google».
+- **Cambio principal (Notificaciones.java)**: eliminado el helper `dialogoSistemaDictado` y todo el fallback del diálogo dentro del asistente (eso SOLO queda en el widget HABLAR, que Manuel no criticó). El bloque "dictar" quedó limpio estilo v1.10.36: `reconocedor = montarReconocedor(ctx, false); reconocedor.startListening(dictaIntent(false));`.
+- **Nuevos helpers** para no duplicar el listener: `montarReconocedor(ctx, sinOffline)` (todo el RecognitionListener en un solo lugar), `dictaIntent(sinOffline)` (FREE_FORM + es-ES + EXTRA_PREFER_OFFLINE solo si !sinOffline) y `estaOnline(ctx)` (ConnectivityManager).
+- **Reintentos APARTE mejorados**: hasta 2 reintentos con `postDelayed` (700ms y 1500ms, NUNCA sincrónicos dentro de onError); si hay internet, el reintento va SIN `EXTRA_PREFER_OFFLINE` → reconocimiento EN LÍNEA de Google, que es el comportamiento que sí le funcionaba en la v1.10.36. Sin internet reintenta igual con la voz del teléfono.
+- **JS**: quitado el toast «Dimelo en el diálogo de Google que se abrió» de `asistDictar` (ya no se produce ese error).
+- **Lección**: NO abrir actividades de rescate (diálogo de voz de Google) donde el usuario no las pidió; dentro del asistente el micro debe ser invisible (hablar y listo). Si un fallback nuevo molesta más que el bug que arregla, se revierte.
+- **Versiones**: 1.10.41 en VER_APP, «Versión instalada», config.xml, package.json y workflow (tag v1.10.41-ci, APK ×2, notas con sangría de 12 espacios arriba de v1.10.40).
+- **Suite**: 99 checks OK, 0 fallas. Checks nuevos: `!JNOT.includes('dialogoSistemaDictado')`, `!HTML.includes('dialogo de voz de Google')`, `montarReconocedor`, `reconocedor.startListening(dictaIntent(false))`, `postDelayed`, `estaOnline`.

@@ -49,20 +49,67 @@ public class Notificaciones extends CordovaPlugin {
     private android.speech.SpeechRecognizer reconocedor;
     private CallbackContext dictaCb;
     private StringBuilder dictaTexto;
-    /* v1.10.38: dialogo de voz DEL SISTEMA como ultimo recurso del dictado dentro de la app; el resultado vuelve por cdp.WTEX (lo recoge la ruta del widget) */
-    private static void dialogoSistemaDictado(Context ctx) {
+    /* v1.10.41: micro del asistente COMO ANTES (v1.10.36) pero con hasta 2 reintentos APARTE (con retardo);
+       si hay internet, los reintentos van SIN el modo offline (reconocimiento EN LINEA de Google, que era como funcionaba antes);
+       NUNCA se abre el dialogo de voz de Google dentro del asistente (eso solo queda en el widget HABLAR) */
+    private android.speech.SpeechRecognizer montarReconocedor(final Context ctx, final boolean sinOffline) {
+        android.speech.SpeechRecognizer sr = android.speech.SpeechRecognizer.createSpeechRecognizer(ctx);
+        sr.setRecognitionListener(new android.speech.RecognitionListener() {
+            @Override public void onReadyForSpeech(android.os.Bundle p) { }
+            @Override public void onBeginningOfSpeech() { }
+            @Override public void onRmsChanged(float r) { }
+            @Override public void onBufferReceived(byte[] b) { }
+            @Override public void onEndOfSpeech() { }
+            @Override public void onPartialResults(android.os.Bundle p) { }
+            @Override public void onEvent(int t, android.os.Bundle p) { }
+            @Override public void onError(final int err) { /* v1.10.41: reintento APARTE (postDelayed, nunca sincronico dentro del callback) */
+                if (dictaIntento < 2 && err != android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
+                    dictaIntento++;
+                    final boolean online = estaOnline(ctx);
+                    final boolean sinOff = online; /* reintento EN LINEA si hay red; sin red sigue con la voz del telefono */
+                    new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() {
+                        @Override public void run() {
+                            try {
+                                if (reconocedor != null) { try { reconocedor.destroy(); } catch (Throwable ignored) { } reconocedor = null; }
+                                reconocedor = montarReconocedor(ctx, sinOff);
+                                reconocedor.startListening(dictaIntent(sinOff));
+                            } catch (Throwable e2) { dictaErr = err; entregarDictado(); }
+                        }
+                    }, dictaIntento == 1 ? 700L : 1500L);
+                    return;
+                }
+                dictaErr = err; /* v1.10.41: motivo REAL (motivoDictado), SIN dialogo de Google */
+                entregarDictado();
+            }
+            @Override public void onResults(android.os.Bundle p) {
+                try {
+                    java.util.ArrayList<String> l =
+                            p.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION);
+                    if (l != null && !l.isEmpty() && dictaTexto != null && dictaTexto.length() == 0) {
+                        dictaTexto.append(l.get(0));
+                    }
+                } catch (Throwable ignored) { }
+                entregarDictado();
+            }
+        });
+        return sr;
+    }
+    private static Intent dictaIntent(boolean sinOffline) {
         Intent it = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-        it.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        it.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         it.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "es-ES");
-        it.putExtra(android.speech.RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
-        Intent bro = new Intent("cdp.WTEX").setPackage(ctx.getPackageName());
-        PendingIntent pi = PendingIntent.getBroadcast(ctx, 77, bro, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        it.putExtra(android.speech.RecognizerIntent.EXTRA_RESULTS_PENDINGINTENT, pi);
-        it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        ctx.startActivity(it);
+        if (!sinOffline) it.putExtra(android.speech.RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
+        return it;
+    }
+    private static boolean estaOnline(Context ctx) {
+        try {
+            android.net.NetworkInfo ni = ((android.net.ConnectivityManager) ctx.getSystemService(Context.CONNECTIVITY_SERVICE)).getActiveNetworkInfo();
+            return ni != null && ni.isConnected();
+        } catch (Throwable t) { return false; }
     }
     private volatile int dictaErr; /* v1.10.36: codigo de error del SpeechRecognizer, para dar el motivo REAL */
-    private volatile int dictaIntento = 0; /* v1.10.37: reintento automatico (sin conexion la primera escucha suele salir vacia) */
+    private volatile int dictaIntento = 0; /* v1.10.41: reintentos APARTE ya usados (1 = 2do intento a los 700ms, 2 = 3er intento a los 1500ms) */
     private android.speech.tts.TextToSpeech tts;
     private volatile boolean ttsListo;
 
@@ -438,54 +485,8 @@ public class Notificaciones extends CordovaPlugin {
                             try { reconocedor.destroy(); } catch (Throwable ignored) { }
                             reconocedor = null;
                         }
-                        final android.os.Handler dictaHd = new android.os.Handler();
-                        final Runnable[] arranca = new Runnable[1]; /* v1.10.38: arrancar el reconocedor (y reintentar APARTE, con retardo) */
-                        arranca[0] = new Runnable() { @Override public void run() {
-                        try {
-                        reconocedor = android.speech.SpeechRecognizer.createSpeechRecognizer(ctx);
-                        reconocedor.setRecognitionListener(new android.speech.RecognitionListener() {
-                            @Override public void onReadyForSpeech(android.os.Bundle p) { }
-                            @Override public void onBeginningOfSpeech() { }
-                            @Override public void onRmsChanged(float r) { }
-                            @Override public void onBufferReceived(byte[] b) { }
-                            @Override public void onEndOfSpeech() { }
-                            @Override public void onPartialResults(android.os.Bundle p) { }
-                            @Override public void onEvent(int t, android.os.Bundle p) { }
-                            @Override public void onError(int err) { /* v1.10.38: reintento APARTE (no dentro del callback: asi era por eso fallaba la v1.10.37) */
-                                if (dictaIntento < 1 && err != android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
-                                    dictaIntento++;
-                                    try { reconocedor.destroy(); } catch (Throwable ignored) { }
-                                    reconocedor = null;
-                                    dictaHd.postDelayed(arranca[0], 700);
-                                    return;
-                                }
-                                dictaErr = err;
-                                try { /* v1.10.38: agotado el micro de fondo -> dialogo de voz DEL SISTEMA (NO es la app); lo dicho vuelve por cdp.WTEX y se procesa al volver */
-                                    dialogoSistemaDictado(ctx);
-                                    dictaCb = null;
-                                    cb.error("Abri el dialogo de voz de Google: dimelo AHI y al volver lo proceso solo.");
-                                } catch (Throwable e2) { entregarDictado(); }
-                            }
-                            @Override public void onResults(android.os.Bundle p) {
-                                try {
-                                    java.util.ArrayList<String> l =
-                                            p.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION);
-                                    if (l != null && !l.isEmpty() && dictaTexto != null && dictaTexto.length() == 0) {
-                                        dictaTexto.append(l.get(0));
-                                    }
-                                } catch (Throwable ignored) { }
-                                entregarDictado();
-                            }
-                        });
-                        Intent itD = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-                        itD.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                                android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-                        itD.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "es-ES");
-                        itD.putExtra(android.speech.RecognizerIntent.EXTRA_PREFER_OFFLINE, true); /* v1.10.25: usar el reconocimiento del telefono aunque no haya red */
-                        reconocedor.startListening(itD);
-                        } catch (Throwable e) { dictaCb = null; cb.error(msg(e)); }
-                        }};
-                        arranca[0].run();
+                        reconocedor = montarReconocedor(ctx, false); /* v1.10.41: 1er intento como la v1.10.36 (EXTRA_PREFER_OFFLINE=true) */
+                        reconocedor.startListening(dictaIntent(false));
                     } catch (Throwable e) { dictaCb = null; cb.error(msg(e)); }
                 }
             });
