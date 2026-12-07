@@ -67,8 +67,8 @@ jobs:
           BT="$ANDROID_HOME/build-tools/33.0.2"
           APK=platforms/android/app/build/outputs/apk/debug/app-debug.apk
           "$BT/zipalign" -f 4 "$APK" "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.42-debug.apk "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.42-debug.apk
+          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.43-debug.apk "$RUNNER_TEMP/alineada.apk"
+          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.43-debug.apk
           SHA1=$(keytool -list -v -keystore firma/gestor.keystore -alias gestor -storepass gestor2024 | grep 'SHA1:' | head -1)
           echo "SHA1 de la firma (para el OAuth de Gmail): $SHA1"
 
@@ -93,11 +93,17 @@ jobs:
       - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.10.42-ci
-          name: Gestor de Tareas v1.10.42 (debug)
+          tag_name: v1.10.43-ci
+          name: Gestor de Tareas v1.10.43 (debug)
           body: |
             APK generada automáticamente por GitHub Actions.
 
+
+            **v1.10.43 — Arreglado PARAR el dictado: la barra ya no se queda «Escuchando...» pegada (fallo de la 42); y si el micro capta algo al parar, lo procesa igual que antes**
+
+            - Tocar la barra cierra SIEMPRE el micrófono (fallo de la v1.10.42: se quedaba escuchando para siempre).
+            - Si al parar el micro ya capta lo que dijiste, se procesa igual (como hacía antes la app).
+            - Cierra antes solo (15s por intento) y los intentos viejos ya no estorban a los nuevos.
 
             **v1.10.42 — El micro del asistente arreglado de raíz: intento simple como la v1.10.36 + la app SIEMPRE te dice qué pasó (en el chat, no se queda muda)**
 

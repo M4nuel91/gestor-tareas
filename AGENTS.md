@@ -406,3 +406,12 @@ Lecciones:
 - **Pruebas nuevas en la suite (sección 6)**: micro falla 2 y funciona a la 3ª → procesa; falla siempre → avisa en el chat con el motivo; micro calla → el reloj corta y avisa; IA online responde; combinación aprendido+internet. **108 checks OK, 0 fallas.**
 - **Lección**: NUNCA poner reintentos NATIVOS alrededor de un callback de Cordova: el callback se usa una sola vez; los reintentos van en el JS con callbacks frescos, y SIEMPRE tiene que pasar algo visible (reloj de seguridad + mensaje final en el chat).
 - **Versiones**: 1.10.42 en VER_APP, «Versión instalada», config.xml, package.json y workflow (tag v1.10.42-ci, APK ×2, notas con sangría 12).
+
+## v1.10.43 — Arreglado PARAR el dictado (la barra se quedaba «Escuchando...» pegada)
+
+- **Reporte de Manuel (v1.10.42)**: le da al micro, dice «hola», se queda escuchando; toca donde dice «toca» y NO sale de ahí nunca. Antes al menos se cerraba solo e interpretaba lo captado.
+- **Causa (bug del JS de la v1.10.42)**: `asistDictarParar` mataba los reintentos (DICTI.vivo=false) pero tenía un `return` que se saltaba `asistDictarFin()` cuando existía dictarParar nativo → la barra quedaba pegada; y los callbacks llegaban después con `!DICTI.vivo` → ignorados → tampoco cerraba. Además, al ignorar el resultado de stopListening se perdía lo captado al parar (justo el «interpretaba ese hola» de antes).
+- **FIX**: `asistDictarParar` llama SIEMPRE `asistDictarFin()` (sin return); guard por GENERACIÓN (`DICTI.gen`): cada ronda nueva anula los callbacks viejos (un intento viejo ya no puede estorbar ni reintentar); al parar, si el micro entrega texto captado, SE PROCESA igual (como antes); error después de parar → cerrar en silencio sin reintentos fantasma; reloj de seguridad bajado a 15s/19s.
+- **Suite**: +T5 (parar procesa lo captado → crea la tarea) y +T6 (parar corta todo, sin reintentos fantasma). **112 checks OK, 0 fallas.**
+- **Lección**: cuando añadas un flag de cancelación (vivo=false), revisa TODOS los caminos que consultan ese flag: un `return` prematuro puede dejar la UI pegada; y un callback tardío tras cancelar debe cerrar limpio, no colgarse.
+- **Versiones**: 1.10.43 en VER_APP, «Versión instalada», config.xml, package.json y workflow (tag v1.10.43-ci, APK ×2, notas sangría 12).
