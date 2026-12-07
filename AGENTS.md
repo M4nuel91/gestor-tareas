@@ -427,3 +427,13 @@ Lecciones:
 - **Suite**: +3 checks (Java prefOff + GET_LANGUAGE_DETAILS, wrapper, aviso JS). **115 OK, 0 fallas.** dbg_mic ×3 y dbg_ia ×2 re-verificados OK.
 - **Lección**: un extra de Android puesto «por si acaso» (PREFER_OFFLINE siempre) puede ser EL veneno del reconocimiento en dispositivos concretos; los modos hay que pedirlos según el estado real (red sí/no), no siempre.
 - **Versiones**: 1.10.44 en VER_APP, «Versión instalada», config.xml, package.json y workflow (tag v1.10.44-ci, APK ×2, notas sangría 12).
+
+## v1.10.46 — El auto-actualizador ya NO llena el celular (borra las APK descargadas)
+
+- **Reporte de Manuel**: las actualizaciones automáticas duplicaban descargas y llenaban el celular.
+- **Causa raíz**: `descargar` inserta en MediaStore (Descargas) con nombre fijo `Gestor-de-Tareas-actualizacion.apk`; Android **NO sobreescribe** → cada descarga creaba copia ` (1)`, ` (2)`… y nada se borraba nunca después de instalar.
+- **Fix Java (Actualizador.java)**: método `limpiarDescargas()` que borra TODAS las entradas de MediaStore.Downloads con `DISPLAY_NAME LIKE 'Gestor-de-Tareas%'` (API >= 29 vía ContentResolver; < 29 vía File sobre Descargas pública) + los `.apk` de `cacheDir/compartir`. Se llama (1) ANTES de descargar (nunca se duplica) y (2) en la acción nueva `"limpiar"`.
+- **Wrapper** `actualizador.js`: `limpiar(cb)` nuevo.
+- **JS (index.html)**: en `deviceready` se llama `cdpActualizador.limpiar(...)` → al abrir la app tras actualizar, la APK que quedó se borra sola. NO se borra justo tras abrir el instalador (Android todavía necesita leer el APK mientras instala).
+- **Suite**: 123 OK 0 fallas (bloque 13: estáticos + funcional con deviceready ×2 y contador `__limp`).
+- **Lección**: `WL.document.dispatchEvent(new Event(...))` NO funciona en jsdom → usar `new WL.Event(...)` (constructor del propio jsdom).

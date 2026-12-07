@@ -82,6 +82,16 @@ public class Actualizador extends CordovaPlugin {
             });
             return true;
         }
+        if ("limpiar".equals(accion)) { /* v1.10.46: borrar las APK de actualizaciones viejas (Descargas + cache) para no llenar el telefono */
+            cordova.getThreadPool().execute(new Runnable() {
+                @Override public void run() {
+                    int n = 0;
+                    try { n = limpiarDescargas(); } catch (Throwable ignored) { }
+                    try { cb.success(String.valueOf(n)); } catch (Throwable ignored) { }
+                }
+            });
+            return true;
+        }
         if ("descargar".equals(accion)) {
             final String url = args.optString(0);
             cordova.getThreadPool().execute(new Runnable() {
@@ -90,6 +100,7 @@ public class Actualizador extends CordovaPlugin {
                        DIRECTO a Descargas (MediaStore) y devolver ESA URI del sistema al instalador.
                        Fallback: si MediaStore falla, caché + FileProvider como venía haciéndose. */
                     Uri msUri = null;
+                    try { limpiarDescargas(); } catch (Throwable ignored) { } /* v1.10.46: ANTES de descargar, borrar las APK viejas (asi nunca se duplican) */
                     try {
                         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
                         c.setConnectTimeout(20000);
@@ -166,6 +177,52 @@ public class Actualizador extends CordovaPlugin {
             return true;
         }
         return false;
+    }
+
+    /* v1.10.46: borra TODAS las APK de actualizacion que quedaron de descargas anteriores
+       (el MediaStore NO sobreescribe: cada descarga con el mismo nombre creaba copias " (1)", " (2)"...
+       y se llenaba el telefono). Tambien borra la copia de la cache interna. */
+    private int limpiarDescargas() {
+        int n = 0;
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                android.database.Cursor cu = null;
+                try {
+                    cu = cordova.getContext().getContentResolver().query(
+                            MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                            new String[]{MediaStore.MediaColumns._ID},
+                            MediaStore.MediaColumns.DISPLAY_NAME + " LIKE ?",
+                            new String[]{"Gestor-de-Tareas%"}, null);
+                    while (cu != null && cu.moveToNext()) {
+                        long id = cu.getLong(0);
+                        Uri u = android.content.ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, id);
+                        try { if (cordova.getContext().getContentResolver().delete(u, null, null) > 0) n++; } catch (Throwable ignored) { }
+                    }
+                } finally {
+                    try { if (cu != null) cu.close(); } catch (Throwable ignored) { }
+                }
+            } else {
+                File d = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                if (d != null) {
+                    File[] fs = d.listFiles();
+                    if (fs != null) {
+                        for (File f : fs) {
+                            try { if (f.getName().startsWith("Gestor-de-Tareas") && f.delete()) n++; } catch (Throwable ignored) { }
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignored) { }
+        try {
+            File c = new File(cordova.getContext().getCacheDir(), "compartir");
+            File[] cf = c.listFiles();
+            if (cf != null) {
+                for (File f : cf) {
+                    try { if (f.getName().endsWith(".apk") && f.delete()) n++; } catch (Throwable ignored) { }
+                }
+            }
+        } catch (Throwable ignored) { }
+        return n;
     }
 
     private void enviar(CallbackContext cb, String json) {

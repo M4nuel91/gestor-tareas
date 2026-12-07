@@ -17,6 +17,11 @@ var cdpActualizador = {
   instalar: function (uri, cb, fail) {
     exec(function (res) { if (cb) cb(res); }, function (e) { if (fail) fail(e); },
       'CdpActualizador', 'instalar', [uri || '']);
+  },
+  /* v1.10.46: borra las APK de actualizaciones viejas (Descargas + cache); responde con el numero borrado */
+  limpiar: function (cb) {
+    exec(function (res) { if (cb) cb(res); }, function () { },
+      'CdpActualizador', 'limpiar', []);
   }
 };
 
