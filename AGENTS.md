@@ -437,3 +437,13 @@ Lecciones:
 - **JS (index.html)**: en `deviceready` se llama `cdpActualizador.limpiar(...)` → al abrir la app tras actualizar, la APK que quedó se borra sola. NO se borra justo tras abrir el instalador (Android todavía necesita leer el APK mientras instala).
 - **Suite**: 123 OK 0 fallas (bloque 13: estáticos + funcional con deviceready ×2 y contador `__limp`).
 - **Lección**: `WL.document.dispatchEvent(new Event(...))` NO funciona en jsdom → usar `new WL.Event(...)` (constructor del propio jsdom).
+
+## v1.10.47 — Byte entiende mejor al micro (tolerancia a errores) + mucho más humano
+
+- **Reporte de Manuel**: el micro YA FUNCIONA (confirmado offline también), pero «no me entiende muy bien». Pide: mejorar el asistente sin romper nada; memoria primero, IA después; más humanizado.
+- **Tolerancia al micro (errores de transcripción)**: helpers nuevos `asistDL` (Damerau-Levenshtein), `asistSim`, `asistCasaDifuso` (disparadores por parecido, umbral 0.85, el match exacto SIEMPRE va primero) y `asistPalParece` (palabra a palabra, 0.78-0.8). Aplicado en: `ensenaEjecuta` (reglas aprendidas), `ensIARespuesta` (lo aprendido de la IA), `asistDime` y `asistFragmento` (hallar tareas con palabras mal escritas). Ejemplos probados: «dala por hecha» → regla «darla por hecha» ✓; «mueve leche en polbo» → tarea «leche en polvo» ✓.
+- **Bug viejo cazado por el test**: «crea una tarea: X» dejaba el título «una tarea: X» (el regex no admitía los dos puntos). FIX en asistCrear. Los tests viejos (indexOf) siguen pasando.
+- **Bug real**: en `aprendeAutoRama` la variable `explica` NO EXISTÍA (referencia rota, ReferenceError silencioso en el catch) → el aviso de «dímelo así: cuando diga X responde Y» nunca salía. FIX: `if(activo)`.
+- **Prioridad memoria → IA (ya existía, verificado)**: híbrido+online: lo aprendido (locResp) se combina con internet, se aprende la combinada y NO repite lo que ya sabe (v1.10.39/40). Offline: responde directo de memoria. solooff: local. soloia sin red: avisa y cae a local (v1.10.35/38).
+- **Humanizado**: sabe tu nombre («¿cómo me llamo?»), saluda según la hora y con «qué bola, Manuel», consejos del día (4), frases bonitas, quién te creó, qué idiomas, tiene sentimientos?, qué sabes hacer sin internet; confirmaciones variadas (crear/completar/mover con asistPk, no repite la misma frase); el «no entendí» es más corto y humano (mantiene el prefijo «Eso no lo capt» que usa el cache de IA).
+- **Suite**: 138 OK 0 fallas (bloque 14: tolerancia al micro ×2 funcionales + humano ×4 + estáticos). dbg_mic y dbg_ia siguen OK.

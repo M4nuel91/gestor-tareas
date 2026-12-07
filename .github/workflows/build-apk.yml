@@ -67,8 +67,8 @@ jobs:
           BT="$ANDROID_HOME/build-tools/33.0.2"
           APK=platforms/android/app/build/outputs/apk/debug/app-debug.apk
           "$BT/zipalign" -f 4 "$APK" "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.46-debug.apk "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.46-debug.apk
+          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.47-debug.apk "$RUNNER_TEMP/alineada.apk"
+          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.47-debug.apk
           SHA1=$(keytool -list -v -keystore firma/gestor.keystore -alias gestor -storepass gestor2024 | grep 'SHA1:' | head -1)
           echo "SHA1 de la firma (para el OAuth de Gmail): $SHA1"
 
@@ -93,11 +93,18 @@ jobs:
       - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.10.46-ci
-          name: Gestor de Tareas v1.10.46 (debug)
+          tag_name: v1.10.47-ci
+          name: Gestor de Tareas v1.10.47 (debug)
           body: |
             APK generada automáticamente por GitHub Actions.
 
+
+            **v1.10.47 — Byte más humano y que entiende mejor al micro (tolerancia a errores) + arreglado el aviso de cómo enseñarle**
+
+            - Ahora entiende aunque el micro escriba mal una palabra («dala por hecha» → «darla por hecha», «leche en polbo» → «leche en polvo»).
+            - Primero responde con lo que ya aprendió (memoria) y, si hay internet, le añade lo nuevo de la IA y lo guarda combinado (sin repetir lo que ya sabe).
+            - Más humano: sabe tu nombre, te saluda según la hora, da consejos del día, frases bonitas, te dice qué sabe hacer sin internet y no repite siempre la misma frase.
+            - Arreglado: cuando no entendía y tú le explicabas, a veces no te decía cómo enseñárselo (variable rota).
 
             **v1.10.46 — La auto-actualización ya NO llena el celular: borra las APK descargadas y no duplica descargas**
 
