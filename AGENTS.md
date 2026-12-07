@@ -371,3 +371,9 @@ Lecciones:
 4. «preferido» = «favorito» en memoria (regex favorit|preferid). «darla por hecha/marcarla/marcala/dar por hecha...» añadidos a accionCompleta.
 5. Prioridad: reglas aprendidas del usuario SIEMPRE antes que la IA (ya existía; las ia:1 solo offline/fallo). Lección: los callbacks nativos NUNCA deben relanzar el reconocedor sincrónicamente; usar Handler.postDelayed.
 6. Suite: 90 checks (nuevos: reintento aparte, dialogoSistemaDictado, cache IA, marcar/darla por hecha, preferido, sinónimo sin «cuando diga» funcional).
+
+## v1.10.39 (2026-12, en CI) — pedido de Manuel tras la v1.10.38
+1. APRENDE SIEMPRE, SIN TOPE: la cache IA no borra la más vieja a las 40; tope global de lecciones 500 (reglas y sinónimos; antes 50/40). aprendeDeIA(q,a,actualiza): con actualiza=1 REEMPLAZA la respuesta de la regla que casó (tolerante, ≥8 chars) por la nueva — la combinada — en vez de duplicar.
+2. CON INTERNET COMBINA (lo que pidió Manuel): ensenaEjecuta, si hay internet y modo IA (asistModo()==='ia') y la regla es de RESPUESTA → NO responde todavía; guarda `ASIST.locResp=acc` y deja seguir hacia la IA. En el callback de la IA: m.b = loAprendido + '\n\nY en internet encontre: ' + res, y aprendeDeIA(txt, m.b, true) deja la combinada aprendida (offline responderá la combinada completa). Si la IA falla → responde lo que ya sabía (locResp o ensIARespuesta). OJO: `prof` no existe en ensenaEjecuta → usar `asistManda._prof` (strict mode lanza ReferenceError con una variable no declarada).
+3. El micro arreglado de la v1.10.38 va incluido (reintento aparte + diálogo del sistema como último recurso).
+4. Suite: 95 checks. Lección: al mover lógica entre funciones, verificar qué variables existen en el scope destino ANTES de pushear.

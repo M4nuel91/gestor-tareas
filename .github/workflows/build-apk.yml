@@ -67,8 +67,8 @@ jobs:
           BT="$ANDROID_HOME/build-tools/33.0.2"
           APK=platforms/android/app/build/outputs/apk/debug/app-debug.apk
           "$BT/zipalign" -f 4 "$APK" "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.38-debug.apk "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.38-debug.apk
+          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.39-debug.apk "$RUNNER_TEMP/alineada.apk"
+          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.39-debug.apk
           SHA1=$(keytool -list -v -keystore firma/gestor.keystore -alias gestor -storepass gestor2024 | grep 'SHA1:' | head -1)
           echo "SHA1 de la firma (para el OAuth de Gmail): $SHA1"
 
@@ -93,11 +93,17 @@ jobs:
       - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.10.38-ci
-          name: Gestor de Tareas v1.10.38 (debug)
+          tag_name: v1.10.39-ci
+          name: Gestor de Tareas v1.10.39 (debug)
           body: |
             APK generada automáticamente por GitHub Actions.
 
+
+            **v1.10.39 — Byte aprende SIEMPRE (sin tope) y con internet COMBINA: te responde con lo que ya le enseñaste + lo nuevo de internet, y aprende la combinada**
+
+            - SIN TOPE DE APRENDIZAJE: ya no aprende solo 40 cosas; guarda todo (hasta 500 lecciones).
+            - CON INTERNET COMBINA: si preguntas algo que ya le enseñaste, te responde con lo aprendido Y AÑADE lo que encuentre en internet, y la respuesta combinada queda aprendida para cuando no haya wifi.
+            - Si la IA falla con internet, responde solo con lo que ya sabía (nunca se queda mudo).
 
             **v1.10.38 — EL MICRO FUNCIONA: reintento aparte y, si el micro del teléfono se niega, se abre el diálogo de voz de Google (no la app); además: lo que la IA enseña con internet Byte lo recuerda sin internet, y arreglos del aprendizaje**
 
