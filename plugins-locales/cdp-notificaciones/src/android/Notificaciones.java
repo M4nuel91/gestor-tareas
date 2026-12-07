@@ -472,7 +472,7 @@ public class Notificaciones extends CordovaPlugin {
                                 ctx.sendOrderedBroadcast(li, null, new android.content.BroadcastReceiver() {
                                     @Override public void onReceive(Context c2, Intent i2) {
                                         try {
-                                            java.util.ArrayList<String> off = getResultExtras(true).getStringArrayList(android.speech.RecognizerIntent.EXTRA_SUPPORTED_OFFLINE_LANGUAGES);
+                                            java.util.ArrayList<String> off = getResultExtras(true).getStringArrayList("android.speech.extra.SUPPORTED_OFFLINE_LANGUAGES"); /* v1.10.45: la constante EXTRA_SUPPORTED_OFFLINE_LANGUAGES es API oculta (@hide, no esta en el SDK publico) - se usa su valor literal de AOSP */
                                             dictaVozOff = (off == null || off.isEmpty()) ? "no" : "si";
                                         } catch (Throwable t2) { dictaVozOff = "?"; }
                                     }

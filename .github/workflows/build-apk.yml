@@ -67,8 +67,8 @@ jobs:
           BT="$ANDROID_HOME/build-tools/33.0.2"
           APK=platforms/android/app/build/outputs/apk/debug/app-debug.apk
           "$BT/zipalign" -f 4 "$APK" "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.44-debug.apk "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.44-debug.apk
+          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.45-debug.apk "$RUNNER_TEMP/alineada.apk"
+          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.45-debug.apk
           SHA1=$(keytool -list -v -keystore firma/gestor.keystore -alias gestor -storepass gestor2024 | grep 'SHA1:' | head -1)
           echo "SHA1 de la firma (para el OAuth de Gmail): $SHA1"
 
@@ -93,11 +93,16 @@ jobs:
       - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.10.44-ci
-          name: Gestor de Tareas v1.10.44 (debug)
+          tag_name: v1.10.45-ci
+          name: Gestor de Tareas v1.10.45 (debug)
           body: |
             APK generada automáticamente por GitHub Actions.
 
+
+            **v1.10.45 — Arreglado el fallo interno para que te llegue todo lo de la v1.10.44: micro del asistente EN LINEA con internet + aviso de la voz offline**
+
+            - CON internet: el micro del asistente reconoce EN LINEA por Google (como cuando si funcionaba; ya no se fuerza el modo offline que lo bloqueaba).
+            - SIN internet: usa la voz offline del telefono y, si no reconoce, Byte te dice en el chat si tu telefono NO tiene la voz offline de espanol y como instalarla.
 
             **v1.10.44 — El dictado vuelve a reconocer CON internet (sin el modo offline forzado que bloquea el reconocimiento en teléfonos con la app de Google nueva) y sin internet te dice EXACTO si falta instalar la voz offline**
 
