@@ -1229,7 +1229,7 @@ var OR_MOD=['inclusionai/ling-3.2-flash:free','baidu/ernie-5.5-flash-preview:fre
 var GQA=''; var GQB=''; /* v1.10.6: clave de Groq (console.groq.com, gratis sin tarjeta) por PARTES igual que las de Gemini; cuando las dos partes se completen, Groq va PRIMERO en la lista de intentos */
 var ASIST_MOD=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-flash-latest']; /* v1.10.6: los FLASH-LITE tienen 500 peticiones/dia de cuota gratis (los flash normales solo 20); gemini-3.5-flash retirado por Google el 8 oct 2026; con respaldo flash-latest */
 /* === v1.8.0: actualizacion automatica desde GitHub Releases === */
-var VER_APP='1.10.36';
+var VER_APP='1.10.37';
 /* v1.10.20: RESCATE de plugins. Si cordova.js cargo pero los cdp* no se engancharon
    al window (pasa en algunos WebView), los cargamos a mano desde plugins/ y los
    publicamos igual. Asi el dictado, los avisos y el widget vuelven a funcionar. */
@@ -3999,9 +3999,6 @@ function vistaAjustes(){
       '<h2 class="sec">'+byteSVG('saludo',26)+' Avisos de Byte</h2><div class="tar">'+
       '<label class="switch" for="a-resman" style="margin-top:0"><input type="checkbox" id="a-resman"'+(S.resumenOn?' checked':'')+'><span class="sw"></span><span class="sw-t">Resumen de la ma\u00f1ana<small>Al abrir la app: qu\u00e9 hay hoy, la primera tarea, lo vencido y una sugerencia. Calculado en el tel\u00e9fono, sin internet.</small></span></label>'+
       '<label class="switch" for="a-seman" style="margin-top:14px"><input type="checkbox" id="a-seman"'+(S.semanOn?' checked':'')+'><span class="sw"></span><span class="sw-t">Revisi\u00f3n de la semana<small>Aviso suave el domingo a las 19:00 y la tarjeta en Estad\u00edsticas.</small></span></label></div>'+
-      '<h2 class="sec">\ud83e\udde0 Byte aprendido</h2><div class="tar">'+
-      '<p style="font-size:13px;color:var(--sub);margin:2px 0 8px">Lo que le has ense\u00f1ado a Byte (queda en este tel\u00e9fono). Para ense\u00f1arle: en el chat escribe \u00abaprende: cuando diga \u2026 haz \u2026\u00bb o \u00abaprende: \u2026 es lo mismo que \u2026\u00bb.</p>'+
-      '<div id="a-ens-list">'+ensListaHTML()+'</div></div>'+
       '<h2 class="sec">\u2709 Correo (Gmail)</h2><div class="tar">'+
       '<p style="font-size:13px;color:var(--sub);margin:2px 0 8px">Conecta tu Gmail UNA vez: con internet, la app revisa los correos nuevos y convierte en tareas los que piden una acci\u00f3n (etiqueta Correo). El permiso y el token quedan SOLO en este tel\u00e9fono; sin internet no se toca nada.</p>'+
       corEstadoHTML()+'</div>'+
@@ -4060,7 +4057,7 @@ function vistaAjustes(){
         '<span style="font-weight:700">Buscar actualizaciones al abrir <small style="font-weight:400;color:var(--sub);display:block">Comprueba cada vez que abres o vuelves a la app</small></span></label>'+
       '<button class="btn sec" id="a-actnow" style="margin-top:6px">🔎 Verificar ahora</button>'+
       '<div id="act-estado" style="font-size:12px;color:var(--sub);margin:8px 0 0"></div>'+
-      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.36</b></p></div>',
+      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.37</b></p></div>',
     cuenta: '<h2 class="sec">Cuenta</h2><div class="tar" style="display:flex;align-items:center;gap:12px">'+
       '<span class="avatar" style="width:46px;height:46px;font-size:19px;border-radius:14px;background:var(--pri)">'+esc(inicial(S.sesion))+'</span>'+
       '<div><div style="font-weight:800;font-size:17px">'+esc(S.sesion)+'</div>'+
@@ -5523,6 +5520,26 @@ function enlazar(){
   if(bmn)bmn.addEventListener('click',byteMenu);
   document.querySelectorAll('[data-pantalla]').forEach(function(b){b.addEventListener('click',function(){
     S.ui.pantalla=b.getAttribute('data-pantalla')==='byte'?'byte':'hoy';guardar();render();});});
+  var ccp=$('chat-copia');
+  if(ccp)ccp.addEventListener('click',function(){ /* v1.10.37: copiar TODA la conversación con Byte para pegarla donde quieras */
+    try{
+      var a=chatLoad(),lin=[];
+      a.forEach(function(m){ if(m.u!=null)lin.push('Tú: '+m.u); else lin.push('Byte: '+m.b); });
+      if(!lin.length){toast('El chat está vacío');return;}
+      var txt='Conversación con Byte ('+new Date().toLocaleString()+')\n'+lin.join('\n')+'\n';
+      var copiaVieja=function(){ /* WebView sin clipboard API */
+        try{
+          var ta=document.createElement('textarea');ta.value=txt;
+          ta.style.position='fixed';ta.style.left='-999px';document.body.appendChild(ta);
+          ta.select();document.execCommand('copy');document.body.removeChild(ta);
+          toast('Conversación copiada: pégala donde quieras');
+        }catch(e2){toast('No pude copiar: usa los botones de copiar de cada mensaje');}
+      };
+      if(navigator.clipboard&&navigator.clipboard.writeText){
+        navigator.clipboard.writeText(txt).then(function(){toast('Conversación copiada: pégala donde quieras');},copiaVieja);
+      }else copiaVieja();
+    }catch(e){toast('No pude copiar la conversación');}
+  });
   var ccl=$('chat-clear');
   if(ccl)ccl.addEventListener('click',function(){
     confirmar('Borrar chat','\u00bfBorrar todo el historial del chat con Byte?',{icono:'\ud83e\udd16',si:'S\u00ed, borrar'},function(ok){
@@ -7131,8 +7148,43 @@ function asistReglas(txt,nota){
   else if(/como estas|como te sientes|como te va|todo bien byte|estas bien/.test(n)&&n.length<40){ /* v1.10.33: como estas */
     r.b=pk(['\u00a1De lujo y con la bater\u00eda llena! \ud83d\ude0e \u00bfY t\u00fa c\u00f3mo vas con tus tareas?','Aqu\u00ed pendiente como siempre \ud83e\udd16 \u00bfTe ayudo con algo del d\u00eda?','Bien \u00bfy t\u00fa? Si tienes mucho que hacer, dime \u00ab\u00bfqu\u00e9 tengo hoy?\u00bb y lo ordenamos.']);
   }
-  else if(/chiste|cuentalo|hazme reir|cuentame algo|sorprendeme|algo curioso/.test(n)&&n.length<38){ /* v1.10.33: chistes */
-    r.b=pk(['\u00bfQu\u00e9 le dijo una tarea a la otra? \u00abNos vemos en la lista de pendientes\u2026 o no nos vemos jam\u00e1s\u00bb \ud83d\ude02','Me pidieron que baje el tono. Ahora hablo en min\u00fasculas. \ud83d\ude05 \u00bfOtra cosa?','\u00bfSabes por qu\u00e9 nunca me estreso? Porque tengo todo en localStorage \ud83d\ude0e.']);
+
+  else if(/estoy aburrid|me aburro|no tengo nada que hacer|que hago ahora|aburridisimo/.test(n)&&n.length<44){ /* v1.10.37: aburrimiento */
+    r.b=pk(['\u00a1Pues aprovechamos! \ud83d\ude09 Dime \u00ab\u00bfqu\u00e9 tengo hoy?\u00bb y si no hay nada, te apunto algo \u00fatil para ma\u00f1ana.','Aburrido no vas a estar conmigo \ud83e\udd16 Puedo contarte un chiste (di \u00abcu\u00e9ntame algo\u00bb) o repasar lo pendiente.','\u00bfAburrido? \ud83d\ude05 Vamos a matar el tiempo: di \u00abresumen de hoy\u00bb, repasa lo que queda, o cu\u00e9ntame algo de ti y lo aprendo.']);
+  }
+  else if(/me siento mal|estoy fatal|tengo un dia fatal|todo me sale mal|estoy enfadad|estoy enojad|estoy molesto|me siento solo|estoy solo|nadie me hace caso/.test(n)&&n.length<48){ /* v1.10.37: mal dia / enfado / soledad */
+    r.b=pk(['Uy, d\u00edas as\u00ed los tenemos todos \ud83e\udd72 Aqu\u00ed estoy: desah\u00f3gate si quieres, o te apunto algo f\u00e1cil para hoy y te sientes mejor.','Lo siento \ud83d\ude14 Vamos paso a paso: elige UNA cosa peque\u00f1a de hoy, la completamos y ya vas ganando. \u00bfCu\u00e1l es?','\u00c1nimo \ud83e\udd17 Yo no me voy a ning\u00fan lado. Cuando quieras, dime \u00ab\u00bfqu\u00e9 tengo hoy?\u00bb y lo bajamos a tierra.']);
+  }
+  else if(/estoy feliz|me siento genial|lo logre|me fue bien|buenas noticias|estoy contento|que alegre|me salio bien|buen dia/.test(n)&&n.length<44){ /* v1.10.37: alegria */
+    r.b=pk(['\u00a1Esooooo! \ud83c\udf89 Me alegro un mont\u00f3n. \u00bfTerminaste algo? D\u00edmelo \u00abya la hice\u00bb y lo dejo hecho.','\u00a1Wao, qu\u00e9 bueno! \ud83d\ude04 D\u00edas as\u00ed hay que celebrarlos. \u00bfTe apunto algo bueno para no olvidarlo?','\u00a1Excelente! \ud83c\udf89 Con esa energ\u00eda, seguro algo m\u00e1s sale hoy. \u00bfTe ayudo con la siguiente?']);
+  }
+  else if(/tengo sueno|tengo hambre|tengo sed|tengo frio|tengo calor|me da sueno|estoy hambriento/.test(n)&&n.length<34){ /* v1.10.37: necesidades del dia */
+    r.b=(n.indexOf('sueno')>=0||n.indexOf('sue\u00f1o')>=0)?'\u00a1A dormir entonces! \ud83d\ude34 Yo me quedo con tus tareas guardadas. Si es para ma\u00f1ana, d\u00edmelo y te lo recuerdo.':(n.indexOf('hambre')>=0||n.indexOf('hambriento')>=0)?'\u00a1A comer! \ud83c\udf5a Si se te olvida, di \u00abrecu\u00e9rdame comer a las 2\u00bb y te apunto el recordatorio.':(n.indexOf('sed')>=0)?'\u00a1Toma agua! \ud83d\udca7 Hidratado se piensa mejor. \u00bfAlgo m\u00e1s que te apunte?':(n.indexOf('frio')>=0||n.indexOf('fr\u00edo')>=0)?'\u00a1Abr\u00edgate! \ud83e\uddf3 Yo aqu\u00ed calentito guardando tus tareas. \u00bfTe apunto algo?':'\u00a1Busca un ventilador! \ud83e\udd75 Yo aguanto el calor sin quejarme \ud83d\ude0e \u00bfAlgo pendiente?';
+  }
+  else if(/que tiempo hace|va a llover|esta lloviendo|va a hacer calor|hace calor hoy|hace frio hoy|el clima|pronostico/.test(n)&&n.length<38){ /* v1.10.37: clima (con gracia) */
+    r.b=pk(['\ud83c\udf26 De eso no s\u00e9 nada: vivo metido en tu tel\u00e9fono y no tiene ventana \ud83d\ude05 M\u00edralo t\u00fa por fuera, y si va a llover te apunto el paraguas.','Jaja, mi oficina no tiene ventanas \ud83d\ude05 Yo solo veo tareas y correos. Pero si va a llover y se te olvida el paraguas, me culpar\u00e9 igual.','Del clima mejor la radio \ud83d\ude05 Yo en eso soy de bulto. Pero di \u00abrecu\u00e9rdame el paraguas\u00bb y listo.']);
+  }
+  else if(/concentrarme|concentrar|enfoque|pomodoro|me distraigo|distraccion|estudiar mejor|organizarme mejor|rendir mas/.test(n)&&n.length<46){ /* v1.10.37: concentracion */
+    r.b=pk(['F\u00f3rmula m\u00eda: elige UNA tarea, d\u00e9jala primera de la lista y apaga el tel\u00e9fono 25 minutos. \ud83d\udcaa','Truco: ret\u00f3ate a 25 minutos sin tocar nada m\u00e1s. Di \u00abcrea una tarea: 25 minutos de enfoque ahora\u00bb y cuando acabes m\u00e1rcala hecha.','La clave es una cosa a la vez \ud83d\udcaf Dime qu\u00e9 es lo m\u00e1s importante de hoy y lo dejamos primero de la lista.']);
+  }
+  else if(/que haces|estas ocupado|que estas haciendo|estas trabajando|estas dormido|estas libre/.test(n)&&n.length<38){ /* v1.10.37: que haces */
+    r.b=pk(['Aqu\u00ed estoy, vigilando tus tareas como un centinela \ud83e\udd16 Para m\u00ed siempre tienes tiempo: \u00bfqu\u00e9 necesitas?','Nada de nada, esper\u00e1ndote \ud83d\ude42 Di y hecho: tarea nueva, lista del d\u00eda, correo...','Yo no paro: guardando, recordando y ordenando \ud83e\udd16 Pero para ti siempre hay un hueco.']);
+  }
+  else if(/que edad tienes|cuantos anos tienes|cuando naciste|eres viejo|eres joven/.test(n)&&n.length<38){ /* v1.10.37: edad */
+    r.b=pk(['Mi edad se mide en versiones: nac\u00ed en la 1.0 y ya voy por la 1.10 \ud83e\udd16 En tel\u00e9fono, eso es mayor de edad.','No tengo a\u00f1os, tengo actualizaciones \ud83d\ude05 Cada versi\u00f3n que me das soy un poquito m\u00e1s listo.']);
+  }
+  else if(/feliz cumpleanos|es mi cumpleanos|cumplo anos|hoy cumplo/.test(n)&&n.length<36){ /* v1.10.37: cumpleanos */
+    r.b=pk(['\u00a1FELICIDADES! \ud83c\udf82\ud83c\udf89 Que cumplas muchos m\u00e1s y que hoy la lista de tareas est\u00e9 vac\u00eda.','\u00a1Felicidades! \ud83c\udf89\ud83e\udd73 Hoy no hay tareas: solo pastel. Ma\u00f1ana te ayudo con lo dem\u00e1s.','\u00a1Wao, \u00a1feliz d\u00eda! \ud83c\udf82 Te dejo las tareas quietas hoy para que disfrutes.']);
+  }
+  else if(/te odio|eres burro|eres tonto|no sirves|no entiendes nada|que malo eres|inutil/.test(n)&&n.length<36){ /* v1.10.37: enfado con Byte */
+    r.b=pk(['Ay, se me escap\u00f3 \ud83d\ude25 D\u00edmelo con otras palabras y lo capto: \u00abcuando diga X responde Y\u00bb o \u00abX es lo mismo que Y\u00bb, y aprendo para la pr\u00f3xima.','Tienes raz\u00f3n, a veces me enredo \ud83d\ude25 Ens\u00e9ame c\u00f3mo quer\u00edas que lo entendiera y lo dejo aprendido (si no sabes c\u00f3mo, di \u00abno te entend\u00ed\u00bb).','Ay \ud83d\ude25 Perd\u00f3name, sigo aprendiendo. Dime qu\u00e9 quer\u00edas y lo intento de otra forma.']);
+  }
+  else if(/cuentame una historia|cuenta una historia|cuentame algo interesante|cuentame algo bueno/.test(n)&&n.length<42){ /* v1.10.37: historias */
+    r.b=pk(['\ud83d\udcd6 \u00c9rase una vez una lista de tareas que nunca se acababa... hasta que lleg\u00f3 alguien que la fue completando una por una. Fin. (Basada en hechos reales, seg\u00fan tu lista \ud83d\ude05)','\ud83d\udcd6 Hab\u00eda una vez un tel\u00e9fono que recordaba TODO lo que su due\u00f1o le dec\u00eda. Un d\u00eda se le cay\u00f3 al agua... pero como todo estaba guardado en su memoria, no perdi\u00f3 nada \ud83d\ude05','\ud83d\udcd6 La historia de un asistente sin internet que, aun as\u00ed, nunca dej\u00f3 solo a su due\u00f1o. Moraleja: no hace falta nube para ser buena compa\u00f1\u00eda \ud83e\udd17']);
+  }
+
+  else if(/chiste|cuentalo|hazme reir|cuentame algo|sorprendeme|algo curioso/.test(n)&&n.length<38){ /* v1.10.33 + v1.10.37: chistes */
+    r.b=pk(['\u00bfQu\u00e9 le dijo una tarea a la otra? \u00abNos vemos en la lista de pendientes\u2026 o no nos vemos jam\u00e1s\u00bb \ud83d\ude02','Me pidieron que baje el tono. Ahora hablo en min\u00fasculas. \ud83d\ude05 \u00bfOtra cosa?','\u00bfSabes por qu\u00e9 nunca me estreso? Porque tengo todo en localStorage \ud83d\ude0e.','\u00bfQu\u00e9 hace una tarea en la playa? Veranear en la lista de pendientes \ud83d\ude05','\u2014\u00bfPor qu\u00e9 me pusiste de nombre Byte? \u2014Porque contigo aprendo de ocho en ocho \ud83d\ude02','\u00bfCu\u00e1l es el colmo de una tarea? Que digas \u00abya la hice\u00bb y se ponga verde de la alegr\u00eda \ud83d\ude02']);
   }
   else if(/estoy cansado|estoy agotado|estoy estresad|estoy triste|tengo un mal dia|dia fuerte|dame animo|estoy deprimid|estoy quemao|estoy quemado/.test(n)){ /* v1.10.33: animo */
     r.b=pk(['Te entiendo \ud83d\ude57 Respira. Mira: elige SOLO la tarea m\u00e1s importante de hoy y vamos una a una. \u00bfCu\u00e1l es?','\u00c1nimo \ud83d\udcaa Poco a poco. Si quieres te digo qu\u00e9 tienes para hoy: dime \u00ab\u00bfqu\u00e9 tengo hoy?\u00bb.','Un d\u00eda a la vez \ud83e\udd17 Si quieres, apunto algo peque\u00f1o para ma\u00f1ana y hoy lo dejamos aqu\u00ed.']);
@@ -7147,7 +7199,7 @@ function asistReglas(txt,nota){
     r.b=pk(['\u00a1Hola, aqu\u00ed Byte \ud83e\udd16 Dime qu\u00e9 necesitas: listar (\u00ab\u00bfqu\u00e9 tengo hoy?\u00bb), crear, mover, completar, borrar o un resumen.','\u00a1Epa! \ud83e\udd16 Aqu\u00ed estoy. Dime una orden o preg\u00fantame \u00ab\u00bfqu\u00e9 tengo hoy?\u00bb.','\u00a1Hola! \ud83e\udd16 Esc\u00fachame: tareas, correos (\u00abmis correos\u00bb), resumen del d\u00eda, o ens\u00e9\u00f1ame algo y lo aprendo.']);
   }
   else if(dice(['gracias','grax','genial buena','muy bien byte','perfecto byte','buen trabajo'])&&n.length<34){
-    r.b='\u00a1Para eso estoy! \ud83e\udd16 M\u00e1ndame otra orden cuando quieras.';
+    r.b=pk(['\u00a1Para eso estoy! \ud83e\udd16 M\u00e1ndame otra orden cuando quieras.','\u00a1A la orden! \ud83d\ude4c Aqu\u00ed sigo cuando me necesites.','De nada \ud83d\ude0a Esa es mi labor: que no se te escape nada.']);
   }
   else if(/^(cuentame mas|explicate mejor|explicate|mas despacio|no te entendi|no te capte|que dijiste|como asi|repite eso)$/.test(n)){ /* v1.10.34: si no me capto, repito la explicacion con otras palabras */
     r.b='Sin problema, me lo dices con otras palabras y lo capto. Recuerda: \u00ab\u00bfqu\u00e9 tengo hoy?\u00bb, \u00abcrea una tarea: comprar pan ma\u00f1ana a las 9\u00bb, \u00abresumen de hoy\u00bb, \u00abmis correos\u00bb, \u00abenv\u00eda correo a maria@gmail.com: hola\u00bb. Y si me ense\u00f1as (\u00abaprende: cuando diga X responde Y\u00bb o solo explic\u00e1ndomelo), lo aprendo. \ud83d\ude0a';
@@ -7358,14 +7410,16 @@ function aprendeAutoRama(txt){ /* v1.10.33: si Byte NO entendi\u00f3 y Manuel ex
   try{
     var n=norm(txt);
     var activo=!!ASIST.noEnt;
-    var explica=/^(es que|osea|o sea|porque|por que|me refiero|lo que dije|lo que quiero decir|quiero decir|es decir|cuando (?:te )?diga|ya te explique|te lo explique)/.test(n);
-    if(!activo&&!explica)return false;
     ASIST.noEnt=null;
     function dije(m){asistHabla(m.b,m);chatPush(m);render();asistScroll();}
     var A=S.aprendido;if(!A)S.aprendido=A={reglas:[],sinon:[],memoria:[]};
     if(!A.reglas)A.reglas=[];if(!A.sinon)A.sinon=[];
     /* \u00abcuando diga X responde/contesta/dime Y\u00bb (con o sin \u00abaprende\u00bb) */
-    var m1=/cuando (?:te diga|diga yo|diga|digamos|pida|pregunte)\s+(.+?)\s+(?:me debes responder|me debes decir|debes responder|debes decir|tienes que responder|tienes que decir|respondeme|respondele|contestame|respondas|responde|contesta|contestas|conteste|respondes|digas|dices|dime que|dime|di)\b[:,]?\s*(.+)/.exec(n);
+    var m1=/(?:cuando (?:te diga|diga yo|diga|digamos|pida|pregunte|escriba|mande|hable|escuche)|si (?:te digo|te escribo|digo|digamos))\s+(.+?)\s+(?:me debes responder|me debes decir|debes responder|debes decir|tienes que responder|tienes que decir|respondeme|respondele|contestame|contestale|respondas|responde|contesta|contestas|conteste|respondes|me dices|me respondes|me contestas|me escribes|digas|dices|dime que|dime|di)\b[:,]?\s*(.+)/.exec(n); /* v1.10.37: mas formas naturales, sin decir aprende */
+    if(!m1){ /* v1.10.37: al reves: respondeme HOLA cuando diga SALUDO */
+      var m1b=/(.{2,60}?)\s+(?:respondeme|contestame|responde|contesta|di|dime)\s+(.{2,80})\s+cuando\s+(?:yo\s+)?(?:te\s+)?diga\s+(.{2,60})/.exec(n);
+      if(m1b)m1=[null,m1b[3],m1b[1]+' '+m1b[2]];
+    }
     if(m1){
       var q=m1[1].replace(/[,:!?.\u00bf\u00a1]+$/,'').replace(/\s*[,:;]?\s*(?:me|le|te|lo|la|les)\s*$/,'').trim(),ac=m1[2].replace(/[!?.\u00bf\u00a1]+$/,'').trim();
       if(q.length>=2&&ac.length>=2){
@@ -7381,6 +7435,7 @@ function aprendeAutoRama(txt){ /* v1.10.33: si Byte NO entendi\u00f3 y Manuel ex
     /* \u00abX es lo mismo que Y\u00bb / \u00abX significa Y\u00bb */
     var m2=/(.{3,60}?) es lo mismo que (.{3,80})/.exec(n);
     var m3=/(.{3,60}?) significa (.{3,80})/.exec(n);
+    if(!activo&&!m1&&!m2&&!m3)return false; /* v1.10.37: sin formula ni contexto previo: si la frase trae una leccion, se aprende sola */
     if(m2||m3){
       var de=(m2?m2[1]:m3[1]).replace(/^(es que|osea|o sea|porque|por que|me refiero a|quiero decir que|quiero decir)\s+/,'').replace(/[,:]\s*$/,'').trim(),aa=(m2?m2[2]:m3[2]).trim();
       if(de.length>=2&&aa.length>=2){
@@ -7505,7 +7560,7 @@ function ensenaRama(txt){ /* v1.10.29/30: \u00abaprende: cuando diga X haz Y\u00
     A.sinon.push({de:de,a:aa,usos:0});
     if(A.sinon.length>50)A.sinon=A.sinon.slice(-50);
     guardar();
-    dije({b:'Aprendido \u2705 Cuando digas \u00ab'+de+'\u00bb lo entender\u00e9 como \u00ab'+aa+'\u00bb. Lo ves en Ajustes \u2192 Byte aprendido.',ts:Date.now(),mod:'ia',j:1});
+    dije({b:'Aprendido \u2705 Cuando digas \u00ab'+de+'\u00bb lo entender\u00e9 como \u00ab'+aa+'\u00bb. Se queda solo en este tel\u00e9fono.',ts:Date.now(),mod:'ia',j:1});
     return true;
   }
   /* v1.10.30: verbos puente ampliados (haz, responde, respondeme, contesta, ME DEBES RESPONDER, tienes que decir...) */
@@ -7519,8 +7574,8 @@ function ensenaRama(txt){ /* v1.10.29/30: \u00abaprende: cuando diga X haz Y\u00
       A.reglas.push({q:q,acc:ac,usos:0,tipo:tipo});
       if(A.reglas.length>50)A.reglas=A.reglas.slice(-50);
       guardar();
-      if(tipo==='resp')dije({b:'Aprendido \u2705 Cuando digas \u00ab'+q+'\u00bb te responder\u00e9: \u00ab'+ac+'\u00bb. Lo ves en Ajustes \u2192 Byte aprendido.',ts:Date.now(),mod:'ia',j:1});
-      else dije({b:'Aprendido \u2705 Cuando digas \u00ab'+q+'\u00bb har\u00e9: '+ac+'. Lo ves en Ajustes \u2192 Byte aprendido.',ts:Date.now(),mod:'ia',j:1});
+      if(tipo==='resp')dije({b:'Aprendido \u2705 Cuando digas \u00ab'+q+'\u00bb te responder\u00e9: \u00ab'+ac+'\u00bb. Se queda solo en este tel\u00e9fono.',ts:Date.now(),mod:'ia',j:1});
+      else dije({b:'Aprendido \u2705 Cuando digas \u00ab'+q+'\u00bb har\u00e9: '+ac+'. Se queda solo en este tel\u00e9fono.',ts:Date.now(),mod:'ia',j:1});
       return true;
     }
   }
@@ -7535,7 +7590,7 @@ function ensenaRama(txt){ /* v1.10.29/30: \u00abaprende: cuando diga X haz Y\u00
         A.reglas.push({q:qo,acc:aco,usos:0,tipo:accion2?'acc':'resp'});
         if(A.reglas.length>50)A.reglas=A.reglas.slice(-50);
         guardar();
-        dije({b:'Aprendido \u2705 Cuando digas \u00ab'+qo+'\u00bb '+(accion2?'har\u00e9: '+aco:'te responder\u00e9: \u00ab'+aco+'\u00bb')+'. Lo ves en Ajustes \u2192 Byte aprendido.',ts:Date.now(),mod:'ia',j:1});
+        dije({b:'Aprendido \u2705 Cuando digas \u00ab'+qo+'\u00bb '+(accion2?'har\u00e9: '+aco:'te responder\u00e9: \u00ab'+aco+'\u00bb')+'. Se queda solo en este tel\u00e9fono.',ts:Date.now(),mod:'ia',j:1});
         return true;
       }
     }
@@ -7547,9 +7602,14 @@ function asistMemoriaRama(txt){ /* v1.10.30: Byte amigo \u2014 apunta tus gustos
   var A=S.aprendido;if(!A)return false;if(!A.memoria)A.memoria=[];
   var M=A.memoria,n=norm(txt);
   function dije(m){asistHabla(m.b,m);chatPush(m);render();asistScroll();}
+  if(/^(olvida (?:todo|lo que sabes(?: de mi)?)|borra lo que sabes(?: de mi)?|no me conoces)$/.test(n)){ /* v1.10.37: se borra hablando, sin Ajustes */
+    M.length=0;guardar();
+    dije({b:'Listo, se me olvid\u00f3 todo lo que sab\u00eda de ti. \ud83e\uddfd Tus tareas no se tocan.',ts:Date.now(),mod:'ia'});
+    return true;
+  }
   if(/^(que sabes de mi|que sabes sobre mi|que recuerdas de mi|que te sabes|mis gustos|cuales son mis gustos|como me llamo yo)\b/.test(n)){
     if(!M.length){dije({b:'Todav\u00eda no me has contado nada de ti. Cu\u00e9ntame cosas como \u00abme gusta la cerveza\u00bb o \u00abmi color favorito es azul\u00bb y las apunto. \ud83e\udde0',ts:Date.now(),mod:'ia'});return true;}
-    dije({b:'Esto es lo que me s\u00e9 de ti: \ud83e\udde0\n'+M.map(function(x,i){return (i+1)+'. '+x.txt;}).join('\n')+'\n(B\u00f3rralas en Ajustes \u2192 Byte aprendido.)',ts:Date.now(),mod:'ia',j:1});
+    dije({b:'Esto es lo que me s\u00e9 de ti: \ud83e\udde0\n'+M.map(function(x,i){return (i+1)+'. '+x.txt;}).join('\n')+'\n(Dime \u00abolvida lo que sabes de mi\u00bb y se me olvida todo.)',ts:Date.now(),mod:'ia',j:1});
     return true;
   }
   if(/^(crea|apunta|recuerdame|anota|lista|listame|ensename|muestra|di|dime|habla|pon|borra|completa|mueve|pospone|envia|manda|abre|ayuda|que tengo|que hay|mis correos|mis tareas|tareas|aprende|ensenate|memoriza)\b/.test(n))return false; /* v1.10.30: no robarle frases a las ordenes */
@@ -7710,6 +7770,7 @@ function vistaAsist(){
   var s='<div class="chat"><div class="chat-cab"><div class="chat-cab-izq">'+
     ''+ /* v1.10.16: las rayitas ahora viven ARRIBA, en el banner (cabHTML) */
     (mas?byteSVG('saludo',64):'')+'<div class="chat-cab-t"><b>Byte</b><small>Tu asistente de tareas</small></div></div>'+
+    '<button class="link" id="chat-copia" type="button">Copiar conversación</button> '+
     '<button class="link" id="chat-clear" type="button">Borrar chat</button></div>';
   s+='<div class="chat-sc" id="chat-sc">';
   if(!H.length&&!PENDE){

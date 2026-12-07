@@ -67,8 +67,8 @@ jobs:
           BT="$ANDROID_HOME/build-tools/33.0.2"
           APK=platforms/android/app/build/outputs/apk/debug/app-debug.apk
           "$BT/zipalign" -f 4 "$APK" "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.36-debug.apk "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.36-debug.apk
+          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.37-debug.apk "$RUNNER_TEMP/alineada.apk"
+          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.37-debug.apk
           SHA1=$(keytool -list -v -keystore firma/gestor.keystore -alias gestor -storepass gestor2024 | grep 'SHA1:' | head -1)
           echo "SHA1 de la firma (para el OAuth de Gmail): $SHA1"
 
@@ -93,11 +93,19 @@ jobs:
       - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.10.36-ci
-          name: Gestor de Tareas v1.10.36 (debug)
+          tag_name: v1.10.37-ci
+          name: Gestor de Tareas v1.10.37 (debug)
           body: |
             APK generada automáticamente por GitHub Actions.
 
+
+            **v1.10.37 — Aprende solo, sin fórmulas; Byte fuera de Ajustes; el micro reintenta sin conexión; el widget HABLAR nunca abre la app de primera y mucho más vocabulario**
+
+            - APRENDIZAJE NATURAL: ya no hace falta decir «aprende» ni encajar en una fórmula. Si le dices «cuando diga X me dices Y», «si te digo X di Y», «responde Y cuando diga X» o «X es lo mismo que Y», lo aprende solo.
+            - Lo aprendido YA NO se ve en Ajustes (transparente para quien use la app); se borra hablando: «olvida lo que sabes de mí».
+            - MICRÓFONO SIN CONEXIÓN: si la primera escucha sale vacía, reintenta solo una vez más antes de rendirse.
+            - WIDGET HABLAR: 1º escucha en secreto de fondo (sin abrir nada), 2º si el teléfono bloquea el micro en segundo plano abre el DIÁLOGO de voz de Google (no es la app), y SOLO al 3º intento abre la app para dictar allí.
+            - VOCABULARIO mucho más humano: aburrido, mal día, enfado, alegría, sueño/hambre/sed/frío/calor, clima, concentración, ¿qué haces?, edad, cumpleaños, historias, más chistes y gracias variados.
 
             **v1.10.36 — Arreglos de verdad: sin más «Error interno» de módulos, el micro dice el motivo REAL y el widget no repite el aviso**
 

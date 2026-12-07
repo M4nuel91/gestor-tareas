@@ -43,11 +43,18 @@ public class WidgetTarea extends BroadcastReceiver {
                 ArrayList<String> res = i.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
                 String txt = (res != null && !res.isEmpty()) ? String.valueOf(res.get(0)) : "";
                 if (!txt.isEmpty()) {
-                    p.edit().putString("voz_texto", txt).putLong("voz_pide", System.currentTimeMillis()).apply();
+                    p.edit().putString("voz_texto", txt).putLong("voz_pide", System.currentTimeMillis()).remove("voz_dialogos").apply(); /* v1.10.37: exito, resetea el reintento */
                     abrirApp(ctx); /* la app lee vozTexto y agenda lo dicho */
-                } else { /* v1.10.26: el dialogo no devolvio nada (sin red, cancelado): abrir la app igual para dictar ahi */
-                    p.edit().putLong("voz_pide", System.currentTimeMillis()).apply();
-                    abrirApp(ctx);
+                } else { /* v1.10.37: el dialogo no devolvio nada: 1 reintento (30s); ultimo recurso: abrir la app */
+                    long ult = p.getLong("voz_dialogos", 0L);
+                    long ahora = System.currentTimeMillis();
+                    if (ahora - ult < 30000L) {
+                        p.edit().putLong("voz_pide", ahora).apply();
+                        abrirApp(ctx); /* tercer y ultimo intento: dictar dentro de la app */
+                    } else {
+                        p.edit().putLong("voz_dialogos", ahora).apply();
+                        dialogoSistema(ctx, p);
+                    }
                 }
             }
         } catch (Throwable t) { }
@@ -70,15 +77,15 @@ public class WidgetTarea extends BroadcastReceiver {
                         @Override public void onEndOfSpeech() { }
                         @Override public void onPartialResults(android.os.Bundle b) { }
                         @Override public void onEvent(int t, android.os.Bundle b) { }
-                        @Override public void onError(int e) { rutaVieja(ctx, p); terminar(pr, srF); }
+                        @Override public void onError(int e) { dialogoSistema(ctx, p); terminar(pr, srF); } /* v1.10.37: 2do intento con el dialogo de Google, sin abrir la app */
                         @Override public void onResults(android.os.Bundle b) {
                             try {
                                 java.util.ArrayList<String> l = b.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION);
                                 String txt = (l != null && !l.isEmpty()) ? String.valueOf(l.get(0)) : "";
                                 if (!txt.isEmpty()) {
-                                    p.edit().putString("voz_texto", txt).putLong("voz_pide", System.currentTimeMillis()).apply();
+                                    p.edit().putString("voz_texto", txt).putLong("voz_pide", System.currentTimeMillis()).remove("voz_dialogos").apply(); /* v1.10.37: exito, resetea el reintento */
                                     abrirApp(ctx); /* la app guarda lo dicho y se minimiza sola */
-                                } else { rutaVieja(ctx, p); }
+                                } else { dialogoSistema(ctx, p); } /* v1.10.37: sin palabras -> dialogo del sistema */
                             } catch (Throwable t) { rutaVieja(ctx, p); }
                             terminar(pr, srF);
                         }
@@ -90,10 +97,24 @@ public class WidgetTarea extends BroadcastReceiver {
                     sr.startListening(it);
                 } catch (Throwable t) {
                     try { if (sr != null) sr.destroy(); } catch (Throwable ignored) { }
-                    rutaVieja(ctx, p); terminar(pr, null);
+                    dialogoSistema(ctx, p); terminar(pr, null); /* v1.10.37 */
                 }
             } });
-        } catch (Throwable t) { rutaVieja(ctx, p); terminar(pr, null); }
+        } catch (Throwable t) { dialogoSistema(ctx, p); terminar(pr, null); /* v1.10.37 */ }
+    }
+    /* v1.10.37: dialogo de voz DEL SISTEMA (NO es la app) como segundo intento; lo dicho vuelve por cdp.WTEX */
+    private static void dialogoSistema(Context ctx, SharedPreferences p) {
+        try {
+            Intent it = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            it.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            it.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-ES");
+            it.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
+            Intent bro = new Intent("cdp.WTEX").setPackage(ctx.getPackageName());
+            PendingIntent pi = PendingIntent.getBroadcast(ctx, 77, bro, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            it.putExtra(RecognizerIntent.EXTRA_RESULTS_PENDINGINTENT, pi);
+            it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            ctx.startActivity(it);
+        } catch (Throwable t) { rutaVieja(ctx, p); }
     }
     private static void rutaVieja(Context ctx, SharedPreferences p) { /* ruta v1.10.29-33: abrir la app y dictar dentro */ try { p.edit().putLong("voz_pide", System.currentTimeMillis()).apply(); abrirApp(ctx); } catch (Throwable t) { } }
     private static void terminar(PendingResult pr, android.speech.SpeechRecognizer sr) { try { if (sr != null) sr.destroy(); } catch (Throwable ignored) { } try { if (pr != null) pr.finish(); } catch (Throwable ignored) { } }

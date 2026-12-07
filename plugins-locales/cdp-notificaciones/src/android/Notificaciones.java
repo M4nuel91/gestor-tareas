@@ -50,6 +50,7 @@ public class Notificaciones extends CordovaPlugin {
     private CallbackContext dictaCb;
     private StringBuilder dictaTexto;
     private volatile int dictaErr; /* v1.10.36: codigo de error del SpeechRecognizer, para dar el motivo REAL */
+    private volatile int dictaIntento = 0; /* v1.10.37: reintento automatico (sin conexion la primera escucha suele salir vacia) */
     private android.speech.tts.TextToSpeech tts;
     private volatile boolean ttsListo;
 
@@ -418,12 +419,16 @@ public class Notificaciones extends CordovaPlugin {
                 @Override public void run() {
                     try {
                         dictaCb = cb;
+                        dictaIntento = 0; /* v1.10.37: ronda nueva, sin reintentos heredados */
                         dictaErr = 0; /* v1.10.36: resetear el error de la ronda anterior */
                         dictaTexto = new StringBuilder();
                         if (reconocedor != null) {
                             try { reconocedor.destroy(); } catch (Throwable ignored) { }
                             reconocedor = null;
                         }
+                        final Runnable[] lanzar = new Runnable[1]; /* v1.10.37: relanzable para el reintento */
+                        lanzar[0] = new Runnable() { @Override public void run() {
+                        try {
                         reconocedor = android.speech.SpeechRecognizer.createSpeechRecognizer(ctx);
                         reconocedor.setRecognitionListener(new android.speech.RecognitionListener() {
                             @Override public void onReadyForSpeech(android.os.Bundle p) { }
@@ -433,7 +438,15 @@ public class Notificaciones extends CordovaPlugin {
                             @Override public void onEndOfSpeech() { }
                             @Override public void onPartialResults(android.os.Bundle p) { }
                             @Override public void onEvent(int t, android.os.Bundle p) { }
-                            @Override public void onError(int err) { dictaErr = err; entregarDictado(); } /* v1.10.36: guardar el codigo */
+                            @Override public void onError(int err) { /* v1.10.37: una segunda oportunidad antes de rendirse */
+                                if (dictaIntento < 1) {
+                                    dictaIntento++;
+                                    try { reconocedor.destroy(); } catch (Throwable ignored) { }
+                                    reconocedor = null;
+                                    try { lanzar[0].run(); return; } catch (Throwable ignored) { }
+                                }
+                                dictaErr = err; entregarDictado();
+                            }
                             @Override public void onResults(android.os.Bundle p) {
                                 try {
                                     java.util.ArrayList<String> l =
@@ -445,12 +458,15 @@ public class Notificaciones extends CordovaPlugin {
                                 entregarDictado();
                             }
                         });
-                        Intent it = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-                        it.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                        Intent itD = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                        itD.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,
                                 android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-                        it.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "es-ES");
-                        it.putExtra(android.speech.RecognizerIntent.EXTRA_PREFER_OFFLINE, true); /* v1.10.25: usar el reconocimiento del telefono aunque no haya red */
-                        reconocedor.startListening(it);
+                        itD.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "es-ES");
+                        itD.putExtra(android.speech.RecognizerIntent.EXTRA_PREFER_OFFLINE, true); /* v1.10.25: usar el reconocimiento del telefono aunque no haya red */
+                        reconocedor.startListening(itD);
+                        } catch (Throwable e) { dictaCb = null; cb.error(msg(e)); }
+                        }};
+                        lanzar[0].run();
                     } catch (Throwable e) { dictaCb = null; cb.error(msg(e)); }
                 }
             });
