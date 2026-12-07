@@ -50,6 +50,7 @@ public class Notificaciones extends CordovaPlugin {
     private CallbackContext dictaCb;
     private StringBuilder dictaTexto;
     private volatile boolean dictaTermino = false; /* v1.10.42: el resultado/error de CADA intento se entrega UNA sola vez (documentado: onError puede llegar DESPUES de onResults; y los callbacks de Cordova solo se pueden usar UNA vez) */
+    private volatile String dictaVozOff = ""; /* v1.10.44: si el telefono tiene voz offline de espanol ("si"/"no"/""=no se pudo preguntar) */
     private volatile int dictaErr; /* v1.10.36: codigo de error del SpeechRecognizer, para dar el motivo REAL */
     private android.speech.tts.TextToSpeech tts;
     private volatile boolean ttsListo;
@@ -408,13 +409,16 @@ public class Notificaciones extends CordovaPlugin {
             });
             return true;
         }
-        if ("dictar".equals(accion)) { /* v1.10.42: UN intento por llamada, igual que la v1.10.36 que SI funcionaba; los reintentos los maneja el JS con callback fresco */
+        if ("dictar".equals(accion)) { /* v1.10.42-44: UN intento por llamada; los reintentos los maneja el JS con callback fresco.
+                                           v1.10.44: EXTRA_PREFER_OFFLINE SOLO cuando NO hay internet (con internet va el reconocimiento EN LINEA de Google,
+                                           como funcionaba antes; con el flag forzado, los telefonos con la app de Google nueva NO reconocen aunque haya wifi) */
             if (!cordova.hasPermission(Manifest.permission.RECORD_AUDIO)) {
                 permCb = cb;
                 cordova.requestPermissions(this, REQ_MIC, new String[]{Manifest.permission.RECORD_AUDIO});
                 return true;
             }
             final Context ctx = cordova.getContext();
+            final boolean prefOff = args.opt(0) != null && args.optBoolean(0); /* v1.10.44: el JS manda 1 SOLO si no hay internet */
             cordova.getActivity().runOnUiThread(new Runnable() {
                 @Override public void run() {
                     try {
@@ -422,6 +426,7 @@ public class Notificaciones extends CordovaPlugin {
                         dictaErr = 0;
                         dictaTermino = false;
                         dictaTexto = new StringBuilder();
+                        dictaVozOff = "";
                         if (reconocedor != null) {
                             try { reconocedor.destroy(); } catch (Throwable ignored) { }
                             reconocedor = null;
@@ -435,7 +440,7 @@ public class Notificaciones extends CordovaPlugin {
                             @Override public void onEndOfSpeech() { }
                             @Override public void onPartialResults(android.os.Bundle p) { }
                             @Override public void onEvent(int t, android.os.Bundle p) { }
-                            @Override public void onError(int err) { /* v1.10.42: ignorar el error que llega DESPUES del resultado (caso documentado del reconocedor de Android) */
+                            @Override public void onError(int err) { /* v1.10.42: ignorar el error que llega DESPUES del resultado (caso documentado) */
                                 if (dictaTermino) return;
                                 dictaTermino = true;
                                 dictaErr = err;
@@ -458,7 +463,22 @@ public class Notificaciones extends CordovaPlugin {
                         it.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,
                                 android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
                         it.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "es-ES");
-                        it.putExtra(android.speech.RecognizerIntent.EXTRA_PREFER_OFFLINE, true); /* igual que la v1.10.36 (que con internet SI funcionaba) */
+                        if (prefOff) {
+                            it.putExtra(android.speech.RecognizerIntent.EXTRA_PREFER_OFFLINE, true); /* solo sin internet */
+                            /* v1.10.44: preguntarle al telefono si tiene voz offline de espanol (para avisar el motivo EXACTO si no reconoce) */
+                            try {
+                                Intent li = new Intent(android.speech.RecognizerIntent.ACTION_GET_LANGUAGE_DETAILS);
+                                li.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "es-ES");
+                                ctx.sendOrderedBroadcast(li, null, new android.content.BroadcastReceiver() {
+                                    @Override public void onReceive(Context c2, Intent i2) {
+                                        try {
+                                            java.util.ArrayList<String> off = getResultExtras(true).getStringArrayList(android.speech.RecognizerIntent.EXTRA_SUPPORTED_OFFLINE_LANGUAGES);
+                                            dictaVozOff = (off == null || off.isEmpty()) ? "no" : "si";
+                                        } catch (Throwable t2) { dictaVozOff = "?"; }
+                                    }
+                                }, null, android.app.Activity.RESULT_OK, null, null);
+                            } catch (Throwable t3) { dictaVozOff = "?"; }
+                        }
                         reconocedor.startListening(it);
                     } catch (Throwable e) { dictaCb = null; cb.error(msg(e)); }
                 }
@@ -542,7 +562,11 @@ public class Notificaciones extends CordovaPlugin {
         if (cbx == null) return;
         String t = dictaTexto == null ? "" : dictaTexto.toString().trim();
         dictaTexto = null;
-        if (t.length() == 0) cbx.error(motivoDictado(dictaErr)); /* v1.10.36: motivo real, no un "no se escucho nada" generico */
+        if (t.length() == 0) {
+            String m = motivoDictado(dictaErr);
+            if ("no".equals(dictaVozOff)) m += " (tu telefono NO tiene la voz offline de espanol instalada)"; /* v1.10.44: motivo EXACTO */
+            cbx.error(m);
+        }
         else cbx.success(t);
     }
 

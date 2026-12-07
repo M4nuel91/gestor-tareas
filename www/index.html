@@ -1229,7 +1229,7 @@ var OR_MOD=['inclusionai/ling-3.2-flash:free','baidu/ernie-5.5-flash-preview:fre
 var GQA=''; var GQB=''; /* v1.10.6: clave de Groq (console.groq.com, gratis sin tarjeta) por PARTES igual que las de Gemini; cuando las dos partes se completen, Groq va PRIMERO en la lista de intentos */
 var ASIST_MOD=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-flash-latest']; /* v1.10.6: los FLASH-LITE tienen 500 peticiones/dia de cuota gratis (los flash normales solo 20); gemini-3.5-flash retirado por Google el 8 oct 2026; con respaldo flash-latest */
 /* === v1.8.0: actualizacion automatica desde GitHub Releases === */
-var VER_APP='1.10.43';
+var VER_APP='1.10.44';
 /* v1.10.20: RESCATE de plugins. Si cordova.js cargo pero los cdp* no se engancharon
    al window (pasa en algunos WebView), los cargamos a mano desde plugins/ y los
    publicamos igual. Asi el dictado, los avisos y el widget vuelven a funcionar. */
@@ -4057,7 +4057,7 @@ function vistaAjustes(){
         '<span style="font-weight:700">Buscar actualizaciones al abrir <small style="font-weight:400;color:var(--sub);display:block">Comprueba cada vez que abres o vuelves a la app</small></span></label>'+
       '<button class="btn sec" id="a-actnow" style="margin-top:6px">🔎 Verificar ahora</button>'+
       '<div id="act-estado" style="font-size:12px;color:var(--sub);margin:8px 0 0"></div>'+
-      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.43</b></p></div>',
+      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.44</b></p></div>',
     cuenta: '<h2 class="sec">Cuenta</h2><div class="tar" style="display:flex;align-items:center;gap:12px">'+
       '<span class="avatar" style="width:46px;height:46px;font-size:19px;border-radius:14px;background:var(--pri)">'+esc(inicial(S.sesion))+'</span>'+
       '<div><div style="font-weight:800;font-size:17px">'+esc(S.sesion)+'</div>'+
@@ -6413,12 +6413,14 @@ function asistEnvia(txtDirecto){ /* v1.10.8: acepta texto directo (lo dictado se
   asistManda(txt);
 }
 DICT={on:false,timer:0}; /* v1.10.8: la barra "Escuchando..." queda FIJA y la TOCAS para terminar; al parar se manda lo hablado (la var vive ARRIBA desde 1.10.10) */
-/* v1.10.42 + v1.10.43: el micro del asistente con reintentos manejados por el JS.
+/* v1.10.42-44: el micro del asistente con reintentos manejados por el JS.
    Por que: los callbacks de Cordova solo se pueden usar UNA vez y el reconocedor de Android a veces manda
    un error muy pronto (o un resultado vacio) y despues calla (casos documentados). Con UN intento nativo por
    llamada + callback fresco + reloj de seguridad, SIEMPRE pasa algo visible (nunca se queda mudo).
-   v1.10.43: PARAR cierra SIEMPRE la barra (bug de la 42: se quedaba "Escuchando..." pegada) y si el micro
-   alcanzo a captar algo al parar, se procesa igual (como hacia antes). */
+   v1.10.43: PARAR cierra SIEMPRE la barra y si el micro alcanzo a captar algo, se procesa igual.
+   v1.10.44: con internet el dictado va EN LINEA (sin el modo offline forzado, que en telefonos con la app
+   de Google nueva NO reconoce aunque haya wifi); sin internet usa la voz offline del telefono y, si no
+   reconoce, te dice EXACTAMENTE si falta instalar la voz offline. */
 var DICTI={n:0,timer:0,vivo:false,mots:[],gen:0};
 function asistDictarMS(ult){var b=15000;try{if(typeof window.__DICT_MS==='number')b=window.__DICT_MS;}catch(e){}return ult?Math.round(b*1.25):b;}
 function asistDictar(){
@@ -6436,6 +6438,7 @@ function asistDictarIntento(){
   DICTI.n++;
   var ult=DICTI.n>=3; /* v1.10.42: hasta 3 intentos, cada uno con SU callback fresco */
   var gen=DICTI.gen; /* v1.10.43: el resultado de ESTE intento solo vale si la ronda sigue viva */
+  var sinRed=false;try{sinRed=!navigator.onLine;}catch(e0r){} /* v1.10.44: modo offline SOLO sin internet */
   clearTimeout(DICTI.timer);
   DICTI.timer=setTimeout(function(){ /* reloj de seguridad: si el micro nativo calla, el JS corta solo y avisa */
     if(!DICTI.vivo||gen!==DICTI.gen)return;
@@ -6447,7 +6450,7 @@ function asistDictarIntento(){
       if(gen!==DICTI.gen)return;
       clearTimeout(DICTI.timer);
       texto=String(texto||'').trim();
-      if(texto){DICTI.vivo=false;asistDictarFin();asistEnvia(texto);} /* al terminar MANDA lo dictado (tambien al PARAR: v1.10.43) */
+      if(texto){DICTI.vivo=false;asistDictarFin();asistEnvia(texto);} /* al terminar MANDA lo dictado (tambien al PARAR) */
       else if(DICTI.vivo)asistDictarSigue('no se escucho nada');
       else asistDictarFin(); /* pararon: cerrar en silencio, sin reintento */
     },function(e){
@@ -6455,7 +6458,7 @@ function asistDictarIntento(){
       clearTimeout(DICTI.timer);
       if(!DICTI.vivo){asistDictarFin();return;} /* v1.10.43: pararon -> cerrar, SIN reintentos fantasma */
       asistDictarSigue(String(e||'error del microfono'));
-    });
+    },sinRed); /* v1.10.44 */
   }catch(e){asistDictarSigue('no se pudo abrir el microfono');}
 }
 function asistDictarSigue(motivo){
@@ -6468,7 +6471,11 @@ function asistDictarSigue(motivo){
     return;
   }
   asistDictarFin();
-  var msg='No pude escucharte (probe 3 veces). Motivo: '+(DICTI.mots.join(' / ')||'desconocido')+'. Escribeme con el teclado mientras lo arreglo.';
+  var msg='No pude escucharte (probe 3 veces). Motivo: '+(DICTI.mots.join(' / ')||'desconocido')+'.';
+  try{
+    if(!navigator.onLine)msg+=' SIN internet el dictado depende de la voz OFFLINE de Google del telefono: instala/descarga \u00abEspa\u00f1ol (Espa\u00f1a)\u00bb en Ajustes del tel\u00e9fono > Google (o Buscador de Google) > Voz > Reconocimiento de voz offline. CON wifi el dictado va por internet y funciona sin eso.';
+  }catch(e0m){}
+  msg+=' Escribeme con el teclado mientras lo reviso.';
   try{var mm={b:msg,ts:Date.now(),mod:'ia'};chatPush(mm);render();asistScroll();}catch(e){}
   try{toast('No pude escucharte: '+motivo);}catch(e){}
 }
@@ -6476,7 +6483,7 @@ function asistDictarParar(){
   clearTimeout(DICT.timer);DICT.timer=0;
   DICTI.vivo=false;clearTimeout(DICTI.timer);
   try{if(window.cdpNotificaciones&&cdpNotificaciones.dictarParar)cdpNotificaciones.dictarParar(function(){},function(){});}catch(e){}
-  asistDictarFin(); /* v1.10.43: la barra SIEMPRE se cierra al parar (antes se quedaba pegada) */
+  asistDictarFin(); /* v1.10.43: la barra SIEMPRE se cierra al parar */
 }
 function asistDictarFin(){
   clearTimeout(DICT.timer);DICT.timer=0;

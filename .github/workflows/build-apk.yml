@@ -67,8 +67,8 @@ jobs:
           BT="$ANDROID_HOME/build-tools/33.0.2"
           APK=platforms/android/app/build/outputs/apk/debug/app-debug.apk
           "$BT/zipalign" -f 4 "$APK" "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.43-debug.apk "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.43-debug.apk
+          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.44-debug.apk "$RUNNER_TEMP/alineada.apk"
+          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.44-debug.apk
           SHA1=$(keytool -list -v -keystore firma/gestor.keystore -alias gestor -storepass gestor2024 | grep 'SHA1:' | head -1)
           echo "SHA1 de la firma (para el OAuth de Gmail): $SHA1"
 
@@ -93,11 +93,16 @@ jobs:
       - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.10.43-ci
-          name: Gestor de Tareas v1.10.43 (debug)
+          tag_name: v1.10.44-ci
+          name: Gestor de Tareas v1.10.44 (debug)
           body: |
             APK generada automáticamente por GitHub Actions.
 
+
+            **v1.10.44 — El dictado vuelve a reconocer CON internet (sin el modo offline forzado que bloquea el reconocimiento en teléfonos con la app de Google nueva) y sin internet te dice EXACTO si falta instalar la voz offline**
+
+            - CON wifi: el reconocimiento va EN LÍNEA por Google (el modo «offline forzado» solo se usa sin internet; ese modo forzado hacía que algunos teléfonos NO reconocieran aunque hubiera wifi).
+            - SIN wifi: usa la voz offline del teléfono y, si no reconoce, Byte te avisa si tu teléfono NO tiene la voz offline de español instalada (y cómo instalarla).
 
             **v1.10.43 — Arreglado PARAR el dictado: la barra ya no se queda «Escuchando...» pegada (fallo de la 42); y si el micro capta algo al parar, lo procesa igual que antes**
 

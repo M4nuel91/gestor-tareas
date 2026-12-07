@@ -28,7 +28,7 @@ module.exports = {
     /* desde/hasta en milisegundos; devuelve [{evId,titulo,desc,fecha,hora,allDay,inicio,mio}] */
     calEventos: function (desde, hasta, ok, fail) { call('calEventos', [desde, hasta], ok, fail); },
     /* dictado de voz (reconocimiento de Android) para el asistente Byte */
-    dictar: function (ok, fail) { call('dictar', [], ok, fail); },
+    dictar: function (ok, fail, prefOff) { call('dictar', [prefOff === true ? 1 : 0], ok, fail); }, /* v1.10.44: prefOff=true SOLO si no hay internet */
     dictarParar: function (ok, fail) { call('dictarParar', [], ok, fail); }, /* v1.10.8: el USUARIO para el dictado */
     /* texto recibido via Compartir -> Organizador (devuelve '' si no hay nada) */
     leerCompartido: function (ok, fail) { call('leerCompartido', [], ok, fail); },

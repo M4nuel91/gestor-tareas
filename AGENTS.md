@@ -415,3 +415,15 @@ Lecciones:
 - **Suite**: +T5 (parar procesa lo captado → crea la tarea) y +T6 (parar corta todo, sin reintentos fantasma). **112 checks OK, 0 fallas.**
 - **Lección**: cuando añadas un flag de cancelación (vivo=false), revisa TODOS los caminos que consultan ese flag: un `return` prematuro puede dejar la UI pegada; y un callback tardío tras cancelar debe cerrar limpio, no colgarse.
 - **Versiones**: 1.10.43 en VER_APP, «Versión instalada», config.xml, package.json y workflow (tag v1.10.43-ci, APK ×2, notas sangría 12).
+
+## v1.10.44 — El dictado reconoce CON internet (adiós al modo offline forzado) + diagnóstico EXACTO de la voz offline
+
+- **Reporte de Manuel (v1.10.43)**: el micro intenta 3 veces pero no capta nada (probado offline). Esperaba que al menos transcribiera «como antes».
+- **Hallazgo clave**: desde la v1.10.25 el dictado mandaba SIEMPRE `EXTRA_PREFER_OFFLINE=true` (copiado a la v1.10.36/42/43). Fallo documentado: en teléfonos con la app de Google actualizada, ese modo forzado hace que el reconocedor NO reconozca NADA aunque haya wifi (onResults vacío / NO_MATCH). Con internet hay que ir EN LÍNEA.
+- **FIX Java**: `dictar` recibe `prefOff` (el JS manda 1 SOLO si `!navigator.onLine`): con internet → reconocimiento EN LÍNEA de Google (sin flag); sin internet → `EXTRA_PREFER_OFFLINE=true`. Además, solo en modo offline, pregunta al teléfono con `ACTION_GET_LANGUAGE_DETAILS` + `EXTRA_SUPPORTED_OFFLINE_LANGUAGES` si tiene la voz offline de es-ES (campo `dictaVozOff`); si NO la tiene, el motivo entregado al JS acaba en «(tu telefono NO tiene la voz offline de espanol instalada)».
+- **FIX wrapper**: `dictar(ok, fail, prefOff)` → `call('dictar',[prefOff===true?1:0],...)`.
+- **FIX JS**: pasa `sinRed=!navigator.onLine` en cada intento (si vuelve la red a mitad de ronda, el intento siguiente va en línea); el mensaje final sin internet incluye las instrucciones exactas: Ajustes del teléfono > Google > Voz > Reconocimiento de voz offline > descargar «Español (España)».
+- **Realidad documentada**: SIN la voz offline instalada, NINGUNA app puede dictar sin internet — por eso ahora se lo decimos con el motivo exacto en vez de fallar en silencio.
+- **Suite**: +3 checks (Java prefOff + GET_LANGUAGE_DETAILS, wrapper, aviso JS). **115 OK, 0 fallas.** dbg_mic ×3 y dbg_ia ×2 re-verificados OK.
+- **Lección**: un extra de Android puesto «por si acaso» (PREFER_OFFLINE siempre) puede ser EL veneno del reconocimiento en dispositivos concretos; los modos hay que pedirlos según el estado real (red sí/no), no siempre.
+- **Versiones**: 1.10.44 en VER_APP, «Versión instalada», config.xml, package.json y workflow (tag v1.10.44-ci, APK ×2, notas sangría 12).
