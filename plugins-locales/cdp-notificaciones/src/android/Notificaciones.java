@@ -49,6 +49,18 @@ public class Notificaciones extends CordovaPlugin {
     private android.speech.SpeechRecognizer reconocedor;
     private CallbackContext dictaCb;
     private StringBuilder dictaTexto;
+    /* v1.10.38: dialogo de voz DEL SISTEMA como ultimo recurso del dictado dentro de la app; el resultado vuelve por cdp.WTEX (lo recoge la ruta del widget) */
+    private static void dialogoSistemaDictado(Context ctx) {
+        Intent it = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        it.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        it.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "es-ES");
+        it.putExtra(android.speech.RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
+        Intent bro = new Intent("cdp.WTEX").setPackage(ctx.getPackageName());
+        PendingIntent pi = PendingIntent.getBroadcast(ctx, 77, bro, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        it.putExtra(android.speech.RecognizerIntent.EXTRA_RESULTS_PENDINGINTENT, pi);
+        it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        ctx.startActivity(it);
+    }
     private volatile int dictaErr; /* v1.10.36: codigo de error del SpeechRecognizer, para dar el motivo REAL */
     private volatile int dictaIntento = 0; /* v1.10.37: reintento automatico (sin conexion la primera escucha suele salir vacia) */
     private android.speech.tts.TextToSpeech tts;
@@ -426,8 +438,9 @@ public class Notificaciones extends CordovaPlugin {
                             try { reconocedor.destroy(); } catch (Throwable ignored) { }
                             reconocedor = null;
                         }
-                        final Runnable[] lanzar = new Runnable[1]; /* v1.10.37: relanzable para el reintento */
-                        lanzar[0] = new Runnable() { @Override public void run() {
+                        final android.os.Handler dictaHd = new android.os.Handler();
+                        final Runnable[] arranca = new Runnable[1]; /* v1.10.38: arrancar el reconocedor (y reintentar APARTE, con retardo) */
+                        arranca[0] = new Runnable() { @Override public void run() {
                         try {
                         reconocedor = android.speech.SpeechRecognizer.createSpeechRecognizer(ctx);
                         reconocedor.setRecognitionListener(new android.speech.RecognitionListener() {
@@ -438,14 +451,20 @@ public class Notificaciones extends CordovaPlugin {
                             @Override public void onEndOfSpeech() { }
                             @Override public void onPartialResults(android.os.Bundle p) { }
                             @Override public void onEvent(int t, android.os.Bundle p) { }
-                            @Override public void onError(int err) { /* v1.10.37: una segunda oportunidad antes de rendirse */
-                                if (dictaIntento < 1) {
+                            @Override public void onError(int err) { /* v1.10.38: reintento APARTE (no dentro del callback: asi era por eso fallaba la v1.10.37) */
+                                if (dictaIntento < 1 && err != android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
                                     dictaIntento++;
                                     try { reconocedor.destroy(); } catch (Throwable ignored) { }
                                     reconocedor = null;
-                                    try { lanzar[0].run(); return; } catch (Throwable ignored) { }
+                                    dictaHd.postDelayed(arranca[0], 700);
+                                    return;
                                 }
-                                dictaErr = err; entregarDictado();
+                                dictaErr = err;
+                                try { /* v1.10.38: agotado el micro de fondo -> dialogo de voz DEL SISTEMA (NO es la app); lo dicho vuelve por cdp.WTEX y se procesa al volver */
+                                    dialogoSistemaDictado(ctx);
+                                    dictaCb = null;
+                                    cb.error("Abri el dialogo de voz de Google: dimelo AHI y al volver lo proceso solo.");
+                                } catch (Throwable e2) { entregarDictado(); }
                             }
                             @Override public void onResults(android.os.Bundle p) {
                                 try {
@@ -466,7 +485,7 @@ public class Notificaciones extends CordovaPlugin {
                         reconocedor.startListening(itD);
                         } catch (Throwable e) { dictaCb = null; cb.error(msg(e)); }
                         }};
-                        lanzar[0].run();
+                        arranca[0].run();
                     } catch (Throwable e) { dictaCb = null; cb.error(msg(e)); }
                 }
             });
