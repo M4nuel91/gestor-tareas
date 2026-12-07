@@ -1229,7 +1229,7 @@ var OR_MOD=['inclusionai/ling-3.2-flash:free','baidu/ernie-5.5-flash-preview:fre
 var GQA=''; var GQB=''; /* v1.10.6: clave de Groq (console.groq.com, gratis sin tarjeta) por PARTES igual que las de Gemini; cuando las dos partes se completen, Groq va PRIMERO en la lista de intentos */
 var ASIST_MOD=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-flash-latest']; /* v1.10.6: los FLASH-LITE tienen 500 peticiones/dia de cuota gratis (los flash normales solo 20); gemini-3.5-flash retirado por Google el 8 oct 2026; con respaldo flash-latest */
 /* === v1.8.0: actualizacion automatica desde GitHub Releases === */
-var VER_APP='1.10.41';
+var VER_APP='1.10.42';
 /* v1.10.20: RESCATE de plugins. Si cordova.js cargo pero los cdp* no se engancharon
    al window (pasa en algunos WebView), los cargamos a mano desde plugins/ y los
    publicamos igual. Asi el dictado, los avisos y el widget vuelven a funcionar. */
@@ -4057,7 +4057,7 @@ function vistaAjustes(){
         '<span style="font-weight:700">Buscar actualizaciones al abrir <small style="font-weight:400;color:var(--sub);display:block">Comprueba cada vez que abres o vuelves a la app</small></span></label>'+
       '<button class="btn sec" id="a-actnow" style="margin-top:6px">🔎 Verificar ahora</button>'+
       '<div id="act-estado" style="font-size:12px;color:var(--sub);margin:8px 0 0"></div>'+
-      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.41</b></p></div>',
+      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.42</b></p></div>',
     cuenta: '<h2 class="sec">Cuenta</h2><div class="tar" style="display:flex;align-items:center;gap:12px">'+
       '<span class="avatar" style="width:46px;height:46px;font-size:19px;border-radius:14px;background:var(--pri)">'+esc(inicial(S.sesion))+'</span>'+
       '<div><div style="font-weight:800;font-size:17px">'+esc(S.sesion)+'</div>'+
@@ -6413,30 +6413,68 @@ function asistEnvia(txtDirecto){ /* v1.10.8: acepta texto directo (lo dictado se
   asistManda(txt);
 }
 DICT={on:false,timer:0}; /* v1.10.8: la barra "Escuchando..." queda FIJA y la TOCAS para terminar; al parar se manda lo hablado (la var vive ARRIBA desde 1.10.10) */
+/* v1.10.42: el micro del asistente con reintentos manejados por el JS.
+   Por que: los callbacks de Cordova solo se pueden usar UNA vez y el reconocedor de Android a veces manda
+   un error muy pronto (o un resultado vacio) y despues calla (casos documentados). Con UN intento nativo por
+   llamada + callback fresco + reloj de seguridad, SIEMPRE pasa algo visible (nunca se queda mudo). */
+var DICTI={n:0,timer:0,vivo:false,mots:[]};
+function asistDictarMS(ult){var b=20000;try{if(typeof window.__DICT_MS==='number')b=window.__DICT_MS;}catch(e){}return ult?Math.round(b*1.25):b;}
 function asistDictar(){
   if(!window.cdpNotificaciones||!cdpNotificaciones.dictar){toast('El dictado no est\u00e1 disponible aqu\u00ed');return;}
   if(DICT.on){asistDictarParar();return;} /* v1.10.8: tocar el micro de nuevo TAMBIEN para */
   DICT.on=true;render();asistScroll();
   try{toast('Escuchando\u2026 toca la barra cuando termines');}catch(e){}
-  if(!navigator.onLine){try{toast('Sin conexi\u00f3n: el dictado usa la voz offline de Google; si no me escucha, escr\u00edbeme.');}catch(e){}} /* v1.10.36: decirlo ANTES, no despues del fallo */
-  clearTimeout(DICT.timer);
-  DICT.timer=setTimeout(function(){try{if(window.cdpNotificaciones&&cdpNotificaciones.dictarParar)cdpNotificaciones.dictarParar(function(){},function(){});}catch(e){}DICT.on=false;render();toast('El microfono no respondi\u00f3: intenta otra vez');},60000);
-  cdpNotificaciones.dictar(function(texto){
-    asistDictarFin();
-    texto=String(texto||'').trim();
-    if(texto)asistEnvia(texto); /* v1.10.8: al terminar MANDA lo dictado */
-  },function(e){asistDictarFin();e=String(e||'');
-    var pista='';
-    if(!navigator.onLine||e.indexOf('internet')>=0||e.indexOf('red')>=0)pista=' Sin conexión (o muy lenta) el dictado no funciona bien: escríbeme con el teclado, o instala la voz offline de Google (Ajustes del teléfono > Google > Búsqueda por voz > voz offline).'; /* v1.10.36: motivo REAL */
-    toast('No pude escucharte: '+(e||'intenta de nuevo')+'.'+pista);}); /* v1.10.26/36 */
+  if(!navigator.onLine){try{toast('Sin conexi\u00f3n: el dictado usa la voz offline de Google; si no me escucha, escr\u00edbeme.');}catch(e){}}
+  DICTI.n=0;DICTI.vivo=true;DICTI.mots=[];
+  asistDictarIntento();
+}
+function asistDictarIntento(){
+  if(!DICTI.vivo)return;
+  DICTI.n++;
+  var ult=DICTI.n>=3; /* v1.10.42: hasta 3 intentos, cada uno con SU callback fresco */
+  clearTimeout(DICTI.timer);
+  DICTI.timer=setTimeout(function(){ /* reloj de seguridad: si el micro nativo calla, el JS corta solo y avisa */
+    if(!DICTI.vivo)return;
+    try{if(window.cdpNotificaciones&&cdpNotificaciones.dictarParar)cdpNotificaciones.dictarParar(function(){},function(){});}catch(e){}
+    asistDictarSigue('el microfono no respondio');
+  },asistDictarMS(ult));
+  try{
+    cdpNotificaciones.dictar(function(texto){
+      if(!DICTI.vivo)return;
+      clearTimeout(DICTI.timer);
+      texto=String(texto||'').trim();
+      if(texto){DICTI.vivo=false;asistDictarFin();asistEnvia(texto);} /* al terminar MANDA lo dictado */
+      else asistDictarSigue('no se escucho nada');
+    },function(e){
+      if(!DICTI.vivo)return;
+      clearTimeout(DICTI.timer);
+      asistDictarSigue(String(e||'error del microfono'));
+    });
+  }catch(e){asistDictarSigue('no se pudo abrir el microfono');}
+}
+function asistDictarSigue(motivo){
+  if(!DICTI.vivo)return;
+  try{DICTI.mots.push(motivo);}catch(e){}
+  if(DICTI.n<3){
+    try{toast('Intento '+(DICTI.n+1)+' de 3 ('+motivo+')\u2026');}catch(e){}
+    clearTimeout(DICTI.timer);
+    DICTI.timer=setTimeout(asistDictarIntento,DICTI.n===1?800:1600);
+    return;
+  }
+  asistDictarFin();
+  var msg='No pude escucharte (probe 3 veces). Motivo: '+(DICTI.mots.join(' / ')||'desconocido')+'. Escribeme con el teclado mientras lo arreglo.';
+  try{var mm={b:msg,ts:Date.now(),mod:'ia'};chatPush(mm);render();asistScroll();}catch(e){}
+  try{toast('No pude escucharte: '+motivo);}catch(e){}
 }
 function asistDictarParar(){
-  clearTimeout(DICT.timer);
+  clearTimeout(DICT.timer);DICT.timer=0;
+  DICTI.vivo=false;clearTimeout(DICTI.timer);
   try{if(window.cdpNotificaciones&&cdpNotificaciones.dictarParar){cdpNotificaciones.dictarParar(function(){},function(){});return;}}catch(e){}
   asistDictarFin();
 }
 function asistDictarFin(){
   clearTimeout(DICT.timer);DICT.timer=0;
+  DICTI.vivo=false;
   if(DICT.on){DICT.on=false;if(S.ui&&S.ui.vista==='asist')render();}
 }
 
@@ -7848,7 +7886,7 @@ function vistaAsist(){
   return s;
 }
 
-  try{window.__DBG={S:function(){return S;},U:function(){return U();},guardar:guardar,render:render,cargar:cargar,parseNatural:parseNatural,choquesDeDia:choquesDeDia,conflictoDe:conflictoDe,proximaHoraLibre:proximaHoraLibre,cargaDia:cargaDia,crearRapido:crearRapido,repOcurre:repOcurre,enfoqueTareas:function(h){return enfoqueTareas(h);},ordenarMiDia:ordenarMiDia,kanbanHTML:kanbanHTML,kanbanMueve:kanbanMueve,marcarEstado:marcarEstado,repHechoHoy:repHechoHoy,importarCalAuto:importarCalAuto,kanbanSuelta:kanbanSuelta,eliminar:eliminar,copiasBackup:copiasBackup,restaurarCopia:restaurarCopia,pomodoroIniciar:pomodoroIniciar,leerCompartido:leerCompartido,tareasDeDia:function(f){return tareasDeDia(f);},POM:function(){return POM;},chequearAct:chequearAct,asistReglas:asistReglas,asistModo:asistModo,asistEjecutar:asistEjecutar,asistManda:asistManda,asistContexto:asistContexto,asistHueco:asistHueco,chatLoad:chatLoad,chatPush:chatPush,chatClear:chatClear,byteSVG:byteSVG,asistClave:asistClave,asistIntentos:asistIntentos,corSha256:corSha256,revisarCorreo:revisarCorreo,corAtiende:corAtiende,corEstadoTxt:corEstadoTxt,corEstadoHTML:corEstadoHTML,resumenGatillo:resumenGatillo,resumenTexto:resumenTexto,semanDatos:semanDatos,semanTexto:semanTexto,corMensaje:corMensaje,corCid:corCid,corRedirect:corRedirect,abrirTareaDesdeAviso:function(id){return abrirTareaDesdeAviso(id);},widgetVoz:function(){return widgetVoz();},asistHabla:function(t,m){return asistHabla(t,m);},corAsegura:corAsegura,corPonCid:function(a2,b2){COR_A=String(a2||'');COR_B=String(b2||'');},correoVistaos:function(){return S.correo&&S.correo.vistos.length;},corFiltradas:corFiltradas,corRemitentes:corRemitentes,corDeName:corDeName,corB64u:corB64u,corEnvia:corEnvia,corEnviaRama:corEnviaRama,asistContactosRama:asistContactosRama,corAccRama:corAccRama,corChatRama:corChatRama,corAbreCorreo:corAbreCorreo,corDec64u:corDec64u,corCuerpoDe:corCuerpoDe,ensenaRama:ensenaRama,ensenaAplica:ensenaAplica,ensenaEjecuta:ensenaEjecuta,asistDiaDeSemana:asistDiaDeSemana,asistListaDia:asistListaDia,asistListaTexto:asistListaTexto,asistMemoriaRama:asistMemoriaRama,ensPista:ensPista,ajustarChatAltura:ajustarChatAltura, /* v1.10.26 + v1.10.29 */crearTareaDeEvento:crearTareaDeEvento,syncNotif:syncNotif}}catch(e){}
+  try{window.__DBG={S:function(){return S;},U:function(){return U();},guardar:guardar,render:render,cargar:cargar,parseNatural:parseNatural,choquesDeDia:choquesDeDia,conflictoDe:conflictoDe,proximaHoraLibre:proximaHoraLibre,cargaDia:cargaDia,crearRapido:crearRapido,repOcurre:repOcurre,enfoqueTareas:function(h){return enfoqueTareas(h);},ordenarMiDia:ordenarMiDia,kanbanHTML:kanbanHTML,kanbanMueve:kanbanMueve,marcarEstado:marcarEstado,repHechoHoy:repHechoHoy,importarCalAuto:importarCalAuto,kanbanSuelta:kanbanSuelta,eliminar:eliminar,copiasBackup:copiasBackup,restaurarCopia:restaurarCopia,pomodoroIniciar:pomodoroIniciar,leerCompartido:leerCompartido,tareasDeDia:function(f){return tareasDeDia(f);},POM:function(){return POM;},chequearAct:chequearAct,asistReglas:asistReglas,asistModo:asistModo,asistEjecutar:asistEjecutar,asistManda:asistManda,asistContexto:asistContexto,asistHueco:asistHueco,chatLoad:chatLoad,chatPush:chatPush,chatClear:chatClear,byteSVG:byteSVG,asistClave:asistClave,asistIntentos:asistIntentos,corSha256:corSha256,revisarCorreo:revisarCorreo,corAtiende:corAtiende,corEstadoTxt:corEstadoTxt,corEstadoHTML:corEstadoHTML,resumenGatillo:resumenGatillo,resumenTexto:resumenTexto,semanDatos:semanDatos,semanTexto:semanTexto,corMensaje:corMensaje,corCid:corCid,corRedirect:corRedirect,abrirTareaDesdeAviso:function(id){return abrirTareaDesdeAviso(id);},widgetVoz:function(){return widgetVoz();},asistDictar:function(){return asistDictar();},asistDictarParar:function(){return asistDictarParar();},asistHabla:function(t,m){return asistHabla(t,m);},corAsegura:corAsegura,corPonCid:function(a2,b2){COR_A=String(a2||'');COR_B=String(b2||'');},correoVistaos:function(){return S.correo&&S.correo.vistos.length;},corFiltradas:corFiltradas,corRemitentes:corRemitentes,corDeName:corDeName,corB64u:corB64u,corEnvia:corEnvia,corEnviaRama:corEnviaRama,asistContactosRama:asistContactosRama,corAccRama:corAccRama,corChatRama:corChatRama,corAbreCorreo:corAbreCorreo,corDec64u:corDec64u,corCuerpoDe:corCuerpoDe,ensenaRama:ensenaRama,ensenaAplica:ensenaAplica,ensenaEjecuta:ensenaEjecuta,asistDiaDeSemana:asistDiaDeSemana,asistListaDia:asistListaDia,asistListaTexto:asistListaTexto,asistMemoriaRama:asistMemoriaRama,ensPista:ensPista,ajustarChatAltura:ajustarChatAltura, /* v1.10.26 + v1.10.29 */crearTareaDeEvento:crearTareaDeEvento,syncNotif:syncNotif}}catch(e){}
 })();
 </script>
 </body>

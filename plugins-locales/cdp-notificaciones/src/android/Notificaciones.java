@@ -49,67 +49,8 @@ public class Notificaciones extends CordovaPlugin {
     private android.speech.SpeechRecognizer reconocedor;
     private CallbackContext dictaCb;
     private StringBuilder dictaTexto;
-    /* v1.10.41: micro del asistente COMO ANTES (v1.10.36) pero con hasta 2 reintentos APARTE (con retardo);
-       si hay internet, los reintentos van SIN el modo offline (reconocimiento EN LINEA de Google, que era como funcionaba antes);
-       NUNCA se abre el dialogo de voz de Google dentro del asistente (eso solo queda en el widget HABLAR) */
-    private android.speech.SpeechRecognizer montarReconocedor(final Context ctx, final boolean sinOffline) {
-        android.speech.SpeechRecognizer sr = android.speech.SpeechRecognizer.createSpeechRecognizer(ctx);
-        sr.setRecognitionListener(new android.speech.RecognitionListener() {
-            @Override public void onReadyForSpeech(android.os.Bundle p) { }
-            @Override public void onBeginningOfSpeech() { }
-            @Override public void onRmsChanged(float r) { }
-            @Override public void onBufferReceived(byte[] b) { }
-            @Override public void onEndOfSpeech() { }
-            @Override public void onPartialResults(android.os.Bundle p) { }
-            @Override public void onEvent(int t, android.os.Bundle p) { }
-            @Override public void onError(final int err) { /* v1.10.41: reintento APARTE (postDelayed, nunca sincronico dentro del callback) */
-                if (dictaIntento < 2 && err != android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
-                    dictaIntento++;
-                    final boolean online = estaOnline(ctx);
-                    final boolean sinOff = online; /* reintento EN LINEA si hay red; sin red sigue con la voz del telefono */
-                    new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() {
-                        @Override public void run() {
-                            try {
-                                if (reconocedor != null) { try { reconocedor.destroy(); } catch (Throwable ignored) { } reconocedor = null; }
-                                reconocedor = montarReconocedor(ctx, sinOff);
-                                reconocedor.startListening(dictaIntent(sinOff));
-                            } catch (Throwable e2) { dictaErr = err; entregarDictado(); }
-                        }
-                    }, dictaIntento == 1 ? 700L : 1500L);
-                    return;
-                }
-                dictaErr = err; /* v1.10.41: motivo REAL (motivoDictado), SIN dialogo de Google */
-                entregarDictado();
-            }
-            @Override public void onResults(android.os.Bundle p) {
-                try {
-                    java.util.ArrayList<String> l =
-                            p.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION);
-                    if (l != null && !l.isEmpty() && dictaTexto != null && dictaTexto.length() == 0) {
-                        dictaTexto.append(l.get(0));
-                    }
-                } catch (Throwable ignored) { }
-                entregarDictado();
-            }
-        });
-        return sr;
-    }
-    private static Intent dictaIntent(boolean sinOffline) {
-        Intent it = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-        it.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-        it.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "es-ES");
-        if (!sinOffline) it.putExtra(android.speech.RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
-        return it;
-    }
-    private static boolean estaOnline(Context ctx) {
-        try {
-            android.net.NetworkInfo ni = ((android.net.ConnectivityManager) ctx.getSystemService(Context.CONNECTIVITY_SERVICE)).getActiveNetworkInfo();
-            return ni != null && ni.isConnected();
-        } catch (Throwable t) { return false; }
-    }
+    private volatile boolean dictaTermino = false; /* v1.10.42: el resultado/error de CADA intento se entrega UNA sola vez (documentado: onError puede llegar DESPUES de onResults; y los callbacks de Cordova solo se pueden usar UNA vez) */
     private volatile int dictaErr; /* v1.10.36: codigo de error del SpeechRecognizer, para dar el motivo REAL */
-    private volatile int dictaIntento = 0; /* v1.10.41: reintentos APARTE ya usados (1 = 2do intento a los 700ms, 2 = 3er intento a los 1500ms) */
     private android.speech.tts.TextToSpeech tts;
     private volatile boolean ttsListo;
 
@@ -467,7 +408,7 @@ public class Notificaciones extends CordovaPlugin {
             });
             return true;
         }
-        if ("dictar".equals(accion)) {
+        if ("dictar".equals(accion)) { /* v1.10.42: UN intento por llamada, igual que la v1.10.36 que SI funcionaba; los reintentos los maneja el JS con callback fresco */
             if (!cordova.hasPermission(Manifest.permission.RECORD_AUDIO)) {
                 permCb = cb;
                 cordova.requestPermissions(this, REQ_MIC, new String[]{Manifest.permission.RECORD_AUDIO});
@@ -478,15 +419,47 @@ public class Notificaciones extends CordovaPlugin {
                 @Override public void run() {
                     try {
                         dictaCb = cb;
-                        dictaIntento = 0; /* v1.10.37: ronda nueva, sin reintentos heredados */
-                        dictaErr = 0; /* v1.10.36: resetear el error de la ronda anterior */
+                        dictaErr = 0;
+                        dictaTermino = false;
                         dictaTexto = new StringBuilder();
                         if (reconocedor != null) {
                             try { reconocedor.destroy(); } catch (Throwable ignored) { }
                             reconocedor = null;
                         }
-                        reconocedor = montarReconocedor(ctx, false); /* v1.10.41: 1er intento como la v1.10.36 (EXTRA_PREFER_OFFLINE=true) */
-                        reconocedor.startListening(dictaIntent(false));
+                        reconocedor = android.speech.SpeechRecognizer.createSpeechRecognizer(ctx);
+                        reconocedor.setRecognitionListener(new android.speech.RecognitionListener() {
+                            @Override public void onReadyForSpeech(android.os.Bundle p) { }
+                            @Override public void onBeginningOfSpeech() { }
+                            @Override public void onRmsChanged(float r) { }
+                            @Override public void onBufferReceived(byte[] b) { }
+                            @Override public void onEndOfSpeech() { }
+                            @Override public void onPartialResults(android.os.Bundle p) { }
+                            @Override public void onEvent(int t, android.os.Bundle p) { }
+                            @Override public void onError(int err) { /* v1.10.42: ignorar el error que llega DESPUES del resultado (caso documentado del reconocedor de Android) */
+                                if (dictaTermino) return;
+                                dictaTermino = true;
+                                dictaErr = err;
+                                entregarDictado();
+                            }
+                            @Override public void onResults(android.os.Bundle p) {
+                                if (dictaTermino) return;
+                                dictaTermino = true;
+                                try {
+                                    java.util.ArrayList<String> l =
+                                            p.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION);
+                                    if (l != null && !l.isEmpty() && dictaTexto != null && dictaTexto.length() == 0) {
+                                        dictaTexto.append(l.get(0));
+                                    }
+                                } catch (Throwable ignored) { }
+                                entregarDictado();
+                            }
+                        });
+                        Intent it = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                        it.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                                android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                        it.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "es-ES");
+                        it.putExtra(android.speech.RecognizerIntent.EXTRA_PREFER_OFFLINE, true); /* igual que la v1.10.36 (que con internet SI funcionaba) */
+                        reconocedor.startListening(it);
                     } catch (Throwable e) { dictaCb = null; cb.error(msg(e)); }
                 }
             });

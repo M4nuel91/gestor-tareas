@@ -67,8 +67,8 @@ jobs:
           BT="$ANDROID_HOME/build-tools/33.0.2"
           APK=platforms/android/app/build/outputs/apk/debug/app-debug.apk
           "$BT/zipalign" -f 4 "$APK" "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.41-debug.apk "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.41-debug.apk
+          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.42-debug.apk "$RUNNER_TEMP/alineada.apk"
+          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.42-debug.apk
           SHA1=$(keytool -list -v -keystore firma/gestor.keystore -alias gestor -storepass gestor2024 | grep 'SHA1:' | head -1)
           echo "SHA1 de la firma (para el OAuth de Gmail): $SHA1"
 
@@ -93,11 +93,17 @@ jobs:
       - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.10.41-ci
-          name: Gestor de Tareas v1.10.41 (debug)
+          tag_name: v1.10.42-ci
+          name: Gestor de Tareas v1.10.42 (debug)
           body: |
             APK generada automáticamente por GitHub Actions.
 
+
+            **v1.10.42 — El micro del asistente arreglado de raíz: intento simple como la v1.10.36 + la app SIEMPRE te dice qué pasó (en el chat, no se queda muda)**
+
+            - El reconocedor vuelve al intento simple de la v1.10.36 (que con internet sí funcionaba); los reintentos los hace la app con callback nuevo en cada intento (el fallo de antes: lo que dictabas se PERDÍA porque el callback ya se había gastado).
+            - Si el micro no puede escucharte, Byte te avisa EN EL CHAT con el motivo exacto de los 3 intentos (antes se quedaba mudo).
+            - Ignora el error que llega después del resultado (fallo documentado del reconocedor de voz de Android).
 
             **v1.10.41 — El micro del asistente vuelve a funcionar como antes, SIN abrir el diálogo de voz de Google dentro de la app**
 
