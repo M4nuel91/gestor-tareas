@@ -67,8 +67,8 @@ jobs:
           BT="$ANDROID_HOME/build-tools/33.0.2"
           APK=platforms/android/app/build/outputs/apk/debug/app-debug.apk
           "$BT/zipalign" -f 4 "$APK" "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.47-debug.apk "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.47-debug.apk
+          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.48-debug.apk "$RUNNER_TEMP/alineada.apk"
+          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.48-debug.apk
           SHA1=$(keytool -list -v -keystore firma/gestor.keystore -alias gestor -storepass gestor2024 | grep 'SHA1:' | head -1)
           echo "SHA1 de la firma (para el OAuth de Gmail): $SHA1"
 
@@ -93,11 +93,18 @@ jobs:
       - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.10.47-ci
-          name: Gestor de Tareas v1.10.47 (debug)
+          tag_name: v1.10.48-ci
+          name: Gestor de Tareas v1.10.48 (debug)
           body: |
             APK generada automáticamente por GitHub Actions.
 
+
+            **v1.10.48 — Byte AGENTE: mueve por horas («de las 3 a las 5»), avisa de choques de horario y responde de memoria + micro sin internet honesto**
+
+            - Agente: «muéveme la reunión de las 3 a las 5» y «cancela el evento de las 2» ya funcionan (con y sin internet); al crear o mover, Byte te avisa si choca con otra cosa de tu agenda (sin bloquear: tú decides).
+            - Fechas: la IA ya no calcula fechas raras — «el jueves que viene» y parecidos los calcula el teléfono, siempre igual.
+            - Más humano: «qué conoces de mí», «te sabes mi nombre», «sabes dónde trabajo», «cuántos años tengo», «cuándo cumplo» y «quién es X» responden con lo que le contaste (funciona SIN internet); entiende «quién es Miguel Díaz Canel Bermúdez» aunque la regla aprendida sea corta; aprende «voy a cumplir 35 años el 20 de diciembre»; saludos cálidos con tu nombre y sin el listado robótico.
+            - Micro: si la red falla te lo dice AL INSTANTE (sin 3 reintentos en falso), y sin internet hace un solo intento; el aviso del botón HABLAR del widget ya no se repite dos veces.
 
             **v1.10.47 — Byte más humano y que entiende mejor al micro (tolerancia a errores) + arreglado el aviso de cómo enseñarle**
 

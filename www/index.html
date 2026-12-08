@@ -1229,7 +1229,7 @@ var OR_MOD=['inclusionai/ling-3.2-flash:free','baidu/ernie-5.5-flash-preview:fre
 var GQA=''; var GQB=''; /* v1.10.6: clave de Groq (console.groq.com, gratis sin tarjeta) por PARTES igual que las de Gemini; cuando las dos partes se completen, Groq va PRIMERO en la lista de intentos */
 var ASIST_MOD=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-flash-latest']; /* v1.10.6: los FLASH-LITE tienen 500 peticiones/dia de cuota gratis (los flash normales solo 20); gemini-3.5-flash retirado por Google el 8 oct 2026; con respaldo flash-latest */
 /* === v1.8.0: actualizacion automatica desde GitHub Releases === */
-var VER_APP='1.10.47';
+var VER_APP='1.10.48';
 /* v1.10.20: RESCATE de plugins. Si cordova.js cargo pero los cdp* no se engancharon
    al window (pasa en algunos WebView), los cargamos a mano desde plugins/ y los
    publicamos igual. Asi el dictado, los avisos y el widget vuelven a funcionar. */
@@ -4057,7 +4057,7 @@ function vistaAjustes(){
         '<span style="font-weight:700">Buscar actualizaciones al abrir <small style="font-weight:400;color:var(--sub);display:block">Comprueba cada vez que abres o vuelves a la app</small></span></label>'+
       '<button class="btn sec" id="a-actnow" style="margin-top:6px">🔎 Verificar ahora</button>'+
       '<div id="act-estado" style="font-size:12px;color:var(--sub);margin:8px 0 0"></div>'+
-      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.47</b></p></div>',
+      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.48</b></p></div>',
     cuenta: '<h2 class="sec">Cuenta</h2><div class="tar" style="display:flex;align-items:center;gap:12px">'+
       '<span class="avatar" style="width:46px;height:46px;font-size:19px;border-radius:14px;background:var(--pri)">'+esc(inicial(S.sesion))+'</span>'+
       '<div><div style="font-weight:800;font-size:17px">'+esc(S.sesion)+'</div>'+
@@ -6109,7 +6109,7 @@ function widgetVoz(){ /* v1.10.31: el micro del widget SIEMPRE acaba dictando de
         if(!cdpWidget.voz)return;
         cdpWidget.voz(function(v2){
           if(String(v2||'')!=='1')return;
-          try{if(S&&S.sesion){if(window.__vozAviso&&Date.now()-window.__vozAviso<20000)return; window.__vozAviso=Date.now(); /* v1.10.36: la carrera voz_pide duplicaba el aviso */ S.ui.vista='asist';chatPush({b:'\ud83c\udf99 Viniste del bot\u00f3n HABLAR del widget: te escucho\u2026 (si no te pide hablar, toca el micro de la barra de abajo)',ts:Date.now(),mod:'ia'});render();}}catch(eV){} /* v1.10.33: NUNCA silencio */
+          try{if(S&&S.sesion){if(window.__vozAviso&&Date.now()-window.__vozAviso<20000)return; try{var _ca=chatLoad(),_lm=_ca[_ca.length-1];if(_lm&&_lm.b&&_lm.b.indexOf("HABLAR del widget")>=0&&Date.now()-_lm.ts<60000)return;}catch(eVd){} window.__vozAviso=Date.now(); /* v1.10.36: la carrera voz_pide duplicaba el aviso */ /* v1.10.48: ademas no repite si el ultimo del chat ya es ese aviso (60 s) */ S.ui.vista='asist';chatPush({b:'\ud83c\udf99 Viniste del bot\u00f3n HABLAR del widget: te escucho\u2026 (si no te pide hablar, toca el micro de la barra de abajo)',ts:Date.now(),mod:'ia'});render();}}catch(eV){} /* v1.10.33: NUNCA silencio */
           asistDictaPronto(6); /* v1.10.31 */
         },function(){});
       },function(){});
@@ -6118,7 +6118,7 @@ function widgetVoz(){ /* v1.10.31: el micro del widget SIEMPRE acaba dictando de
     if(!cdpWidget.voz)return;
     cdpWidget.voz(function(v){
       if(String(v||'')!=='1')return;
-      try{if(S&&S.sesion){if(window.__vozAviso&&Date.now()-window.__vozAviso<20000)return; window.__vozAviso=Date.now(); /* v1.10.36: la carrera voz_pide duplicaba el aviso */ S.ui.vista='asist';chatPush({b:'\ud83c\udf99 Viniste del bot\u00f3n HABLAR del widget: te escucho\u2026 (si no te pide hablar, toca el micro de la barra de abajo)',ts:Date.now(),mod:'ia'});render();}}catch(eV){} /* v1.10.33: NUNCA silencio */
+      try{if(S&&S.sesion){if(window.__vozAviso&&Date.now()-window.__vozAviso<20000)return; try{var _ca=chatLoad(),_lm=_ca[_ca.length-1];if(_lm&&_lm.b&&_lm.b.indexOf("HABLAR del widget")>=0&&Date.now()-_lm.ts<60000)return;}catch(eVd){} window.__vozAviso=Date.now(); /* v1.10.36: la carrera voz_pide duplicaba el aviso */ /* v1.10.48: ademas no repite si el ultimo del chat ya es ese aviso (60 s) */ S.ui.vista='asist';chatPush({b:'\ud83c\udf99 Viniste del bot\u00f3n HABLAR del widget: te escucho\u2026 (si no te pide hablar, toca el micro de la barra de abajo)',ts:Date.now(),mod:'ia'});render();}}catch(eV){} /* v1.10.33: NUNCA silencio */
       asistDictaPronto(6); /* v1.10.31 */
     },function(){});
   }catch(e){}
@@ -6322,7 +6322,7 @@ function asistIA(txt,cb,ai){
   if(ai>=L.length){cb('','', 'reglas');return;} /* v1.10.6: nadie contesto -> offline */
   var it=L[ai],hoy=hoyISO();
   var nd=['domingo','lunes','martes','mi\u00e9rcoles','jueves','viernes','s\u00e1bado'][(new Date()).getDay()];
-  var sys='Eres Byte, el asistente de una app de tareas en espanol. Contestas SIEMPRE con un unico objeto JSON y nada mas, formato exacto: {"msg":"respuesta corta en espanol para el usuario","accion":{"tipo":"nada|crear|mover|completar|posponer|borrar|revisar_correo","idTarea":0,"titulo":"","fecha":"YYYY-MM-DD","hora":"HH:MM"}}. Reglas: HOY es '+hoy+' ('+nd+'); "ma\u00f1ana" es '+sumar(hoy,1)+'; calcula SIEMPRE la fecha desde HOY, NUNCA inventes fechas (as\u00ed "una tarea para ma\u00f1ana a las 10" sale con la fecha de verdad). tipo=crear para nuevas tareas (titulo y fecha/hora si se dicen, fecha YYYY-MM-DD). tipo=mover, completar, posponer o borrar: elige la tarea del contexto usando idTarea si puede, si no pone titulo con un fragmento exacto del titulo listado; si no sabe cual, msg pregunta por el nombre y tipo=nada. Si el usuario solo pregunta o saluda, tipo=nada. Si el usuario pide revisar su correo, tipo=revisar_correo. Si el usuario hace una pregunta GENERAL (no sobre sus tareas), responde en el msg con tu propio conocimiento y tipo=nada: no tienes internet para buscar nada nuevo; si no sabes algo, dilo con sinceridad. Nunca inventes tareas que no estan en el contexto. Sin comillas ni codigo alrededor del JSON.';
+  var sys='Eres Byte, el asistente de una app de tareas en espanol. Contestas SIEMPRE con un unico objeto JSON y nada mas, formato exacto: {"msg":"respuesta corta en espanol para el usuario","accion":{"tipo":"nada|crear|mover|completar|posponer|borrar|revisar_correo","idTarea":0,"titulo":"","fecha":"YYYY-MM-DD","hora":"HH:MM","horaDe":""}}. Reglas: HOY es '+hoy+' ('+nd+'); "ma\u00f1ana" es '+sumar(hoy,1)+'; en fecha usa YYYY-MM-DD SOLO para HOY (es '+hoy+') o manana (es '+sumar(hoy,1)+'); para CUALQUIER otra fecha relativa pon en fecha el texto TAL CUAL lo dijo el usuario (ej: "el jueves que viene", "el 20 de diciembre") y el telefono la calcula: NUNCA calcules fechas complicadas tu. tipo=crear para nuevas tareas (titulo y fecha/hora si se dicen). tipo=mover, completar, posponer o borrar: elige la tarea del contexto usando idTarea si puede, si no pone titulo con un fragmento exacto del titulo listado; si solo sabe la HORA del evento (ej: "el evento de las 2"), pon esa hora en horaDe (formato HH:MM) y deja titulo vacio; si no sabe cual, msg pregunta por el nombre y tipo=nada. Si el usuario solo pregunta o saluda, tipo=nada. Si el usuario pide revisar su correo, tipo=revisar_correo. Si el usuario hace una pregunta GENERAL (no sobre sus tareas), responde en el msg con tu propio conocimiento y tipo=nada: no tienes internet para buscar nada nuevo; si no sabes algo, dilo con sinceridad. Nunca inventes tareas que no estan en el contexto. Sin comillas ni codigo alrededor del JSON.';
   var url,hdr,bdy,preg='Hoy es '+hoy+' ('+nd+').'+String.fromCharCode(10)+'Contexto de las tareas:'+String.fromCharCode(10)+asistContexto()+String.fromCharCode(10)+String.fromCharCode(10)+'Mensaje del usuario: '+txt;
   if(it.pv==='groq'){
     /* v1.10.6: Groq, formato OpenAI; misma msima y JSON final {msg,accion} */
@@ -6466,7 +6466,15 @@ function asistDictarIntento(){
 function asistDictarSigue(motivo){
   if(!DICTI.vivo)return;
   try{DICTI.mots.push(motivo);}catch(e){}
-  if(DICTI.n<3){
+  var sinR2=false;try{sinR2=!navigator.onLine;}catch(eR2){}
+  if(/(red|internet|servidor|conexi)/i.test(String(motivo||''))){ /* v1.10.48: un fallo de RED NO se reintenta: aviso honesto al instante */
+    asistDictarFin();
+    var msgR='No pude escucharte: '+motivo+'. El dictado necesita internet (o, sin internet, la voz offline de Google instalada en el telefono). Mientras tanto, escribeme con el teclado.';
+    try{chatPush({b:msgR,ts:Date.now(),mod:'ia'});render();asistScroll();}catch(eMR){}
+    try{toast('Sin internet para el dictado');}catch(eTR){}
+    return;
+  }
+  if(DICTI.n<(sinR2?1:3)){ /* v1.10.48: sin internet UN solo intento (la voz offline no mejora reintentando) */
     try{toast('Intento '+(DICTI.n+1)+' de 3 ('+motivo+')\u2026');}catch(e){}
     clearTimeout(DICTI.timer);
     DICTI.timer=setTimeout(asistDictarIntento,DICTI.n===1?800:1600);
@@ -7120,6 +7128,7 @@ function asistCrear(txt){
   ASIST.lastT=t.id;
   ASIST.ultTarea=t.titulo; /* v1.10.29: para \u00aby tambi\u00e9n el s\u00e1bado\u00bb */
   var fC=t.fecha?' para el '+linda(t.fecha)+(t.hora?' a las '+t.hora:'')+'. El calendario se actualiza solo.':' en la bandeja (sin fecha).';
+  var chC=asistTxtChoque(t.fecha,t.hora,t.id);if(chC)fC+=chC+' Lo dej\u00e9 igual; si prefieres otra hora, dime.'; /* v1.10.48: aviso de choque, sin bloquear */
   return asistPk(['Listo, a\u00f1ad\u00ed \u00ab'+t.titulo+'\u00bb'+fC,'Hecho \ud83d\udcdd Te apunt\u00e9 \u00ab'+t.titulo+'\u00bb'+fC,'Ya est\u00e1 \u00ab'+t.titulo+'\u00bb en tu lista'+fC]); /* v1.10.47: no repite siempre la misma frase */
 }
 function asistLista(dias){
@@ -7201,7 +7210,74 @@ function asistHuecoHora(){
   pend.sort(function(a,b){return (RANK[a.pri]||1)-(RANK[b.pri]||1);});
   return 'Para tu hueco te sugiero lo m\u00e1s urgente de hoy: \u00ab'+pend[0].titulo+'\u00bb'+(pend[0].hora?' ('+pend[0].hora+')':' (sin hora)')+'.';
 }
-function asistMueve(txt){
+/* ===== v1.10.48: agente — helpers (fechas/choques/horas los decide el CODIGO, nunca el LLM) ===== */
+function asistHoraHz(h){var s=String(h||'').trim();if(/^\d{1,2}:\d{2}$/.test(s)){var p=s.split(':');return ('0'+p[0]).slice(-2)+':'+p[1];}return s;}
+function asistHoraCasa(a,b){ /* v1.10.48: "las 2" casa con 02:00 o 14:00 (exacto primero) */
+  a=asistHoraHz(a);b=asistHoraHz(b);
+  if(a===b)return true;
+  if(!/^\d{2}:\d{2}$/.test(a)||!/^\d{2}:\d{2}$/.test(b))return false;
+  var pa=a.split(':'),pb=b.split(':');
+  return (+pa[0])%12===(+pb[0])%12&&pa[1]===pb[1];
+}
+function asistHorasDe(n){ /* horas explicitas del texto: "de las 3", "a las 5:30", "de las 2 de la tarde" */
+  n=String(n||'');
+  var out={de:'',a:''},m,re=/\b(de|a)\s+las?\s+(\d{1,2})(?::(\d{2}))?(?=\s|$)/g;
+  while((m=re.exec(n))){
+    var hh2=+m[2],mm2=m[3]||'00';
+    if(hh2>23)continue;
+    var mod=n.slice(m.index+m[0].length,m.index+m[0].length+22);
+    if(/(tarde|noche)/.test(mod)&&hh2<12)hh2+=12;
+    var vs=('0'+hh2).slice(-2)+':'+mm2;
+    if(m[1]==='de'&&!out.de)out.de=vs;else if(m[1]==='a'&&!out.a)out.a=vs;
+  }
+  return (out.de||out.a)?out:null;
+}
+function asistTxtChoque(fecha,hora,exclId){ /* aviso humano de choque de horario (usa conflictoDe existente) — NUNCA bloquea */
+  try{
+    if(!fecha||!hora)return '';
+    var c=conflictoDe(fecha,hora,60,exclId);
+    if(!c)return '';
+    var mas=tareasDeDia(fecha).filter(function(x){return x.id!==exclId&&x.id!==c.id&&!x.hecha&&x.hora&&Math.abs(horaMinutos(x.hora)-horaMinutos(hora))<60;});
+    return ' Ojo: a esa hora ya tienes \u00ab'+c.titulo+'\u00bb'+(mas.length>1?' (y '+(mas.length-1)+' m\u00e1s)':'')+'.';
+  }catch(eCh){return '';}
+}
+function asistNombreDe(){ /* el nombre que le contaron (memoria: "Te llamas X") */
+  try{
+    var M=(S.aprendido&&S.aprendido.memoria)||[];
+    for(var i=0;i<M.length;i++){var mm=/^Te llamas (.+)$/.exec(M[i].txt||'');if(mm){var nb2=mm[1].trim();return nb2.charAt(0).toUpperCase()+nb2.slice(1);}}
+  }catch(eNb){}
+  return '';
+}
+function asistMuevePorHora(txt,hs){ /* v1.10.48: "mueveme la reunion de las 3 a las 5" — hallar la tarea POR HORA y cambiarle la hora */
+  var n=norm(txt),cands=[];
+  var frag=n.replace(/^.*?\b(?:mueveme|muevelo|muevela|mueve|mover|pasame|pasala|pasalo|pasar|cambiame|cambiala|cambialo|cambia|corremela|correme|empuja|lleva|llevar|mudar)\b\s*/,'')
+    .replace(/\bde\s+las?\s+\d{1,2}(?::\d{2})?\b.*$/,'').replace(/^(?:la|el|los|las|una|un)\s+/,'').replace(/^(?:tarea|evento|reunion)\s+/,'').trim();
+  var pool=(U().tareas||[]).filter(function(x){return !(x.rep?repHechoHoy(x):x.hecha);});
+  if(frag&&frag.length>=3){
+    pool.forEach(function(x){if(x.hora&&asistHoraHz(x.hora)===hs.de&&norm(x.titulo).indexOf(frag)>=0)cands.push(x);});
+    if(!cands.length)pool.forEach(function(x){if(norm(x.titulo).indexOf(frag)>=0)cands.push(x);});
+  }
+  if(!cands.length){
+    [hoyISO(),sumar(hoyISO(),1)].forEach(function(f){
+      tareasDeDia(f).forEach(function(x){if(x.hora&&asistHoraHz(x.hora)===hs.de&&cands.indexOf(x)<0)cands.push(x);});
+    });
+  }
+  if(!cands.length){ /* v1.10.48: sin hora exacta, "las 2" tambien casa con 14:00 */
+    pool.forEach(function(x){if(x.hora&&asistHoraCasa(x.hora,hs.de)&&norm(x.titulo).indexOf(frag)>=0&&cands.indexOf(x)<0)cands.push(x);});
+    [hoyISO(),sumar(hoyISO(),1)].forEach(function(f){
+      tareasDeDia(f).forEach(function(x){if(x.hora&&asistHoraCasa(x.hora,hs.de)&&cands.indexOf(x)<0)cands.push(x);});
+    });
+  }
+  if(!cands.length)return 'No encuentro nada a las '+hs.de+' para moverlo a las '+hs.a+'. Dime el nombre de la tarea.';
+  if(cands.length>1)return 'Tienes '+cands.length+' cosas a las '+hs.de+': '+cands.slice(0,4).map(function(x){return '\u00ab'+x.titulo+'\u00bb';}).join(', ')+'. \u00bfCu\u00e1l muevo?';
+  var t=cands[0],nom=t.titulo;
+  t.hora=hs.a;t.inbox=false;guardar();ASIST.lastT=t.id;
+  var chH=asistTxtChoque(t.fecha,t.hora,t.id);
+  return 'Listo, \u00ab'+nom+'\u00bb ahora es a las '+t.hora+(t.fecha?' del '+linda(t.fecha):'')+'.'+chH+(chH?' \u00bfLo dejo as\u00ed o le doy otra hora?':'');
+}function asistMueve(txt){
+  var nMv=norm(txt),hsMv=asistHorasDe(nMv);
+  if(hsMv&&hsMv.de&&hsMv.a)return asistMuevePorHora(txt,hsMv); /* v1.10.48: mover POR HORA */
+
   var pf;
   try{pf=parseNatural(txt);}catch(e){pf=null;}
   if(!pf||!pf.fecha)return '\u00bfPara qu\u00e9 d\u00eda? Por ejemplo: \u00abmueve comprar pan para el viernes\u00bb.';
@@ -7211,6 +7287,7 @@ function asistMueve(txt){
     var hds=tareasDeDia(hoyISO()).filter(function(x){return !(x.rep?repHechoHoy(x):x.hecha);});
     if(!hds.length)msj='Hoy no tienes tareas pendientes para mover.';
     else if(hds.length===1){hds[0].fecha=pf.fecha;hds[0].inbox=false;guardar();ASIST.lastT=hds[0].id;msj='Listo, mov\u00ed \u00ab'+hds[0].titulo+'\u00bb para el '+linda(pf.fecha)+'.';}
+      msj+=asistTxtChoque(pf.fecha,hds[0].hora,hds[0].id);if(msj.indexOf('Ojo:')>=0)msj+=' \u00bfLo dejo as\u00ed o le doy otra hora?'; /* v1.10.48 */
     else msj='Tienes '+hds.length+' tareas hoy ('+hds.slice(0,4).map(function(x){return x.titulo;}).join(', ')+'). Dime cu\u00e1l muevo.';
   } else {
     var t=asistFragmento(frag);
@@ -7220,6 +7297,7 @@ function asistMueve(txt){
     } else {
       var nom=t.titulo;t.fecha=pf.fecha;t.inbox=false;guardar();ASIST.lastT=t.id;
       msj='Listo, mov\u00ed \u00ab'+nom+'\u00bb para el '+linda(pf.fecha)+(t.hora?' a las '+t.hora:'')+'. El evento del calendario se actualiza solo.';
+      var chM2=asistTxtChoque(pf.fecha,t.hora,t.id);msj+=chM2;if(chM2)msj+=' \u00bfLo dejo as\u00ed o le doy otra hora?'; /* v1.10.48 */
     }
   }
   return msj;
@@ -7229,7 +7307,7 @@ function asistReglas(txt,nota){
   var r={b:'',ts:Date.now(),mod:'reglas'};
   var dice=function(list){for(var i=0;i<list.length;i++)if(n.indexOf(list[i])>=0)return true;return false;};
   var accionCrea=dice(['crea','crear','creame','agrega','agregame','agregar','anade','anademe','anadir','apunta','apuntame','anota','ponme','recordame','recuerdame','nueva tarea','nuevo recordatorio','quiero una tarea','quiero agendar','quiero apuntar','necesito','tengo que','hay que','no olvide','no olvidar','recordatorio','meteme','hazme una','apuntame','anotame','no olvides','no olvidemos','acuerdate','acordate','agendame','planifica','planificame','organizame','apuntalo','anotalo','recuerdame de','acuerdame','apuntar que','anotar que']); /* v1.10.16 + v1.10.29: vocabulario hablado */
-  var accionBorra=dice(['borra','borrame','elimina','eliminame','quita','quitame','saca','sacame','descarta','desecha','tacha']); /* v1.10.16 */
+  var accionBorra=dice(['borra','borrame','elimina','eliminame','quita','quitame','saca','sacame','descarta','desecha','tacha','cancela','cancelar','anula','anular']); /* v1.10.16 */
   var accionCompleta=dice(['completa','completar','termina','terminar','terminada','marca como hecha','marcada','ya hice','ya lo hice','ya  esta hecha','hazla','acabe','termine','realice','cumplida','ya la hice','ya esta lista','quedo lista','marcar','marcala','marcarla','marcalo','marcame','darla por hecha','dala por hecha','dar por hecha','darle por hecha','darsela por hecha' /* v1.10.38 */]); /* v1.10.16 */
   var accionMueve=dice(['mueve','mover','muevelo','muevela','pasala','pasalo','pasar','cambiala','cambialo','cambiar','corremela','empuja','lleva','llevar','mudar']); /* v1.10.16 */
   var accionPospone=dice(['pospone','posponer','pospongamos','mas tarde','otro dia','para despues','luego','mas ratito']); /* v1.10.16 */
@@ -7296,7 +7374,8 @@ function asistReglas(txt,nota){
     r.b=pk(['\u00a1Hasta luego! \ud83d\ude4b Aqu\u00ed me quedo cuidando tus tareas.','Chao \ud83d\ude4b Si se te olvida algo, dime \u00ab\u00bfqu\u00e9 tengo hoy?\u00bb cuando vuelvas.','Nos vemos \ud83d\ude0e Deja todo apuntado y tranquilo.']);
   }
   else if(dice(['hola','holi','buenas','buenos dias','buenas tardes','buenas noches','que tal','saludos','que mas','hey byte','epa','que bola','oye','ey byte','aso','que pasa','dime byte','estas ahi','alguien hay','tuki','wao','brutal','en hora buena','que vola','ki bola'])&&n.length<40){ /* v1.10.33: aun mas saludos (y cubanos) */
-    r.b=pk(['\u00a1Hola, aqu\u00ed Byte \ud83e\udd16 Dime qu\u00e9 necesitas: listar (\u00ab\u00bfqu\u00e9 tengo hoy?\u00bb), crear, mover, completar, borrar o un resumen.','\u00a1Epa! \ud83e\udd16 Aqu\u00ed estoy. Dime una orden o preg\u00fantame \u00ab\u00bfqu\u00e9 tengo hoy?\u00bb.','\u00a1Hola! \ud83e\udd16 Esc\u00fachame: tareas, correos (\u00abmis correos\u00bb), resumen del d\u00eda, o ens\u00e9\u00f1ame algo y lo aprendo.','\u00a1Qu\u00e9 bola, '+(S.sesion||'')+'! \ud83e\udd16 Aqu\u00ed sigo, dime qu\u00e9 hacemos.',(new Date().getHours()<12?'\u00a1Buenos d\u00edas!':(new Date().getHours()<19?'\u00a1Buenas tardes!':'\u00a1Buenas noches!'))+' \ud83e\udd16 \u00bfEmpezamos por \u00ab\u00bfqu\u00e9 tengo hoy?\u00bb?']);
+    var asNom=asistNombreDe(),asNN=asNom?', '+asNom:''; /* v1.10.48: saludos cálidos con tu nombre */
+    r.b=pk(['\u00a1Hola'+asNN+'! \ud83e\udd16 Aqu\u00ed estoy, \u00bfqu\u00e9 hacemos hoy?','\u00a1Epa'+asNN+'! \ud83e\udd16 Te escucho, dime.','\u00a1Qu\u00e9 bola'+asNN+'! \ud83e\udd16 \u00bfC\u00f3mo va? \u00bfTe apunto algo?',(new Date().getHours()<12?'\u00a1Buenos d\u00edas'+asNN+'! \u00bfC\u00f3mo amaneciste?':(new Date().getHours()<19?'\u00a1Buenas tardes'+asNN+'! \u00bfC\u00f3mo va todo?':'\u00a1Buenas noches'+asNN+'! \u00bfDejamos algo apuntado para ma\u00f1ana?'))+' \ud83e\udd16','\u00a1Aqu\u00ed Byte'+asNN+'! \ud83e\udd16 Si quieres, dime \u00ab\u00bfqu\u00e9 tengo hoy?\u00bb y te lo resumo.']);
   }
   else if(dice(['gracias','grax','genial buena','muy bien byte','perfecto byte','buen trabajo'])&&n.length<34){
     r.b=pk(['\u00a1Para eso estoy! \ud83e\udd16 M\u00e1ndame otra orden cuando quieras.','\u00a1A la orden! \ud83d\ude4c Aqu\u00ed sigo cuando me necesites.','De nada \ud83d\ude0a Esa es mi labor: que no se te escape nada.']);
@@ -7328,13 +7407,20 @@ function asistReglas(txt,nota){
     var frag=n.replace(/^(?:borra|borrame|elimina|eliminame|quita|quitame|saca|sacame)\s*/,'').replace(/^(?:la|el|los|las|una|un)\s+(?:tarea\s+)?/,'').replace(/^(?:tarea\s+)(?:de\s+)?/,'').replace(/^(?:de\s+)/,'');
     var tb=asistFragmento(frag);
     if(!tb){
-      var sugB=asistDime(n);
+      var hsb=asistHorasDe(n),candsB=[],hechoB=false; /* v1.10.48: "cancela el evento de las 2" - buscar POR HORA */
+      if(hsb&&hsb.de){
+        [hoyISO(),sumar(hoyISO(),1)].forEach(function(f){tareasDeDia(f).forEach(function(x){if(x.hora&&asistHoraHz(x.hora)===asistHoraHz(hsb.de)&&!(x.rep?repHechoHoy(x):x.hecha)&&candsB.indexOf(x)<0)candsB.push(x);});});
+        if(!candsB.length)[hoyISO(),sumar(hoyISO(),1)].forEach(function(f){tareasDeDia(f).forEach(function(x){if(x.hora&&asistHoraCasa(x.hora,hsb.de)&&!(x.rep?repHechoHoy(x):x.hecha)&&candsB.indexOf(x)<0)candsB.push(x);});});
+        if(candsB.length===1){var tB=candsB[0];confirmar('Borrar tarea','\u00bfBorrar \u00ab'+tB.titulo+'\u00bb (el de las '+tB.hora+')? Esta acci\u00f3n no se puede deshacer.',{icono:'\ud83e\udd16',si:'S\u00ed, borrar'},function(ok){if(ok)eliminar(tB.id);});r.b='\u00bfBorro \u00ab'+tB.titulo+'\u00bb (el de las '+tB.hora+')? Conf\u00edrmalo en el di\u00e1logo.';hechoB=true;}
+        else if(candsB.length>1){r.b='Tienes '+candsB.length+' cosas a las '+hsb.de+': '+candsB.slice(0,4).map(function(x){return '\u00ab'+x.titulo+'\u00bb';}).join(', ')+'. \u00bfCu\u00e1l borro?';hechoB=true;}
+      }
+      var sugB=(hechoB?null:asistDime(n));
       var ambB=ASIST.amb||[];ASIST.amb=null;
-      if(sugB){
+      if(!hechoB&&sugB){
         confirmar('Borrar tarea','\u00bfBorrar \u00ab'+sugB.titulo+'\u00bb? Esta acci\u00f3n no se puede deshacer.',{icono:'\ud83e\udd16',si:'S\u00ed, borrar'},function(ok){if(ok)eliminar(sugB.id);});
         r.b='\u00bfSer\u00e1 que dices \u00ab'+sugB.titulo+'\u00bb? Te pregunto en el di\u00e1logo: confirma ah\u00ed si es esa.';
       }
-      else r.b='No encontr\u00e9 la tarea.'+(ambB.length?' Coinciden varias: '+ambB.slice(0,4).map(function(x){return '\u00ab'+x.titulo+'\u00bb';}).join(', ')+'. Dime el nombre completo.':' Escribe su nombre o di \u00abayuda\u00bb y te explico.');
+      else if(!hechoB)r.b='No encontr\u00e9 la tarea.'+(ambB.length?' Coinciden varias: '+ambB.slice(0,4).map(function(x){return '\u00ab'+x.titulo+'\u00bb';}).join(', ')+'. Dime el nombre completo.':' Escribe su nombre o di \u00abayuda\u00bb y te explico.');
     } else {
       confirmar('Borrar tarea','\u00bfBorrar \u00ab'+tb.titulo+'\u00bb? Esta acci\u00f3n no se puede deshacer.',{icono:'\ud83e\udd16',si:'S\u00ed, borrar'},function(ok){if(ok)eliminar(tb.id);});
       r.b='\u00bfBorro \u00ab'+tb.titulo+'\u00bb? Conf\u00edmalo en el di\u00e1logo.';
@@ -7445,7 +7531,7 @@ function asistReglas(txt,nota){
     r.b=asistLista(1);
   }
   else{
-    var sug=asistDime(n);
+    var sug=(/^(sabes|quien|conoces|te sabes|que es|que sabes|que conoces|que te sabes)\b/.test(n)?null:asistDime(n)); /* v1.10.48: a preguntas de personas/memoria NO se le sugiere una tarea */
     ASIST.noEnt=n; /* v1.10.33: si Manuel explica a continuacion, aprendeAutoRama lo captura */
     if(sug){
       r.b='Eso no lo termin\u00e9 de captar \ud83d\ude17 \u00bfte refieres a \u00ab'+sug.titulo+'\u00bb? Prueba: \u00abcompleta la tarea '+sug.titulo+'\u00bb, \u00abmueve '+sug.titulo+' para el viernes\u00bb o \u00abborra la tarea '+sug.titulo+'\u00bb.'; /* v1.10.33 */
@@ -7468,14 +7554,23 @@ function asistEjecutar(tipo,acc){
   if(tipo==='crear'){
     var tt=String(acc.titulo||'').trim()||'Nueva tarea';
     var nf=/^\d{4}-\d{2}-\d{2}$/.test(acc.fecha||'')?acc.fecha:'';
+    if(!nf&&acc.fecha){try{var pfr=parseNatural('para '+acc.fecha);if(pfr&&pfr.fecha)nf=pfr.fecha;}catch(ePf){}} /* v1.10.48: la IA devuelve la fecha TAL CUAL ("el jueves que viene"): la calcula el telefono */
     var nh=/^\d{1,2}:\d{2}$/.test(acc.hora||'')?(String(acc.hora).length===4?'0'+acc.hora:acc.hora):'';
     var t={id:U().seq++,titulo:tt,nota:'',fecha:nf,hora:nh,rec:'',recHora:'',principal:'',tipo:'mio',participantes:[],audio:'',audioDur:0,dur:0,pri:'normal',rep:acc.rep||'',repFin:'',repHechas:{},subs:[],tags:[],inbox:!nf,hecha:false,creada:hoyISO(),cumplida:''};
     U().tareas.push(t);guardar();ASIST.lastT=t.id;
-    return {extra:'Listo, cre\u00e9 \u00ab'+tt+'\u00bb'+(nf?' para el '+linda(nf)+(nh?' a las '+nh:'')+'.':' (en la bandeja).'),joy:true};
+    return {extra:'Listo, creé «'+tt+'»'+(nf?' para el '+linda(nf)+(nh?' a las '+nh:'')+'.':' (en la bandeja).')+asistTxtChoque(nf,nh,t.id),joy:true}; /* v1.10.48: aviso de choque */
   }
   if(tipo==='mover'||tipo==='completar'||tipo==='posponer'||tipo==='borrar'){
     var t=acc.idTarea?porId(+acc.idTarea):null;
     if(!t)t=asistFragmento(acc.titulo||'');
+    if(!t&&!acc.titulo&&acc.horaDe&&/^\d{1,2}:\d{2}$/.test(acc.horaDe)){ /* v1.10.48: buscar POR HORA (hoy, luego manana) */
+      var hd=String(acc.horaDe).length===4?'0'+acc.horaDe:acc.horaDe,candsH=[];
+      [hoyISO(),sumar(hoyISO(),1)].forEach(function(f){
+        tareasDeDia(f).forEach(function(x){if(x.hora&&asistHoraHz(x.hora)===asistHoraHz(hd)&&!(x.rep?repHechoHoy(x):x.hecha)&&candsH.indexOf(x)<0)candsH.push(x);});
+      });
+      if(candsH.length===1)t=candsH[0];
+      else if(candsH.length>1)return {extra:'Tienes '+candsH.length+' cosas a las '+asistHoraHz(hd)+': '+candsH.slice(0,4).map(function(x){return '«'+x.titulo+'»';}).join(', ')+'. ¿Cuál?'};
+    }
     if(!t){
       var amb=(ASIST.amb||[]);ASIST.amb=null;
       if(tipo==='mover'&&!acc.titulo&&!amb.length&&acc.fecha){
@@ -7491,7 +7586,9 @@ function asistEjecutar(tipo,acc){
       t.fecha=nf;t.inbox=false;
       if(/^\d{1,2}:\d{2}$/.test(acc.hora||''))t.hora=acc.hora;
       guardar();
-      return {extra:asistPk(['Listo, mov\u00ed \u00ab'+nom+'\u00bb para el '+linda(nf)+(t.hora?' a las '+t.hora:'')+'.','Hecho, \u00ab'+nom+'\u00bb ahora vive el '+linda(nf)+(t.hora?' a las '+t.hora:'')+'.'])}; /* v1.10.47 */
+      guardar();
+      var chMv=asistTxtChoque(nf,t.hora,t.id); /* v1.10.48: aviso de choque tras mover */
+      return {extra:asistPk(['Listo, moví «'+nom+'» para el '+linda(nf)+(t.hora?' a las '+t.hora:'')+'.','Hecho, «'+nom+'» ahora vive el '+linda(nf)+(t.hora?' a las '+t.hora:'')+'.'])+chMv+(chMv?' ¿Lo dejo así o le doy otra hora?':'')};
     }
     if(tipo==='completar'){
       var nom=t.titulo;marcarEstado(t);
@@ -7747,16 +7844,61 @@ function asistMemoriaRama(txt){ /* v1.10.30: Byte amigo \u2014 apunta tus gustos
   else if((m=/\bvivo\s+en\s+(.{2,60})/.exec(n)))frase='Vives en '+m[1];
   else if((m=/\bestudio\s+(.{3,80})/.exec(n)))frase='Estudias '+m[1];
   else if((m=/\btengo\s+(\d{1,2})\s+anos\b/.exec(n)))frase='Tienes '+m[1]+' a\u00f1os';
+  else if((m=/\b(?:voy a cumplir|cumplo|cumplire)\s+(\d{1,2})\s+anos\b(?:\s+(?:el|para el)\s+(.{2,30}))?/.exec(n)))frase='Cumples '+m[1]+' años'+(m[2]?' el '+m[2]:''); /* v1.10.48: "voy a cumplir 35 anos el 20 de diciembre" */
   else if((m=/\bmi\s+(mama|papa|hermana|hermano|hijo|hija|esposa|esposo|novia|novio|jefe|jefa|amigo|amiga|prima|primo)\s+(?:se\s+llama\s+|es\s+|se\s+llama|)(.{2,40})/.exec(n)))frase='Tu '+m[1]+' se llama '+m[2];
   if(!frase)return false;
   frase=frase.replace(/[?!.]+$/,'').trim();
   var nn=norm(frase);
-  if(M.some(function(x){return norm(x.txt)===nn;}))return false; /* ya lo apunt\u00e9 */
+  if(M.some(function(x){var xn=norm(x.txt);if(xn===nn)return true;if(nn.length>=10&&xn.length>=10&&(xn.indexOf(nn)>=0||nn.indexOf(xn)>=0))return true;return false;}))return false; /* ya lo apunté (v1.10.48: tambien si uno contiene al otro) */
   M.push({txt:frase,ts:Date.now(),usos:0});
   if(M.length>100)A.memoria=M.slice(-100);
   guardar();
   dije({b:'Apuntado \ud83e\udde0: '+frase+'. Me lo s\u00e9 de memoria. Preg\u00fantame \u00abqu\u00e9 sabes de m\u00ed\u00bb cuando quieras.',ts:Date.now(),mod:'ia',j:1});
   return true;
+}
+function asistMemoriaPreguntaRama(txt){ /* v1.10.48: preguntas de memoria y "quien es X" — SIEMPRE local, con y sin internet */
+  var A=S.aprendido;if(!A)return false;if(!A.memoria)A.memoria=[];
+  var M=A.memoria,n=norm(txt).replace(/[\u00bf?!\u00a1.,;:'"]/g,' ').replace(/\s+/g,' ').trim();
+  if(!M.length)return false; /* sin memoria no roba nada: cae al flujo normal */
+  function dije(m){asistHabla(m.b,m);chatPush(m);render();asistScroll();}
+  var mp2=/^(?:quien|sabes quien)\s+(?:es|era|fue)\s+(.+)$/.exec(n)||/^conoces a\s+(.+)$/.exec(n);
+  if(mp2){ /* "quien es X" / "sabes quien es X" / "conoces a X" — buscar en la memoria */
+    var nom=mp2[1].trim();
+    if(nom&&nom.length>=3&&nom!=='eres'&&nom!=='byte'){
+      var ps=nom.split(' ').filter(function(w){return w.length>=3;});
+      var hits=[];
+      M.forEach(function(x){var w=norm(x.txt).split(/[^a-z0-9]+/);var k=ps.filter(function(p){return w.indexOf(p)>=0;}).length;if(k&&k===ps.length)hits.push(x.txt);});
+      if(!hits.length)ps.forEach(function(p){M.forEach(function(x){var w=norm(x.txt).split(/[^a-z0-9]+/);if(w.indexOf(p)>=0&&hits.indexOf(x.txt)<0)hits.push(x.txt);});});
+      if(hits.length){dije({b:'Por lo que me has contado: '+hits.slice(0,2).map(function(x){return '\u00ab'+x+'\u00bb';}).join(' · ')+'. \ud83e\udde0',ts:Date.now(),mod:'ia'});return true;}
+      return false; /* nada en la memoria: sigue el flujo (reglas aprendidas / IA) */
+    }
+  }
+  var res='';
+  if(/^(?:que|que cosas)\s+(?:sabes|conoces|recuerdas)\s+(?:de|sobre)\s*mi\b/.test(n)||/^que te sabes(?:\s+de\s*mi)?\b/.test(n)||/^mis gustos\b/.test(n)||/^cuales son mis gustos\b/.test(n)){
+    res='Esto es lo que me sé de ti: \ud83e\udde0\n'+M.map(function(x,i){return (i+1)+'. '+x.txt;}).join('\n')+'\n(Dime \u00abolvida lo que sabes de mi\u00bb y se me olvida todo.)';
+  }
+  else if(/^(?:como me llamo yo|como me llamo|te sabes mi nombre|sabes mi nombre|cual es mi nombre|sabes quien soy)\b/.test(n)){
+    var nm='';for(var i1=0;i1<M.length;i1++){if(/^Te llamas /.test(M[i1].txt)){nm=M[i1].txt;break;}}
+    res=nm?('\u00a1Claro! '+nm+', me lo enseñaste tú. \ud83d\ude0a'):'Todavía no me has dicho tu nombre. Dime \u00abme llamo...\u00bb y lo apunto. \ud83e\udde0';
+  }
+  else if(/^(?:sabes donde trabajo|sabes donde laboro|donde trabajo yo|donde trabajo|donde laboro)\b/.test(n)){
+    var tr='';for(var i2=0;i2<M.length;i2++){if(/^Trabajas en /.test(M[i2].txt)){tr=M[i2].txt;break;}}
+    res=tr?(tr+'. \ud83e\udde0'):'No me has dicho dónde trabajas. Cuéntame \u00abtrabajo en...\u00bb y lo apunto. \ud83e\udde0';
+  }
+  else if(/^(?:cuantos anos tengo|que edad tengo)\b/.test(n)){
+    var ed='';for(var i3=0;i3<M.length;i3++){if(/^Tienes \d/.test(M[i3].txt)){ed=M[i3].txt;break;}}
+    res=ed?(ed+'. \ud83e\udde0'):'No me has dicho tu edad. Dime \u00abtengo N años\u00bb y lo apunto. \ud83e\udde0';
+  }
+  else if(/^(?:cuando cumplo anos|cuando es mi cumpleanos|cuando cumplo)\b/.test(n)){
+    var cp='';for(var i4=0;i4<M.length;i4++){if(/^(?:Tu cumpleaños|Cumples )/.test(M[i4].txt)){cp=M[i4].txt;break;}}
+    res=cp?(cp+'. \ud83c\udf82'):'No me has dicho tu cumpleaños. Dime \u00abmi cumpleaños es...\u00bb y lo apunto. \ud83c\udf82';
+  }
+  else if(/^(?:cual es mi color favorito|que color me gusta)\b/.test(n)){
+    var co='';for(var i5=0;i5<M.length;i5++){if(/^Tu color favorito/.test(M[i5].txt)){co=M[i5].txt;break;}}
+    res=co?(co+' \ud83c\udfa8'):'No me has dicho tu color favorito. Dime \u00abmi color favorito es...\u00bb y lo apunto. \ud83e\udde0';
+  }
+  else return false;
+  dije({b:res,ts:Date.now(),mod:'ia'});return true;
 }
 function ensPista(mr,txt){ /* v1.10.30: Byte predice \u2014 si no entendi\u00f3, recuerda algo relacionado que le contaron */
   try{
@@ -7793,6 +7935,16 @@ function ensenaEjecuta(txt){ /* v1.10.29: si el texto casa una regla aprendida, 
   if(!hit){ /* v1.10.47: el micro a veces escribe mal: casar por parecido (el match exacto va primero) */
     (A.reglas||[]).some(function(x){var qn3=norm(x.q).replace(/^(?:cuando\s+(?:te\s+)?(?:diga|preguntes|pregunte)|cuando\s+yo\s+diga)\s+/,'').replace(/\s*[,:;]?\s*(?:me|le|te|lo|la|les)\s*$/,'').replace(/[,:!?.]+$/,'');
       if(qn3&&qn3.length>=4&&asistCasaDifuso(qn3,n,0.85)){hit=x;return true;}return false;});
+  }
+  if(!hit){ /* v1.10.48: nombres completos — "quien es miguel diaz canel bermudez" casa la regla "quien es diaz canel" (por nucleo y por palabras en orden) */
+    (A.reglas||[]).some(function(x){
+      var qn2=norm(x.q).replace(/^(?:cuando\s+(?:te\s+)?(?:diga|preguntes|pregunte)|cuando\s+yo\s+diga)\s+/,'').replace(/\s*[,:;]?\s*(?:me|le|te|lo|la|les)\s*$/,'').replace(/[,:!?.]+$/,'');
+      var core=qn2.replace(/^(?:quien|que)\s+(?:es|sabe[sd]?)\s+/,'').trim();
+      if(core!==qn2&&core.length>=3&&n.indexOf(core)>=0){hit=x;return true;}
+      var ps=qn2.split(' ').filter(function(w){return w.length>=4;});
+      if(ps.length>=2){var pos2=0,ok2=true;ps.forEach(function(p){if(!ok2)return;var i2=n.indexOf(p,pos2);if(i2<0)ok2=false;else pos2=i2+p.length;});if(ok2){hit=x;return true;}}
+      return false;
+    });
   }
   if(!hit)return txt;
   hit.usos=(hit.usos||0)+1;guardar();
@@ -7895,6 +8047,7 @@ function asistManda(txt,prof){ /* v1.10.29: prof = profundidad al ejecutar regla
   try{if(corEnviaRama(txt))return;}catch(e0c){} /* v1.10.28: enviar correo, SIEMPRE local */
   try{if(asistContactosRama(txt))return;}catch(e0d){}
   try{if(asistMemoriaRama(txt))return;}catch(e0e){} /* v1.10.30: Byte amigo \u2014 gustos y recuerdos */ /* v1.10.28: contactos, SIEMPRE local */
+  try{if(asistMemoriaPreguntaRama(txt))return;}catch(e0g){} /* v1.10.48: "quien es X" y preguntas de memoria, SIEMPRE local */
   if(modo!=='ia'){
     var mr=ensPista(asistReglas(txt,false),txt); /* v1.10.35: Solo en linea + sin internet NO bloquea las ordenes locales (tareas, hora, aprendido, chistes...): solo avisa si no capto la frase */
     if(/^Eso no lo (?:termin|capt)/.test(mr.b)){var ria=ensIARespuesta(txt);if(ria){var mia={b:ria,ts:Date.now(),mod:'ia'};asistHabla(mia.b,mia);chatPush(mia);render();asistScroll();return;}} /* v1.10.38: cache de la IA sin internet */
