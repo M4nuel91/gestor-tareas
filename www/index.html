@@ -1229,7 +1229,7 @@ var OR_MOD=['inclusionai/ling-3.2-flash:free','baidu/ernie-5.5-flash-preview:fre
 var GQA=''; var GQB=''; /* v1.10.6: clave de Groq (console.groq.com, gratis sin tarjeta) por PARTES igual que las de Gemini; cuando las dos partes se completen, Groq va PRIMERO en la lista de intentos */
 var ASIST_MOD=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-flash-latest']; /* v1.10.6: los FLASH-LITE tienen 500 peticiones/dia de cuota gratis (los flash normales solo 20); gemini-3.5-flash retirado por Google el 8 oct 2026; con respaldo flash-latest */
 /* === v1.8.0: actualizacion automatica desde GitHub Releases === */
-var VER_APP='1.10.48';
+var VER_APP='1.10.49';
 /* v1.10.20: RESCATE de plugins. Si cordova.js cargo pero los cdp* no se engancharon
    al window (pasa en algunos WebView), los cargamos a mano desde plugins/ y los
    publicamos igual. Asi el dictado, los avisos y el widget vuelven a funcionar. */
@@ -4057,7 +4057,7 @@ function vistaAjustes(){
         '<span style="font-weight:700">Buscar actualizaciones al abrir <small style="font-weight:400;color:var(--sub);display:block">Comprueba cada vez que abres o vuelves a la app</small></span></label>'+
       '<button class="btn sec" id="a-actnow" style="margin-top:6px">🔎 Verificar ahora</button>'+
       '<div id="act-estado" style="font-size:12px;color:var(--sub);margin:8px 0 0"></div>'+
-      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.48</b></p></div>',
+      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.49</b></p></div>',
     cuenta: '<h2 class="sec">Cuenta</h2><div class="tar" style="display:flex;align-items:center;gap:12px">'+
       '<span class="avatar" style="width:46px;height:46px;font-size:19px;border-radius:14px;background:var(--pri)">'+esc(inicial(S.sesion))+'</span>'+
       '<div><div style="font-weight:800;font-size:17px">'+esc(S.sesion)+'</div>'+
@@ -7527,6 +7527,9 @@ function asistReglas(txt,nota){
   else if(/dime algo bonito|algo motivador|una frase motivadora|aniname|dime algo lindo/.test(n)&&n.length<38){ /* v1.10.47 */
     r.b=pk(['\u00abLos lunes tambi\u00e9n se vencen\u00bb \ud83d\udcaa Y t\u00fa llevas buena racha, te lo digo por tus tareas.','\u00abPaso a paso se llega lejos\u00bb \ud83d\udc9a Cada tarea que marcas, una piedra menos en el camino.','\u00abHoy tambi\u00e9n se puede\u00bb \ud83c\udf1f Y si no sale, ma\u00f1ana te ayudo a recomenzar.']);
   }
+  else if(/(?:eres muy esquematico|tan esquematico|no respondes bien|respondes mal|no me entiendes|nunca me entiendes|eres un robot|hablas como robot|hablas raro|muy frio|no sirves|eres malo)/.test(n)&&n.length<60){ /* v1.10.49: queja de Manuel: perdon honesto, no receta */
+    r.b=pk(['Tienes raz\u00f3n, perd\u00f3n \ud83d\ude4f A veces me cuesta entenderte. Escr\u00edbemelo con otras palabras y lo intento de nuevo.','Perd\u00f3n \ud83d\ude05 Todav\u00eda estoy aprendiendo tu forma de hablar. Si me ense\u00f1as (\u00abcuando diga X responde Y\u00bb), la pr\u00f3xima la clavo.','Me quedo corto, lo s\u00e9 \ud83d\ude0a Dime qu\u00e9 esperabas que dijera y me ajusto. Voy a hacerlo mejor.']);
+  }
   else if(dice(['hoy'])){
     r.b=asistLista(1);
   }
@@ -7536,7 +7539,7 @@ function asistReglas(txt,nota){
     if(sug){
       r.b='Eso no lo termin\u00e9 de captar \ud83d\ude17 \u00bfte refieres a \u00ab'+sug.titulo+'\u00bb? Prueba: \u00abcompleta la tarea '+sug.titulo+'\u00bb, \u00abmueve '+sug.titulo+' para el viernes\u00bb o \u00abborra la tarea '+sug.titulo+'\u00bb.'; /* v1.10.33 */
     } else {
-      r.b='Eso no lo capt\u00e9 bien \ud83d\ude45\u200d\u2642\ufe0f. Prueba con otras palabras, o ens\u00e9\u00f1amelo y lo aprendo al momento: \u00abX es lo mismo que Y\u00bb o \u00abcuando diga X responde Y\u00bb. Si era una tarea, d\u00edmela con fecha (\u00abcomprar pan ma\u00f1ana a las 9\u00bb). Di \u00abayuda\u00bb para ver todo lo que s\u00e9.'; /* v1.10.47 */
+      r.b=pk(['Eso no lo capt\u00e9 bien \ud83d\ude45\u200d\u2642\ufe0f Prueba con otras palabras. Si era una tarea, d\u00edmela con fecha (\u00abcomprar pan ma\u00f1ana a las 9\u00bb); y lo que me ense\u00f1es (\u00abX es lo mismo que Y\u00bb) no se me olvida. Di \u00abayuda\u00bb para ver todo lo que s\u00e9.','Perd\u00f3n, esa no la pill\u00e9 \ud83d\ude05 D\u00edmela de otra forma. Tareas con fecha las clavo al momento, y si me ense\u00f1as (\u00abcuando diga X responde Y\u00bb) la aprendo al toque. Di \u00abayuda\u00bb si te pierdes.','Uy, esa me qued\u00f3 grande \ud83e\udd72 Prueba con otras palabras. Si era tarea, con fecha va directo; y lo que me ense\u00f1es queda grabado. Di \u00abayuda\u00bb para ver todo lo que s\u00e9.']); /* v1.10.49: no siempre la misma receta */
     }
   }
   if(nota)r.off=1;
@@ -7639,7 +7642,7 @@ function aprendeAutoRama(txt){ /* v1.10.33: si Byte NO entendi\u00f3 y Manuel ex
       if(m1b)m1=[null,m1b[3],m1b[1]+' '+m1b[2]];
     }
     if(m1){
-      var q=m1[1].replace(/[,:!?.\u00bf\u00a1]+$/,'').replace(/\s*[,:;]?\s*(?:me|le|te|lo|la|les)\s*$/,'').trim(),ac=m1[2].replace(/[!?.\u00bf\u00a1]+$/,'').trim();
+      var q=m1[1].replace(/[,:!?.\u00bf\u00a1]+$/,'').replace(/(?:\s+[,:;]?|[,:;]\s*)(?:me|le|te|lo|la|les)\s*$/,'').trim(),ac=m1[2].replace(/[!?.\u00bf\u00a1]+$/,'').trim();
       if(q.length>=2&&ac.length>=2){
         var accion=/^(crea|lista|listame|muestrame|muestra|ensename|borra|elimina|mueve|pospone|completa|marca|revisa|envia|manda|abre|busca|agenda|pon|limpia|cuantos|cuantas|que tengo|que hay|mis correos|mis tareas|tareas)\b/.test(ac);
         A.reglas=A.reglas.filter(function(x){return x.q!==q;});
@@ -7654,6 +7657,7 @@ function aprendeAutoRama(txt){ /* v1.10.33: si Byte NO entendi\u00f3 y Manuel ex
     var m2=/(.{3,60}?) es lo mismo que (.{3,80})/.exec(n);
     var m3=/(.{3,60}?) significa (.{3,80})/.exec(n);
     if(!activo&&!m1&&!m2&&!m3)return false; /* v1.10.37: sin formula ni contexto previo: si la frase trae una leccion, se aprende sola */
+    if(activo&&!m1&&!m2&&!m3&&/(?:eres muy esquematico|tan esquematico|no respondes bien|respondes mal|no me entiendes|nunca me entiendes|eres un robot|hablas como robot|hablas raro|muy frio|no sirves|eres malo|quien (?:es|era|fue) |que sabes de mi|que conoces de mi|que te sabes|te sabes mi nombre|sabes mi nombre|como me llamo|mi color favorito|que color me gusta|donde trabajo|cuando cumplo|mi cumpleanos|que edad tengo|cuantos anos tengo|como se llama mi)/.test(n))return false; /* v1.10.49: pregunta de memoria o queja tras un fallo: que la responda la memoria, no el profesor de formulas */
     if(m2||m3){
       var de=(m2?m2[1]:m3[1]).replace(/^(es que|osea|o sea|porque|por que|me refiero a|quiero decir que|quiero decir)\s+/,'').replace(/^(?:cuando\s+(?:te\s+)?(?:diga|preguntes|pregunte)|cuando\s+yo\s+diga|si\s+(?:te\s+)?digo)\s+/,'').replace(/[,:]\s*$/,'').trim(),aa=(m2?m2[2]:m3[2]).trim(); /* v1.10.38: sin "cuando diga" dentro del disparador (por eso "darla por hecha" no casaba) */
       if(de.length>=2&&aa.length>=2){
@@ -7666,7 +7670,7 @@ function aprendeAutoRama(txt){ /* v1.10.33: si Byte NO entendi\u00f3 y Manuel ex
       }
     }
     if(activo){ /* v1.10.47: FIX - la variable explica no existia (referencia rota): el aviso de como ensenarle nunca salia */
-      dije({b:'Quiero aprend\u00e9rmelo bien \ud83e\udd0d D\u00edmelo exactamente as\u00ed: \u00abcuando diga X responde Y\u00bb (as\u00ed aprendo a contestarte) o \u00abX es lo mismo que Y\u00bb (as\u00ed entiendo tu forma de pedir).',ts:Date.now(),mod:'ia'});
+      dije({b:asistPk(['Quiero aprend\u00e9rmelo bien \ud83e\udd0d D\u00edmelo as\u00ed: \u00abcuando diga X responde Y\u00bb (as\u00ed aprendo a contestarte) o \u00abX es lo mismo que Y\u00bb (as\u00ed entiendo tu forma de pedir).','Ens\u00e9\u00f1amelo y lo dejo grabado \ud83e\udd0d Escr\u00edbeme \u00abcuando diga X responde Y\u00bb o \u00abX es lo mismo que Y\u00bb, y la pr\u00f3xima la contesto solo.']),ts:Date.now(),mod:'ia'}); /* v1.10.49: no siempre la misma frase */
       return true;
     }
   }catch(eA){}
@@ -7784,7 +7788,7 @@ function ensenaRama(txt){ /* v1.10.29/30: \u00abaprende: cuando diga X haz Y\u00
   /* v1.10.30: verbos puente ampliados (haz, responde, respondeme, contesta, ME DEBES RESPONDER, tienes que decir...) */
   var m1=/cuando (?:diga|te diga|diga yo|pregunte|pida|le diga)\s+(.+?)\s+(?:me debes responder|me debes decir|debes responder|debes decir|tienes que responder|tienes que decir|respondeme|respondele|contestame|responde|contesta|respondes|respondas|contestas|conteste|contestale|respondan|digas|hazme|haz|has|haga|crea|muestra|muestrame|ensename|dime que|dime|di|lista)\b[:,]?\s*(.+)/.exec(limpio); /* v1.10.33: mas verbos (respondas, contestale...) */
   if(m1){
-    var q=m1[1].replace(/[,:!?.\u00bf\u00a1]+$/,'').replace(/\s*[,:;]?\s*(?:me|le|te|lo|la|les)\s*$/,'').trim(),ac=m1[2].replace(/[!?.\u00bf\u00a1]+$/,'').trim(); /* v1.10.33: CRITICO \u2014 quitar el pronombre final del disparador (\u00absaluda a luis me respondes...\u00bb guardaba \u00absaluda a luis me\u00bb y luego no casaba nunca) */
+    var q=m1[1].replace(/[,:!?.\u00bf\u00a1]+$/,'').replace(/(?:\s+[,:;]?|[,:;]\s*)(?:me|le|te|lo|la|les)\s*$/,'').trim(),ac=m1[2].replace(/[!?.\u00bf\u00a1]+$/,'').trim(); /* v1.10.33: CRITICO \u2014 quitar el pronombre final del disparador (\u00absaluda a luis me respondes...\u00bb guardaba \u00absaluda a luis me\u00bb y luego no casaba nunca) */
     if(q.length>=2&&ac.length>=2){
       var accion=/^(crea|lista|listame|muestrame|muestra|ensename|borra|elimina|mueve|pospone|completa|marca|revisa|envia|manda|abre|busca|agenda|pon|limpia|cuantos|cuantas|que tengo|que hay|mis correos|mis tareas|tareas)\b/.test(ac);
       var tipo=accion?'acc':'resp'; /* v1.10.30: si no es una orden, es una RESPUESTA de amigo: Byte la dice tal cual */
@@ -7816,6 +7820,7 @@ function ensenaRama(txt){ /* v1.10.29/30: \u00abaprende: cuando diga X haz Y\u00
   dije({b:'Ens\u00e9\u00f1ame as\u00ed:\n\u2022 \u00abaprende: cuando diga el mandado haz crea una tarea de comprar lo del mandado\u00bb\n\u2022 \u00abaprende: cuando diga saluda a luis, me debes responder hola luis \u00bftomamos cerveza?\u00bb (as\u00ed aprendo a CONTESTARTE como t\u00fa quieras)\n\u2022 \u00abaprende: fulano es lo mismo que llamar al jefe\u00bb\nY cu\u00e9ntame cosas de ti: \u00abme gusta la cerveza\u00bb, \u00abmi color favorito es azul\u00bb \u2014 las apunto y te las recuerdo. Lo guardo en este tel\u00e9fono y lo uso siempre.',ts:Date.now(),mod:'ia',j:1});
   return true;
 }
+function asistPk(a){return a[Math.floor(Math.random()*a.length)];} /* v1.10.49: variedad de frases en todo el asistente */
 function asistMemoriaRama(txt){ /* v1.10.30: Byte amigo \u2014 apunta tus gustos y lo que le cuentas, y te los recuerda */
   var A=S.aprendido;if(!A)return false;if(!A.memoria)A.memoria=[];
   var M=A.memoria,n=norm(txt);
@@ -7859,6 +7864,7 @@ function asistMemoriaRama(txt){ /* v1.10.30: Byte amigo \u2014 apunta tus gustos
 function asistMemoriaPreguntaRama(txt){ /* v1.10.48: preguntas de memoria y "quien es X" — SIEMPRE local, con y sin internet */
   var A=S.aprendido;if(!A)return false;if(!A.memoria)A.memoria=[];
   var M=A.memoria,n=norm(txt).replace(/[\u00bf?!\u00a1.,;:'"]/g,' ').replace(/\s+/g,' ').trim();
+  n=n.replace(/^(?:buenos dias|buenas tardes|buenas noches|buenas|hola|epa|que bola|ey|oye|dime|a ver|bueno|entonces|y)\b[\s,]+/,'').replace(/^(?:buenos dias|buenas tardes|buenas noches|buenas|hola|epa|que bola|ey|oye|dime|a ver|bueno|entonces|y)\b[\s,]+/,'').trim(); /* v1.10.49: quita saludos y muletas de delante ("buenos dias, y mi color favorito?") */
   if(!M.length)return false; /* sin memoria no roba nada: cae al flujo normal */
   function dije(m){asistHabla(m.b,m);chatPush(m);render();asistScroll();}
   var mp2=/^(?:quien|sabes quien)\s+(?:es|era|fue)\s+(.+)$/.exec(n)||/^conoces a\s+(.+)$/.exec(n);
@@ -7870,10 +7876,18 @@ function asistMemoriaPreguntaRama(txt){ /* v1.10.48: preguntas de memoria y "qui
       M.forEach(function(x){var w=norm(x.txt).split(/[^a-z0-9]+/);var k=ps.filter(function(p){return w.indexOf(p)>=0;}).length;if(k&&k===ps.length)hits.push(x.txt);});
       if(!hits.length)ps.forEach(function(p){M.forEach(function(x){var w=norm(x.txt).split(/[^a-z0-9]+/);if(w.indexOf(p)>=0&&hits.indexOf(x.txt)<0)hits.push(x.txt);});});
       if(hits.length){dije({b:'Por lo que me has contado: '+hits.slice(0,2).map(function(x){return '\u00ab'+x+'\u00bb';}).join(' · ')+'. \ud83e\udde0',ts:Date.now(),mod:'ia'});return true;}
+      if(!hits.length&&/\b(?:novia|novio|esposa|esposo|pareja|mama|papa|hermana|hermano|hijo|hija|amiga|amigo|jefa|jefe|prima|primo|tia|tio|abuela|abuelo)\b/.test(nom)){ /* v1.10.49: "sabes quien es mi novia" — busca a la persona en lo que le contaste */
+        var rel2=nom.replace(/^mi\s+/,''),guds=[];
+        for(var i7=0;i7<M.length;i7++){var mg2=/^Te gusta (?:tambien\s+)?(.+)/.exec(M[i7].txt);if(mg2)guds.push(mg2[1].replace(/[?!.]+$/,'').trim());}
+        var gud=guds.filter(function(g){var gw=g.split(' ');return gw.length===1&&!/^(?:la|el|los|las|un|una|unos|unas)$/i.test(g);}).pop()||guds[guds.length-1]||'';
+        if(gud)dije({b:'No me lo has dicho con esas palabras, pero por lo que me contaste te gusta '+gud+' \ud83d\ude0a \u00bf'+rel2+' se llama '+gud+'? Si es as\u00ed, dime \u00abmi '+rel2+' se llama '+gud+'\u00bb y lo apunto bien.',ts:Date.now(),mod:'ia'});
+        else dije({b:'Eso no me lo has contado todav\u00eda \ud83e\udd0d Dime \u00ab'+nom+' se llama...\u00bb y lo apunto en mi memoria.',ts:Date.now(),mod:'ia'});
+        return true;
+      }
       return false; /* nada en la memoria: sigue el flujo (reglas aprendidas / IA) */
     }
   }
-  var res='';
+  var res='',mp3=null; /* v1.10.49 */
   if(/^(?:que|que cosas)\s+(?:sabes|conoces|recuerdas)\s+(?:de|sobre)\s*mi\b/.test(n)||/^que te sabes(?:\s+de\s*mi)?\b/.test(n)||/^mis gustos\b/.test(n)||/^cuales son mis gustos\b/.test(n)){
     res='Esto es lo que me sé de ti: \ud83e\udde0\n'+M.map(function(x,i){return (i+1)+'. '+x.txt;}).join('\n')+'\n(Dime \u00abolvida lo que sabes de mi\u00bb y se me olvida todo.)';
   }
@@ -7893,9 +7907,14 @@ function asistMemoriaPreguntaRama(txt){ /* v1.10.48: preguntas de memoria y "qui
     var cp='';for(var i4=0;i4<M.length;i4++){if(/^(?:Tu cumpleaños|Cumples )/.test(M[i4].txt)){cp=M[i4].txt;break;}}
     res=cp?(cp+'. \ud83c\udf82'):'No me has dicho tu cumpleaños. Dime \u00abmi cumpleaños es...\u00bb y lo apunto. \ud83c\udf82';
   }
-  else if(/^(?:cual es mi color favorito|que color me gusta)\b/.test(n)){
+  else if(/^(?:cual es mi color favorito|que color me gusta|mi color favorito)\b/.test(n)){ /* v1.10.49: tambien a secas o con muletilla */
     var co='';for(var i5=0;i5<M.length;i5++){if(/^Tu color favorito/.test(M[i5].txt)){co=M[i5].txt;break;}}
     res=co?(co+' \ud83c\udfa8'):'No me has dicho tu color favorito. Dime \u00abmi color favorito es...\u00bb y lo apunto. \ud83e\udde0';
+  }
+  else if((mp3=/(?:como se llama|cual es el nombre de) mi (novia|novio|esposa|esposo|mama|papa|hermana|hermano|hijo|hija|amiga|amigo|jefa|jefe|prima|primo|tia|tio|abuela|abuelo)\b/.exec(n))){ /* v1.10.49: "como se llama mi novia" */
+    var rl2='',reRe=new RegExp('^Tu '+mp3[1]+' se llama ','i');
+    for(var i6=0;i6<M.length;i6++){if(reRe.test(M[i6].txt)){rl2=M[i6].txt;break;}}
+    res=rl2?(rl2+'. \ud83d\ude0a'):'No me has contado qui\u00e9n es tu '+mp3[1]+'. Dime \u00abmi '+mp3[1]+' se llama...\u00bb y lo apunto. \ud83e\udde0';
   }
   else return false;
   dije({b:res,ts:Date.now(),mod:'ia'});return true;
@@ -7931,14 +7950,14 @@ function ensenaEjecuta(txt){ /* v1.10.29: si el texto casa una regla aprendida, 
   if(asistManda._prof&&asistManda._prof>0)return txt; /* v1.10.29: en la re-entrada el texto YA es la accion aprendida: no volver a casar (contaba 2 usos y mataba la ejecucion) */
   var n=norm(txt),hit=null;
   var A=S.aprendido||{reglas:[]};
-  (A.reglas||[]).some(function(x){var qn=norm(x.q);if(n.indexOf(qn)>=0){hit=x;return true;}var qn2=qn.replace(/^(?:cuando\s+(?:te\s+)?(?:diga|preguntes|pregunte)|cuando\s+yo\s+diga)\s+/,'').replace(/\s*[,:;]?\s*(?:me|le|te|lo|la|les)\s*$/,'').replace(/[,:!?.]+$/,'');if(qn2&&qn2!==qn&&qn2.length>=2&&n.indexOf(qn2)>=0){hit=x;return true;}return false;}); /* v1.10.33+38: tolera pronombres de mas Y "cuando diga" dentro del disparador guardado */
+  (A.reglas||[]).some(function(x){var qn=norm(x.q);if(n.indexOf(qn)>=0){hit=x;return true;}var qn2=qn.replace(/^(?:cuando\s+(?:te\s+)?(?:diga|preguntes|pregunte)|cuando\s+yo\s+diga)\s+/,'').replace(/(?:\s+[,:;]?|[,:;]\s*)(?:me|le|te|lo|la|les)\s*$/,'').replace(/[,:!?.]+$/,'');if(qn2&&qn2!==qn&&qn2.length>=2&&n.indexOf(qn2)>=0){hit=x;return true;}return false;}); /* v1.10.33+38: tolera pronombres de mas Y "cuando diga" dentro del disparador guardado */
   if(!hit){ /* v1.10.47: el micro a veces escribe mal: casar por parecido (el match exacto va primero) */
-    (A.reglas||[]).some(function(x){var qn3=norm(x.q).replace(/^(?:cuando\s+(?:te\s+)?(?:diga|preguntes|pregunte)|cuando\s+yo\s+diga)\s+/,'').replace(/\s*[,:;]?\s*(?:me|le|te|lo|la|les)\s*$/,'').replace(/[,:!?.]+$/,'');
+    (A.reglas||[]).some(function(x){var qn3=norm(x.q).replace(/^(?:cuando\s+(?:te\s+)?(?:diga|preguntes|pregunte)|cuando\s+yo\s+diga)\s+/,'').replace(/(?:\s+[,:;]?|[,:;]\s*)(?:me|le|te|lo|la|les)\s*$/,'').replace(/[,:!?.]+$/,'');
       if(qn3&&qn3.length>=4&&asistCasaDifuso(qn3,n,0.85)){hit=x;return true;}return false;});
   }
   if(!hit){ /* v1.10.48: nombres completos — "quien es miguel diaz canel bermudez" casa la regla "quien es diaz canel" (por nucleo y por palabras en orden) */
     (A.reglas||[]).some(function(x){
-      var qn2=norm(x.q).replace(/^(?:cuando\s+(?:te\s+)?(?:diga|preguntes|pregunte)|cuando\s+yo\s+diga)\s+/,'').replace(/\s*[,:;]?\s*(?:me|le|te|lo|la|les)\s*$/,'').replace(/[,:!?.]+$/,'');
+      var qn2=norm(x.q).replace(/^(?:cuando\s+(?:te\s+)?(?:diga|preguntes|pregunte)|cuando\s+yo\s+diga)\s+/,'').replace(/(?:\s+[,:;]?|[,:;]\s*)(?:me|le|te|lo|la|les)\s*$/,'').replace(/[,:!?.]+$/,'');
       var core=qn2.replace(/^(?:quien|que)\s+(?:es|sabe[sd]?)\s+/,'').trim();
       if(core!==qn2&&core.length>=3&&n.indexOf(core)>=0){hit=x;return true;}
       var ps=qn2.split(' ').filter(function(w){return w.length>=4;});

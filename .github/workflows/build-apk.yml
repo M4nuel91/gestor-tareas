@@ -67,8 +67,8 @@ jobs:
           BT="$ANDROID_HOME/build-tools/33.0.2"
           APK=platforms/android/app/build/outputs/apk/debug/app-debug.apk
           "$BT/zipalign" -f 4 "$APK" "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.48-debug.apk "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.48-debug.apk
+          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.49-debug.apk "$RUNNER_TEMP/alineada.apk"
+          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.49-debug.apk
           SHA1=$(keytool -list -v -keystore firma/gestor.keystore -alias gestor -storepass gestor2024 | grep 'SHA1:' | head -1)
           echo "SHA1 de la firma (para el OAuth de Gmail): $SHA1"
 
@@ -93,11 +93,18 @@ jobs:
       - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.10.48-ci
-          name: Gestor de Tareas v1.10.48 (debug)
+          tag_name: v1.10.49-ci
+          name: Gestor de Tareas v1.10.49 (debug)
           body: |
             APK generada automáticamente por GitHub Actions.
 
+
+            **v1.10.49 — Byte entiende mejor tus preguntas de memoria y te pide perdón como persona + arreglo de reglas que se parten**
+
+            - Preguntas con muletillas ya funcionan: «Y mi color favorito?», «Buenos días, sabes quién es mi novia?», «oye, te sabes mi nombre?» — antes el saludo o la «Y» delante las rompía.
+            - «Sabes quién es mi novia?» ahora piensa: si le contaste que te gusta alguien, te lo dice y te pregunta si es esa persona; y aprende «mi novia se llama...» para responder «¿cómo se llama mi novia?».
+            - Menos robot: si te quejas («eres muy esquemático», «no me entiendes»), te pide perdón de verdad en vez de repetir la misma receta; los mensajes de «no lo capté» tienen varias formas, no siempre la misma.
+            - ARREGLO importante: las reglas aprendidas que terminaban en ciertas letras se partían («cuando diga hola...» se aprendía como «ho»). Ya se aprenden enteras.
 
             **v1.10.48 — Byte AGENTE: mueve por horas («de las 3 a las 5»), avisa de choques de horario y responde de memoria + micro sin internet honesto**
 

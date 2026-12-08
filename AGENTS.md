@@ -464,3 +464,12 @@ Lecciones:
 - **Suite**: 39 simulaciones node OK 0 fallas (extraídas las funciones REALES del index.html con stubs: horas, choques, mover/borrar/crear por hora online y offline, memoria preguntas ×8, ensenaEjecuta ×3, dedupe, dictado red ×2, parseNatural «el jueves que viene», crear fecha tal-cual, asistNombreDe). `node --check` del JS completo OK; YAML OK (5 apariciones de 1.10.48).
 - **Lección**: el LLM solo extrae la intención; fechas, choques y búsqueda por hora son DETERMINISTAS en el código (funciona igual offline). Y el matching difuso necesita niveles: exacto → núcleo → palabras en orden → difuso.
 - **Versiones**: 1.10.48 en VER_APP, «Versión instalada», config.xml, package.json y workflow (tag v1.10.48-ci, APK ×2, notas sangría 12, viejas intactas).
+
+## v1.10.49 — Preguntas de memoria con muletillas + perdon humano + fix de reglas partidas
+
+- `asistMemoriaPreguntaRama`: quita saludos/muletas de delante ("buenos dias", "y", "oye"...); color favorito a secas; nuevo "como se llama mi X" (novia, mama, jefe...); "quien es mi X" sin resultado busca a la persona en la memoria ("Te gusta betty") y pregunta; si no hay nada responde con carino en vez de caer al profesor de formulas.
+- `aprendeAutoRama` (contexto de fallo activo): NO se come preguntas de memoria ni quejas — las deja pasar a la memoria/asistReglas.
+- `asistReglas`: rama nueva de QUEJAS ("eres muy esquematico", "no me entiendes"...) con perdon honesto; "Eso no lo capte bien" ahora tiene 3 variantes (pk).
+- "Quiero aprendeermelo bien": 2 variantes (asistPk).
+- FIX REAL: el recorte de pronombres finales (`(?:me|le|te|lo|la|les)\s*$` con `\s*` antes) PARTIA palabras ("hola"->"ho", "manuela"->"manue"). Ahora exige espacio o puntuacion antes del pronombre (5 sitios: aprendeAutoRama + ensenaEjecuta).
+- Pruebas: 20 simulaciones + 3 extra con funciones REALES extraidas del index.html (20+3 OK, 0 fallas).
