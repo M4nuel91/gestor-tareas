@@ -67,8 +67,8 @@ jobs:
           BT="$ANDROID_HOME/build-tools/33.0.2"
           APK=platforms/android/app/build/outputs/apk/debug/app-debug.apk
           "$BT/zipalign" -f 4 "$APK" "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.50-debug.apk "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.50-debug.apk
+          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.51-debug.apk "$RUNNER_TEMP/alineada.apk"
+          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.51-debug.apk
           SHA1=$(keytool -list -v -keystore firma/gestor.keystore -alias gestor -storepass gestor2024 | grep 'SHA1:' | head -1)
           echo "SHA1 de la firma (para el OAuth de Gmail): $SHA1"
 
@@ -93,11 +93,18 @@ jobs:
       - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.10.50-ci
-          name: Gestor de Tareas v1.10.50 (debug)
+          tag_name: v1.10.51-ci
+          name: Gestor de Tareas v1.10.51 (debug)
           body: |
             APK generada automáticamente por GitHub Actions.
 
+
+            **v1.10.51 — Chat más vivo: chips inteligentes, contexto de conversación, Deshacer y tarjetones de tarea**
+
+            - Los botones de sugerencia ahora dependen de tu día: si tienes tareas vencidas salen primero, y cambian según la hora (mañana/tarde/noche) y si tienes el correo conectado.
+            - Byte entiende el hilo: «¿qué tengo el viernes?» → «¿y el sábado?» ya responde el sábado; y «mueve la del banco» encuentra la tarea aunque le digas solo parte del nombre (también «esa» se refiere a la última de la que hablaron).
+            - Botón «↩ Deshacer» debajo de las acciones: completaste o moviste la tarea equivocada y la dejas como estaba con un toque (también restaura borradas).
+            - Cuando Byte crea, mueve o completa una tarea, el mensaje trae un tarjetón tocable con la tarea: la abres directo desde el chat.
 
             **v1.10.50 — «Cómo yo me llamo» y «Sabes cuál es mi color favorito?» ya responden directo**
 

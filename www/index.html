@@ -1159,6 +1159,9 @@ html[data-motion=reducido] .dict-on,html[data-motion=reducido] .dict-on i{animat
 .ch-chips{display:flex;gap:8px;overflow-x:auto;padding:9px 12px 5px}
 .ch-chips button{flex:0 0 auto;border:1px solid var(--bor);background:var(--chip);color:var(--tx);border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:600}
 .ch-chips button:active{background:var(--pri-soft)}
+.ch-tar{align-self:flex-start;max-width:86%;margin:2px 0 4px 44px;border:1px solid var(--bor);background:var(--chip);border-radius:10px;padding:7px 10px;font-size:12.5px;cursor:pointer}
+.ch-act{align-self:flex-start;margin:-2px 0 4px 44px}
+.ch-act button{border:1px solid var(--bor);background:none;color:var(--sub);border-radius:999px;padding:3px 10px;font-size:11.5px;cursor:pointer}
 .chat-inp{display:flex;gap:8px;align-items:center;padding:8px 12px calc(10px + env(safe-area-inset-bottom));background:var(--bg)} /* v1.10.29: fondo solido: la barra queda clavada abajo aunque el chat tenga scroll */
 .chat-inp input{flex:1;min-width:0}
 
@@ -1229,7 +1232,7 @@ var OR_MOD=['inclusionai/ling-3.2-flash:free','baidu/ernie-5.5-flash-preview:fre
 var GQA=''; var GQB=''; /* v1.10.6: clave de Groq (console.groq.com, gratis sin tarjeta) por PARTES igual que las de Gemini; cuando las dos partes se completen, Groq va PRIMERO en la lista de intentos */
 var ASIST_MOD=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-flash-latest']; /* v1.10.6: los FLASH-LITE tienen 500 peticiones/dia de cuota gratis (los flash normales solo 20); gemini-3.5-flash retirado por Google el 8 oct 2026; con respaldo flash-latest */
 /* === v1.8.0: actualizacion automatica desde GitHub Releases === */
-var VER_APP='1.10.50';
+var VER_APP='1.10.51';
 /* v1.10.20: RESCATE de plugins. Si cordova.js cargo pero los cdp* no se engancharon
    al window (pasa en algunos WebView), los cargamos a mano desde plugins/ y los
    publicamos igual. Asi el dictado, los avisos y el widget vuelven a funcionar. */
@@ -4057,7 +4060,7 @@ function vistaAjustes(){
         '<span style="font-weight:700">Buscar actualizaciones al abrir <small style="font-weight:400;color:var(--sub);display:block">Comprueba cada vez que abres o vuelves a la app</small></span></label>'+
       '<button class="btn sec" id="a-actnow" style="margin-top:6px">🔎 Verificar ahora</button>'+
       '<div id="act-estado" style="font-size:12px;color:var(--sub);margin:8px 0 0"></div>'+
-      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.50</b></p></div>',
+      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.51</b></p></div>',
     cuenta: '<h2 class="sec">Cuenta</h2><div class="tar" style="display:flex;align-items:center;gap:12px">'+
       '<span class="avatar" style="width:46px;height:46px;font-size:19px;border-radius:14px;background:var(--pri)">'+esc(inicial(S.sesion))+'</span>'+
       '<div><div style="font-weight:800;font-size:17px">'+esc(S.sesion)+'</div>'+
@@ -6232,6 +6235,44 @@ function norm(s){return String(s==null?'':s).toLowerCase().normalize('NFD').repl
 function chatLoad(){try{var a=JSON.parse(window.localStorage.getItem(KCHAT)||'[]');return Array.isArray(a)?a:[];}catch(e){return [];}}
 function chatPush(m){var a=chatLoad();a.push(m);if(a.length>50)a=a.slice(a.length-50);window.localStorage.setItem(KCHAT,JSON.stringify(a));return a;}
 function chatClear(){window.localStorage.removeItem(KCHAT);}
+function actAdj(m){try{if(ASIST.undoPend){m.undo=ASIST.undoPend;ASIST.undoPend=null;}if(ASIST.tarPend){m.tar=ASIST.tarPend;ASIST.tarPend=null;}}catch(eA1){}return m;} /* v1.10.51: adjunta Deshacer + tarjeton al mensaje del chat */
+function deshacerAct(p){ /* v1.10.51: deshacer completar/mover/posponer/borrar desde el chat */
+  try{
+    if(!p||!p.f)return;
+    if(p.f==='borrar'){if(p.t&&p.t.id){(U().tareas||[]).push(p.t);guardar();chatPush({b:'Restaur\u00e9 \u00ab'+p.t.titulo+'\u00bb. \ud83d\udd99',ts:Date.now(),mod:'ia'});render();asistScroll();toast('Tarea restaurada');}return;}
+    var t=porId(+p.id);
+    if(!t){toast('No encontr\u00e9 la tarea para deshacer');return;}
+    if(p.f==='completar'){t.hecha=!!p.hecha;t.cumplida=p.cumplida||'';guardar();chatPush({b:'Hecho, deshice: \u00ab'+t.titulo+'\u00bb vuelve a estar pendiente.',ts:Date.now(),mod:'ia'});render();asistScroll();toast('Deshecho');}
+    else if(p.f==='mover'||p.f==='posponer'){t.fecha=p.fecha||'';t.hora=p.hora||'';t.inbox=!!p.inbox;guardar();chatPush({b:'Hecho, devolv\u00ed \u00ab'+t.titulo+'\u00bb a donde estaba'+(p.fecha?' ('+linda(p.fecha)+(p.hora?' '+p.hora:'')+')':' (en la bandeja).'),ts:Date.now(),mod:'ia'});render();asistScroll();toast('Deshecho');}
+  }catch(eU1){toast('No pude deshacer');}
+}
+function asistContinuaDia(f){ /* v1.10.51: lista un dia concreto como continuacion del chat */
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(f||''))return false;
+  var m={b:asistListaDia(f),ts:Date.now(),mod:'ia',j:1};
+  asistHabla(m.b,m);chatPush(m);render();asistScroll();
+  return true;
+}
+function asistContinuaRama(txt){ /* v1.10.51: contexto - \u00aby manana?\u00bb, \u00aby el viernes?\u00bb siguen la conversacion */
+  var n=norm(txt).replace(/[\u00bf?!\u00a1.,;:'"]/g,' ').replace(/\s+/g,' ').trim();
+  var MAPD={'hoy':0,'manana':1,'pasado manana':2,'pasado':2,'anteayer':-2,'ayer':-1};
+  var mF=/^(?:y\s+)?(?:el |la |para el |para la )?(hoy|manana|pasado manana|pasado|anteayer|ayer)$/.exec(n);
+  var mF2=/^y\s+(?:el |la )?(lunes|martes|miercoles|jueves|viernes|sabado|domingo)(?: que viene)?$/.exec(n);
+  if(mF){return asistContinuaDia(sumar(hoyISO(),MAPD[mF[1]]));}
+  if(mF2){return asistContinuaDia(asistDiaDeSemana('el '+mF2[1]));}
+  if(/^y\s+(?:la |el )?(?:semana que viene|proxima semana)$/.test(n)){var mSe={b:asistLista(7),ts:Date.now(),mod:'ia',j:1};asistHabla(mSe.b,mSe);chatPush(mSe);render();asistScroll();return true;}
+  return false;
+}
+function chipsInteligentes(){ /* v1.10.51: chips que dependen de TU dia */
+  var out=[],hh=new Date().getHours(),hI=hoyISO();
+  var venc=(U().tareas||[]).filter(function(x){return x.fecha&&x.fecha<hI&&!x.hecha&&!x.rep;}).length;
+  if(venc)out.push('\u00bfQu\u00e9 tengo vencido?');
+  out.push(hh<12?'Resumen de hoy':'\u00bfQu\u00e9 tengo hoy?');
+  out.push(hh>=19?'\u00bfQu\u00e9 tengo ma\u00f1ana?':'Resumen de ma\u00f1ana');
+  out.push('\u00bfQu\u00e9 puedo hacer en 30 min?');
+  var corOn=false;try{corOn=navigator.onLine&&S.correo&&!(!S.correo.ref&&!S.correo.tok);}catch(eC1){}
+  out.push(corOn?'Mis correos':'\u00bfC\u00f3mo me fue esta semana?');
+  return out.slice(0,5);
+}
 
 /* Byte: robotito verde y blanco (SVG inline, sin archivos externos, v1.10.1 animado) */
 function byteSVG(estado,tam){
@@ -6384,6 +6425,12 @@ document.addEventListener('click',function(e){
   var b=e.target&&e.target.closest?e.target.closest('[data-voz]'):null;
   if(!b)return;
   asistHabla(b.getAttribute('data-voz')||'');
+},false);
+document.addEventListener('click',function(e){ /* v1.10.51: Deshacer y tarjetones del chat */
+  var ub=e.target&&e.target.closest?e.target.closest('[data-undo]'):null;
+  if(ub){var pu={};try{pu=JSON.parse(ub.getAttribute('data-undo')||'{}');}catch(eU2){}deshacerAct(pu);return;}
+  var tb=e.target&&e.target.closest?e.target.closest('[data-abrirtar]'):null;
+  if(tb){try{abrirTareaDesdeAviso(+tb.getAttribute('data-abrirtar'));}catch(eU3){}}
 },false);
 function copiarFallback(t,listo){
   try{
@@ -7088,10 +7135,12 @@ function asistPalParece(pal,lista,um){ /* v1.10.47: una palabra dicha se parece 
 function asistPk(a){ /* v1.10.47: elegir frase al azar (fuera de asistReglas tambien) */
   try{return a[Math.floor(Math.random()*a.length)]||a[0];}catch(e){return (a&&a[0])||'';}
 }
+function asistRecorta(s){var w=String(s||'').split(' ').filter(Boolean);while(w.length>1&&/^(?:para|el|la|los|las|de|del|en|al|a)$/.test(w[w.length-1]))w.pop();return w.join(' ');} /* v1.10.51: quita muletillas del final (parseNatural deja 'para el') */
 function asistFragmento(frag){
-  var fr=norm(frag).replace(/^(la|el|los|las|una|un|de)\s+/,'');
+  var fr=norm(frag).replace(/^(la|el|los|las|una|un|de)\s+/,'');fr=asistRecorta(fr); /* v1.10.51 */
   ASIST.amb=null;
   if(!fr||fr.length<2)return null;
+if(/^(?:esa|ese|eso|la misma|el mismo|aquel|aquella|la anterior|el anterior|la de antes)$/.test(fr)&&ASIST.lastT){var tL=porId(ASIST.lastT);if(tL)return tL;} /* v1.10.51: \u00abesa\u00bb -> la ultima tarea de la que hablamos */
   var cand=(U().tareas||[]).filter(function(t){return norm(t.titulo).indexOf(fr)>=0;});
   if(cand.length===1)return cand[0];
   if(cand.length>1){ASIST.amb=cand;return null;}
@@ -7103,6 +7152,13 @@ function asistFragmento(frag){
   });
   if(cf2.length===1)return cf2[0];
   if(cf2.length>1){ASIST.amb=cf2;return null;}
+  var mD=/^(?:la|el|los|las)?\s*(?:del|de la|de)\s+(.+)$/.exec(norm(frag)); /* v1.10.51: \u00abla del banco\u00bb -> \u00bbbanco\u00bb */
+  if(mD&&mD[1]&&mD[1].trim().length>=3){
+    var fr2=asistRecorta(mD[1].trim()); /* v1.10.51 */
+    var c2=(U().tareas||[]).filter(function(t){return norm(t.titulo).indexOf(fr2)>=0;});
+    if(c2.length===1)return c2[0];
+    if(c2.length>1){ASIST.amb=c2;return null;}
+  }
   return null;
 }
 /* humanizado: busca la tarea cuyo titulo se parece a lo dicho */
@@ -7126,7 +7182,7 @@ function asistCrear(txt){
   rest=rest.replace(/^\s*:\s*/,'').trim();
   var t=crearRapido(rest||'Nueva tarea');
   ASIST.lastT=t.id;
-  ASIST.ultTarea=t.titulo; /* v1.10.29: para \u00aby tambi\u00e9n el s\u00e1bado\u00bb */
+  ASIST.ultTarea=t.titulo;ASIST.tarPend={id:t.id,titulo:t.titulo,fecha:t.fecha||'',hora:t.hora||''}; /* v1.10.29: para \u00aby tambi\u00e9n el s\u00e1bado\u00bb */
   var fC=t.fecha?' para el '+linda(t.fecha)+(t.hora?' a las '+t.hora:'')+'. El calendario se actualiza solo.':' en la bandeja (sin fecha).';
   var chC=asistTxtChoque(t.fecha,t.hora,t.id);if(chC)fC+=chC+' Lo dej\u00e9 igual; si prefieres otra hora, dime.'; /* v1.10.48: aviso de choque, sin bloquear */
   return asistPk(['Listo, a\u00f1ad\u00ed \u00ab'+t.titulo+'\u00bb'+fC,'Hecho \ud83d\udcdd Te apunt\u00e9 \u00ab'+t.titulo+'\u00bb'+fC,'Ya est\u00e1 \u00ab'+t.titulo+'\u00bb en tu lista'+fC]); /* v1.10.47: no repite siempre la misma frase */
@@ -7271,7 +7327,7 @@ function asistMuevePorHora(txt,hs){ /* v1.10.48: "mueveme la reunion de las 3 a 
   if(!cands.length)return 'No encuentro nada a las '+hs.de+' para moverlo a las '+hs.a+'. Dime el nombre de la tarea.';
   if(cands.length>1)return 'Tienes '+cands.length+' cosas a las '+hs.de+': '+cands.slice(0,4).map(function(x){return '\u00ab'+x.titulo+'\u00bb';}).join(', ')+'. \u00bfCu\u00e1l muevo?';
   var t=cands[0],nom=t.titulo;
-  t.hora=hs.a;t.inbox=false;guardar();ASIST.lastT=t.id;
+  ASIST.undoPend={f:'mover',id:t.id,titulo:t.titulo,fecha:t.fecha||'',hora:t.hora||'',inbox:!!t.inbox};ASIST.tarPend={id:t.id,titulo:t.titulo,fecha:t.fecha||'',hora:hs.a||t.hora||''};t.hora=hs.a;t.inbox=false;guardar();ASIST.lastT=t.id;
   var chH=asistTxtChoque(t.fecha,t.hora,t.id);
   return 'Listo, \u00ab'+nom+'\u00bb ahora es a las '+t.hora+(t.fecha?' del '+linda(t.fecha):'')+'.'+chH+(chH?' \u00bfLo dejo as\u00ed o le doy otra hora?':'');
 }function asistMueve(txt){
@@ -7286,7 +7342,7 @@ function asistMuevePorHora(txt,hs){ /* v1.10.48: "mueveme la reunion de las 3 a 
   if(!frag||/^(lo de hoy|todo lo de hoy|todo|hoy)$/.test(norm(frag))){
     var hds=tareasDeDia(hoyISO()).filter(function(x){return !(x.rep?repHechoHoy(x):x.hecha);});
     if(!hds.length)msj='Hoy no tienes tareas pendientes para mover.';
-    else if(hds.length===1){hds[0].fecha=pf.fecha;hds[0].inbox=false;guardar();ASIST.lastT=hds[0].id;msj='Listo, mov\u00ed \u00ab'+hds[0].titulo+'\u00bb para el '+linda(pf.fecha)+'.';}
+    else if(hds.length===1){ASIST.undoPend={f:'mover',id:hds[0].id,titulo:hds[0].titulo,fecha:hds[0].fecha||'',hora:hds[0].hora||'',inbox:!!hds[0].inbox};ASIST.tarPend={id:hds[0].id,titulo:hds[0].titulo,fecha:pf.fecha,hora:hds[0].hora||''};hds[0].fecha=pf.fecha;hds[0].inbox=false;guardar();ASIST.lastT=hds[0].id;msj='Listo, mov\u00ed \u00ab'+hds[0].titulo+'\u00bb para el '+linda(pf.fecha)+'.';}
       msj+=asistTxtChoque(pf.fecha,hds[0].hora,hds[0].id);if(msj.indexOf('Ojo:')>=0)msj+=' \u00bfLo dejo as\u00ed o le doy otra hora?'; /* v1.10.48 */
     else msj='Tienes '+hds.length+' tareas hoy ('+hds.slice(0,4).map(function(x){return x.titulo;}).join(', ')+'). Dime cu\u00e1l muevo.';
   } else {
@@ -7295,7 +7351,7 @@ function asistMuevePorHora(txt,hs){ /* v1.10.48: "mueveme la reunion de las 3 a 
       var amb=ASIST.amb||[];ASIST.amb=null;
       msj='No encontr\u00e9 esa tarea.'+(amb.length?' Coinciden varias: '+amb.slice(0,4).map(function(x){return x.titulo;}).join(', ')+'. Dime cu\u00e1l.':'');
     } else {
-      var nom=t.titulo;t.fecha=pf.fecha;t.inbox=false;guardar();ASIST.lastT=t.id;
+      var nom=t.titulo;ASIST.undoPend={f:'mover',id:t.id,titulo:t.titulo,fecha:t.fecha||'',hora:t.hora||'',inbox:!!t.inbox};t.fecha=pf.fecha;t.inbox=false;guardar();ASIST.lastT=t.id;ASIST.tarPend={id:t.id,titulo:t.titulo,fecha:t.fecha,hora:t.hora||''};
       msj='Listo, mov\u00ed \u00ab'+nom+'\u00bb para el '+linda(pf.fecha)+(t.hora?' a las '+t.hora:'')+'. El evento del calendario se actualiza solo.';
       var chM2=asistTxtChoque(pf.fecha,t.hora,t.id);msj+=chM2;if(chM2)msj+=' \u00bfLo dejo as\u00ed o le doy otra hora?'; /* v1.10.48 */
     }
@@ -7400,7 +7456,7 @@ function asistReglas(txt,nota){
     else if(/\b(borra|borrame|elimina|eliminame|quita|quitame)\b/.test(n)){
       var nomB=tO.titulo;eliminar(tO.id);r.b='Listo, borr\u00e9 \u00ab'+nomB+'\u00bb (la '+mo[1]+' de la lista que te ense\u00f1\u00e9). \ud83d\ddd\ufe0f';r.j=1;
     } else {
-      var nomC=tO.titulo;marcarEstado(tO);r.b='Listo, complet\u00e9 \u00ab'+nomC+'\u00bb (la '+mo[1]+' de tu lista). \u2705';r.j=1;
+      var nomC=tO.titulo;ASIST.undoPend={f:'completar',id:tO.id,titulo:tO.titulo,hecha:!!tO.hecha,cumplida:tO.cumplida||''};ASIST.tarPend={id:tO.id,titulo:tO.titulo,fecha:tO.fecha||'',hora:tO.hora||''};marcarEstado(tO);r.b='Listo, complet\u00e9 \u00ab'+nomC+'\u00bb (la '+mo[1]+' de tu lista). \u2705';r.j=1;
     }
   }
   else if(accionBorra){
@@ -7434,7 +7490,7 @@ function asistReglas(txt,nota){
       r.b='No encontr\u00e9 esa tarea.'+(amb2.length?' Coinciden varias: '+amb2.slice(0,4).map(function(x){return '\u00ab'+x.titulo+'\u00bb';}).join(', ')+'. Dime el nombre completo.':' Escribe su nombre o di \u00abayuda\u00bb.');
     } else {
       var eraRep=!!tc.rep,nom=tc.titulo;
-      marcarEstado(tc);
+      ASIST.undoPend={f:'completar',id:tc.id,titulo:tc.titulo,hecha:!!tc.hecha,cumplida:tc.cumplida||''};ASIST.tarPend={id:tc.id,titulo:tc.titulo,fecha:tc.fecha||'',hora:tc.hora||''};marcarEstado(tc);
       r.b='Listo, marqu\u00e9 \u00ab'+nom+'\u00bb como hecha'+(eraRep?' para hoy':'')+' \u2705';
       r.j=1;
     }
@@ -7449,7 +7505,7 @@ function asistReglas(txt,nota){
       r.b='No encontr\u00e9 esa tarea.'+(amb3.length?' Coinciden varias: '+amb3.slice(0,4).map(function(x){return '\u00ab'+x.titulo+'\u00bb';}).join(', ')+'. Dime el nombre completo.':' Dime de cu\u00e1l tarea hablas.');
     }
     else if(tp.rep)r.b='\u00ab'+tp.titulo+'\u00bb se repite: p\u00f3sponla desde su tarjeta para elegir qu\u00e9 hace la serie.';
-    else{var nomP=tp.titulo;posponer(tp.id,'manana');r.b='Listo, pospu\u00e9 \u00ab'+nomP+'\u00bb para ma\u00f1ana.';}
+    else{var nomP=tp.titulo;ASIST.undoPend={f:'posponer',id:tp.id,titulo:tp.titulo,fecha:tp.fecha||'',hora:tp.hora||'',inbox:!!tp.inbox};posponer(tp.id,'manana');r.b='Listo, pospu\u00e9 \u00ab'+nomP+'\u00bb para ma\u00f1ana.';}
   }
   else if(accionMueve){
     r.b=asistMueve(txt);
@@ -7560,7 +7616,7 @@ function asistEjecutar(tipo,acc){
     if(!nf&&acc.fecha){try{var pfr=parseNatural('para '+acc.fecha);if(pfr&&pfr.fecha)nf=pfr.fecha;}catch(ePf){}} /* v1.10.48: la IA devuelve la fecha TAL CUAL ("el jueves que viene"): la calcula el telefono */
     var nh=/^\d{1,2}:\d{2}$/.test(acc.hora||'')?(String(acc.hora).length===4?'0'+acc.hora:acc.hora):'';
     var t={id:U().seq++,titulo:tt,nota:'',fecha:nf,hora:nh,rec:'',recHora:'',principal:'',tipo:'mio',participantes:[],audio:'',audioDur:0,dur:0,pri:'normal',rep:acc.rep||'',repFin:'',repHechas:{},subs:[],tags:[],inbox:!nf,hecha:false,creada:hoyISO(),cumplida:''};
-    U().tareas.push(t);guardar();ASIST.lastT=t.id;
+    U().tareas.push(t);guardar();ASIST.lastT=t.id;ASIST.tarPend={id:t.id,titulo:t.titulo,fecha:nf,hora:nh};
     return {extra:'Listo, creé «'+tt+'»'+(nf?' para el '+linda(nf)+(nh?' a las '+nh:'')+'.':' (en la bandeja).')+asistTxtChoque(nf,nh,t.id),joy:true}; /* v1.10.48: aviso de choque */
   }
   if(tipo==='mover'||tipo==='completar'||tipo==='posponer'||tipo==='borrar'){
@@ -7586,7 +7642,7 @@ function asistEjecutar(tipo,acc){
       var nom=t.titulo;var nf=null;
       if(/^\d{4}-\d{2}-\d{2}$/.test(acc.fecha||''))nf=acc.fecha;
       else{var pf=null;try{pf=parseNatural('para '+(acc.fecha||'manana'));}catch(e){}nf=(pf&&pf.fecha)||sumar(hoyISO(),1);}
-      t.fecha=nf;t.inbox=false;
+      ASIST.undoPend={f:'mover',id:t.id,titulo:t.titulo,fecha:t.fecha||'',hora:t.hora||'',inbox:!!t.inbox};t.fecha=nf;t.inbox=false;
       if(/^\d{1,2}:\d{2}$/.test(acc.hora||''))t.hora=acc.hora;
       guardar();
       guardar();
@@ -7594,12 +7650,12 @@ function asistEjecutar(tipo,acc){
       return {extra:asistPk(['Listo, moví «'+nom+'» para el '+linda(nf)+(t.hora?' a las '+t.hora:'')+'.','Hecho, «'+nom+'» ahora vive el '+linda(nf)+(t.hora?' a las '+t.hora:'')+'.'])+chMv+(chMv?' ¿Lo dejo así o le doy otra hora?':'')};
     }
     if(tipo==='completar'){
-      var nom=t.titulo;marcarEstado(t);
+      var nom=t.titulo;ASIST.undoPend={f:'completar',id:t.id,titulo:t.titulo,hecha:!!t.hecha,cumplida:t.cumplida||''};ASIST.tarPend={id:t.id,titulo:t.titulo,fecha:t.fecha||'',hora:t.hora||''};marcarEstado(t);
       return {extra:asistPk(['Listo, marqu\u00e9 \u00ab'+nom+'\u00bb como hecha \u2705','\u00a1Una menos! \u00ab'+nom+'\u00bb qued\u00f3 hecha \u2705','\u00ab'+nom+'\u00bb hecha \u2705 \u00bfPasamos a la siguiente?']),joy:true}; /* v1.10.47 */
     }
     if(tipo==='posponer'){
       if(t.rep)return {extra:'\u00ab'+t.titulo+'\u00bb se repite: p\u00f3sponla desde su tarjeta, as\u00ed eliges qu\u00e9 hace la serie.'};
-      var nom=t.titulo;posponer(t.id,'manana');
+      var nom=t.titulo;ASIST.undoPend={f:'posponer',id:t.id,titulo:t.titulo,fecha:t.fecha||'',hora:t.hora||'',inbox:!!t.inbox};posponer(t.id,'manana');
       return {extra:'Listo, pospu\u00e9 \u00ab'+nom+'\u00bb para ma\u00f1ana.'};
     }
     if(tipo==='borrar'){
@@ -8077,15 +8133,16 @@ function asistManda(txt,prof){ /* v1.10.29: prof = profundidad al ejecutar regla
   try{if(corEnviaRama(txt))return;}catch(e0c){} /* v1.10.28: enviar correo, SIEMPRE local */
   try{if(asistContactosRama(txt))return;}catch(e0d){}
   try{if(asistMemoriaRama(txt))return;}catch(e0e){} /* v1.10.30: Byte amigo \u2014 gustos y recuerdos */ /* v1.10.28: contactos, SIEMPRE local */
+  try{if(asistContinuaRama(txt))return;}catch(e0h){} /* v1.10.51: \u00aby manana?\u00bb - contexto de conversacion */
   try{if(asistMemoriaPreguntaRama(txt))return;}catch(e0g){} /* v1.10.48: "quien es X" y preguntas de memoria, SIEMPRE local */
   if(modo!=='ia'){
     var mr=ensPista(asistReglas(txt,false),txt); /* v1.10.35: Solo en linea + sin internet NO bloquea las ordenes locales (tareas, hora, aprendido, chistes...): solo avisa si no capto la frase */
     if(/^Eso no lo (?:termin|capt)/.test(mr.b)){var ria=ensIARespuesta(txt);if(ria){var mia={b:ria,ts:Date.now(),mod:'ia'};asistHabla(mia.b,mia);chatPush(mia);render();asistScroll();return;}} /* v1.10.38: cache de la IA sin internet */
     if(sel==='soloia'&&/^Eso no lo (?:termin|capt)/.test(mr.b)){var mso={b:'Ahora no hay internet y est\u00e1s en modo \u00abSolo en l\u00ednea\u00bb: no puedo responder sin conexi\u00f3n. Si quieres que tambi\u00e9n responda sin wifi, cambia a \u00abH\u00edbrida\u00bb en Ajustes.',ts:Date.now(),mod:'ia'};asistHabla(mso.b,mso);chatPush(mso);render();asistScroll();return;}
-    asistHabla(mr.b,mr);chatPush(mr); /* v1.10.16 + v1.10.30 pista de gustos */
+    asistHabla(mr.b,mr);chatPush(actAdj(mr)); /* v1.10.16 + v1.10.30 pista de gustos */
     render();asistScroll();
     return; /* v1.10.25: tambien con voz sin red */
-    var mr=ensPista(asistReglas(txt,false),txt);asistHabla(mr.b,mr);chatPush(mr); /* v1.10.16 + v1.10.30 pista de gustos */
+    var mr=ensPista(asistReglas(txt,false),txt);asistHabla(mr.b,mr);chatPush(actAdj(mr)); /* v1.10.16 + v1.10.30 pista de gustos */
     render();asistScroll();
     return;
   }
@@ -8093,11 +8150,11 @@ function asistManda(txt,prof){ /* v1.10.29: prof = profundidad al ejecutar regla
   asistIA(txt,function(res,acc,md){
     PENDE=false;
     if(md==='reglas'){
-      if(sel==='soloia'){var mt2=ensPista(asistReglas(txt,true),txt);if(!/^Eso no lo (?:termin|capt)/.test(mt2.b)){asistHabla(mt2.b,mt2);chatPush(mt2);render();asistScroll();return;} /* v1.10.35: si la IA no conecta, respondo con lo local si puedo */
+      if(sel==='soloia'){var mt2=ensPista(asistReglas(txt,true),txt);if(!/^Eso no lo (?:termin|capt)/.test(mt2.b)){asistHabla(mt2.b,mt2);chatPush(actAdj(mt2));render();asistScroll();return;} /* v1.10.35: si la IA no conecta, respondo con lo local si puedo */
       chatPush({b:'No pude conectar con la IA en l\u00ednea (est\u00e1s en modo \u00abSolo en l\u00ednea\u00bb). Revisa el wifi y prueba otra vez.',ts:Date.now(),mod:'ia'});render();asistScroll();return;}
       var lr=ASIST.locResp;if(lr){var mlr={b:lr.replace(/^(di|dime|responde|contesta|respondeme|contestame|dile)\s+/,'').trim(),ts:Date.now(),mod:'ia',j:1};asistHabla(mlr.b,mlr);chatPush(mlr);render();asistScroll();return;} /* v1.10.39: la IA fallo -> respondo lo que ya sabia */
       var ria2=ensIARespuesta(txt);if(ria2){var mi2={b:ria2,ts:Date.now(),mod:'ia'};asistHabla(mi2.b,mi2);chatPush(mi2);render();asistScroll();return;} /* v1.10.38: IA sin servicio -> respondo lo aprendido de ella */
-      var mt=ensPista(asistReglas(txt,true),txt);asistHabla(mt.b,mt);chatPush(mt); /* v1.10.16 + v1.10.30 pista de gustos */
+      var mt=ensPista(asistReglas(txt,true),txt);asistHabla(mt.b,mt);chatPush(actAdj(mt)); /* v1.10.16 + v1.10.30 pista de gustos */
       render();asistScroll();
       return;
     }
@@ -8125,7 +8182,7 @@ function asistManda(txt,prof){ /* v1.10.29: prof = profundidad al ejecutar regla
       }
       ASIST.locResp=null;
     }catch(eC39){}
-    asistHabla(m.b,m);chatPush(m);render();asistScroll(); /* v1.10.16 */
+    asistHabla(m.b,m);chatPush(actAdj(m));render();asistScroll(); /* v1.10.16 */
   });
 }
 function vistaAsist(){
@@ -8143,16 +8200,11 @@ function vistaAsist(){
     /* v1.10.16: los botones Copiar se montan junto a la linea de Byte */
     var cb2=function(t){return '<button type="button" class="ch-copy" data-copy="'+esc(t)+'" title="Copiar" aria-label="Copiar" style="background:none;border:0;color:var(--sub);padding:2px 5px 6px;align-self:flex-end;cursor:pointer;flex:0 0 auto;line-height:0"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>';}; /* v1.10.21: icono de copiar como los asistentes */
     if(m.u!=null)s+='<div class="ch-b u"><div class="ch-txt">'+esc(m.u)+'</div>'+cb2(m.u)+'</div>';
-    else s+='<div class="ch-b b">'+(mas?byteSVG(m.j?'contento':'normal',36):'')+'<div class="ch-txt">'+(m.voz?'<button type="button" class="ch-voz" data-voz="'+esc(m.b)+'" title="Escuchar otra vez" aria-label="Escuchar" style="background:none;border:0;cursor:pointer;font-size:13.5px;padding:0 3px 0 0;vertical-align:-2px">\ud83d\udd0a</button>':'')+esc(m.b)+(m.off?'<small class="ch-off">Estoy offline, entiendo \u00f3rdenes simples</small>':'')+'</div>'+cb2(m.b)+'</div>'; /* v1.10.21: bocinita */
+    else s+='<div class="ch-b b">'+(mas?byteSVG(m.j?'contento':'normal',36):'')+'<div class="ch-txt">'+(m.voz?'<button type="button" class="ch-voz" data-voz="'+esc(m.b)+'" title="Escuchar otra vez" aria-label="Escuchar" style="background:none;border:0;cursor:pointer;font-size:13.5px;padding:0 3px 0 0;vertical-align:-2px">\ud83d\udd0a</button>':'')+esc(m.b)+(m.off?'<small class="ch-off">Estoy offline, entiendo \u00f3rdenes simples</small>':'')+'</div>'+cb2(m.b)+(m.tar?'<div class="ch-tar" data-abrirtar="'+m.tar.id+'">\ud83d\udccc '+esc(m.tar.titulo)+(m.tar.fecha?' \u00b7 '+esc(linda(m.tar.fecha))+(m.tar.hora?' '+esc(m.tar.hora):''):' \u00b7 sin fecha')+'</div>':'')+(m.undo?'<div class="ch-act"><button type="button" class="ch-undo" data-undo="'+esc(JSON.stringify(m.undo))+'">\u21a9 Deshacer</button></div>':'')+'</div>'; /* v1.10.21: bocinita */
   });
   if(PENDE)s+='<div class="ch-b b ch-pensa">'+(mas?byteSVG('pensar',36):'')+'<div class="ch-txt"><i></i><i></i><i></i></div></div>';
   s+='</div>';
-  s+='<div class="ch-chips">'+
-    '<button type="button" class="ch-chip">\u00bfQu\u00e9 tengo hoy?</button>'+
-    '<button type="button" class="ch-chip">\u00bfQu\u00e9 puedo hacer en 30 min?</button>'+
-    '<button type="button" class="ch-chip">Resumen de ma\u00f1ana</button>'+
-    '<button type="button" class="ch-chip">Revisa mi correo</button>'+
-    '<button type="button" class="ch-chip">\u00bfC\u00f3mo me fue esta semana?</button></div>';
+  s+='<div class="ch-chips">'+chipsInteligentes().map(function(c){return '<button type="button" class="ch-chip">'+esc(c)+'</button>';}).join('')+'</div>'; /* v1.10.51: chips contextuales */
   if(DICT.on)s+='<div class="dict-on" id="dict-on" role="button" tabindex="0"><i></i><span>Escuchando\u2026 toca la barra cuando termines</span></div>'; /* v1.10.8: barra FIJA; tocala para terminar y enviar */
   s+='<div class="chat-inp"><input id="c-txt" type="text" placeholder="Escr\u00edbele a Byte\u2026" autocomplete="off">'+
     '<button class="icon-btn'+(DICT.on?' dict-rec':'')+'" id="c-mic" aria-label="Dictar">'+SVG_MIC+'</button>'+
@@ -8160,7 +8212,7 @@ function vistaAsist(){
   return s;
 }
 
-  try{window.__DBG={S:function(){return S;},U:function(){return U();},guardar:guardar,render:render,cargar:cargar,parseNatural:parseNatural,choquesDeDia:choquesDeDia,conflictoDe:conflictoDe,proximaHoraLibre:proximaHoraLibre,cargaDia:cargaDia,crearRapido:crearRapido,repOcurre:repOcurre,enfoqueTareas:function(h){return enfoqueTareas(h);},ordenarMiDia:ordenarMiDia,kanbanHTML:kanbanHTML,kanbanMueve:kanbanMueve,marcarEstado:marcarEstado,repHechoHoy:repHechoHoy,importarCalAuto:importarCalAuto,kanbanSuelta:kanbanSuelta,eliminar:eliminar,copiasBackup:copiasBackup,restaurarCopia:restaurarCopia,pomodoroIniciar:pomodoroIniciar,leerCompartido:leerCompartido,tareasDeDia:function(f){return tareasDeDia(f);},POM:function(){return POM;},chequearAct:chequearAct,asistReglas:asistReglas,asistModo:asistModo,asistEjecutar:asistEjecutar,asistManda:asistManda,asistContexto:asistContexto,asistHueco:asistHueco,chatLoad:chatLoad,chatPush:chatPush,chatClear:chatClear,byteSVG:byteSVG,asistClave:asistClave,asistIntentos:asistIntentos,corSha256:corSha256,revisarCorreo:revisarCorreo,corAtiende:corAtiende,corEstadoTxt:corEstadoTxt,corEstadoHTML:corEstadoHTML,resumenGatillo:resumenGatillo,resumenTexto:resumenTexto,semanDatos:semanDatos,semanTexto:semanTexto,corMensaje:corMensaje,corCid:corCid,corRedirect:corRedirect,abrirTareaDesdeAviso:function(id){return abrirTareaDesdeAviso(id);},widgetVoz:function(){return widgetVoz();},asistDictar:function(){return asistDictar();},asistDictarParar:function(){return asistDictarParar();},asistHabla:function(t,m){return asistHabla(t,m);},corAsegura:corAsegura,corPonCid:function(a2,b2){COR_A=String(a2||'');COR_B=String(b2||'');},correoVistaos:function(){return S.correo&&S.correo.vistos.length;},corFiltradas:corFiltradas,corRemitentes:corRemitentes,corDeName:corDeName,corB64u:corB64u,corEnvia:corEnvia,corEnviaRama:corEnviaRama,asistContactosRama:asistContactosRama,corAccRama:corAccRama,corChatRama:corChatRama,corAbreCorreo:corAbreCorreo,corDec64u:corDec64u,corCuerpoDe:corCuerpoDe,ensenaRama:ensenaRama,ensenaAplica:ensenaAplica,ensenaEjecuta:ensenaEjecuta,asistDiaDeSemana:asistDiaDeSemana,asistListaDia:asistListaDia,asistListaTexto:asistListaTexto,asistMemoriaRama:asistMemoriaRama,ensPista:ensPista,ajustarChatAltura:ajustarChatAltura, /* v1.10.26 + v1.10.29 */crearTareaDeEvento:crearTareaDeEvento,syncNotif:syncNotif}}catch(e){}
+  try{window.__DBG={S:function(){return S;},U:function(){return U();},guardar:guardar,render:render,cargar:cargar,parseNatural:parseNatural,choquesDeDia:choquesDeDia,conflictoDe:conflictoDe,proximaHoraLibre:proximaHoraLibre,cargaDia:cargaDia,crearRapido:crearRapido,repOcurre:repOcurre,enfoqueTareas:function(h){return enfoqueTareas(h);},ordenarMiDia:ordenarMiDia,kanbanHTML:kanbanHTML,kanbanMueve:kanbanMueve,marcarEstado:marcarEstado,repHechoHoy:repHechoHoy,importarCalAuto:importarCalAuto,kanbanSuelta:kanbanSuelta,eliminar:eliminar,copiasBackup:copiasBackup,restaurarCopia:restaurarCopia,pomodoroIniciar:pomodoroIniciar,leerCompartido:leerCompartido,tareasDeDia:function(f){return tareasDeDia(f);},POM:function(){return POM;},chequearAct:chequearAct,asistReglas:asistReglas,asistModo:asistModo,asistEjecutar:asistEjecutar,asistManda:asistManda,asistContexto:asistContexto,asistHueco:asistHueco,chatLoad:chatLoad,chatPush:chatPush,chatClear:chatClear,byteSVG:byteSVG,asistClave:asistClave,asistIntentos:asistIntentos,corSha256:corSha256,revisarCorreo:revisarCorreo,corAtiende:corAtiende,corEstadoTxt:corEstadoTxt,corEstadoHTML:corEstadoHTML,resumenGatillo:resumenGatillo,resumenTexto:resumenTexto,semanDatos:semanDatos,semanTexto:semanTexto,corMensaje:corMensaje,corCid:corCid,corRedirect:corRedirect,abrirTareaDesdeAviso:function(id){return abrirTareaDesdeAviso(id);},widgetVoz:function(){return widgetVoz();},asistDictar:function(){return asistDictar();},asistDictarParar:function(){return asistDictarParar();},asistHabla:function(t,m){return asistHabla(t,m);},corAsegura:corAsegura,corPonCid:function(a2,b2){COR_A=String(a2||'');COR_B=String(b2||'');},correoVistaos:function(){return S.correo&&S.correo.vistos.length;},corFiltradas:corFiltradas,corRemitentes:corRemitentes,corDeName:corDeName,corB64u:corB64u,corEnvia:corEnvia,corEnviaRama:corEnviaRama,asistContactosRama:asistContactosRama,corAccRama:corAccRama,corChatRama:corChatRama,corAbreCorreo:corAbreCorreo,corDec64u:corDec64u,corCuerpoDe:corCuerpoDe,ensenaRama:ensenaRama,ensenaAplica:ensenaAplica,ensenaEjecuta:ensenaEjecuta,asistDiaDeSemana:asistDiaDeSemana,asistListaDia:asistListaDia,asistListaTexto:asistListaTexto,asistMemoriaRama:asistMemoriaRama,ensPista:ensPista,ajustarChatAltura:ajustarChatAltura, /* v1.10.26 + v1.10.29 */crearTareaDeEvento:crearTareaDeEvento,syncNotif:syncNotif,chipsInteligentes:function(){return chipsInteligentes();},deshacerAct:function(p){return deshacerAct(p);},asistContinuaRama:function(t2){return asistContinuaRama(t2);},asistFragmento:asistFragmento}}catch(e){}
 })();
 </script>
 </body>
