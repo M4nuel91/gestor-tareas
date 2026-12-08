@@ -67,8 +67,8 @@ jobs:
           BT="$ANDROID_HOME/build-tools/33.0.2"
           APK=platforms/android/app/build/outputs/apk/debug/app-debug.apk
           "$BT/zipalign" -f 4 "$APK" "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.49-debug.apk "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.49-debug.apk
+          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.50-debug.apk "$RUNNER_TEMP/alineada.apk"
+          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.50-debug.apk
           SHA1=$(keytool -list -v -keystore firma/gestor.keystore -alias gestor -storepass gestor2024 | grep 'SHA1:' | head -1)
           echo "SHA1 de la firma (para el OAuth de Gmail): $SHA1"
 
@@ -93,11 +93,17 @@ jobs:
       - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.10.49-ci
-          name: Gestor de Tareas v1.10.49 (debug)
+          tag_name: v1.10.50-ci
+          name: Gestor de Tareas v1.10.50 (debug)
           body: |
             APK generada automáticamente por GitHub Actions.
 
+
+            **v1.10.50 — «Cómo yo me llamo» y «Sabes cuál es mi color favorito?» ya responden directo**
+
+            - Preguntas de memoria con muletillas que faltaban: «cómo yo me llamo», «Sabes cuál es mi color favorito?», «Sabes cuántos años tengo?» — antes caían al «no lo capté».
+            - Tu nombre se responde SIEMPRE (vive en tu cuenta del teléfono), aunque aún no te haya apuntado nada en la memoria.
+            - Si me pides algo que no le has contado, Byte lo pide con naturalidad y lo apunta en cuanto se lo digas.
 
             **v1.10.49 — Byte entiende mejor tus preguntas de memoria y te pide perdón como persona + arreglo de reglas que se parten**
 

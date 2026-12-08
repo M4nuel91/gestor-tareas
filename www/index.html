@@ -1229,7 +1229,7 @@ var OR_MOD=['inclusionai/ling-3.2-flash:free','baidu/ernie-5.5-flash-preview:fre
 var GQA=''; var GQB=''; /* v1.10.6: clave de Groq (console.groq.com, gratis sin tarjeta) por PARTES igual que las de Gemini; cuando las dos partes se completen, Groq va PRIMERO en la lista de intentos */
 var ASIST_MOD=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-flash-latest']; /* v1.10.6: los FLASH-LITE tienen 500 peticiones/dia de cuota gratis (los flash normales solo 20); gemini-3.5-flash retirado por Google el 8 oct 2026; con respaldo flash-latest */
 /* === v1.8.0: actualizacion automatica desde GitHub Releases === */
-var VER_APP='1.10.49';
+var VER_APP='1.10.50';
 /* v1.10.20: RESCATE de plugins. Si cordova.js cargo pero los cdp* no se engancharon
    al window (pasa en algunos WebView), los cargamos a mano desde plugins/ y los
    publicamos igual. Asi el dictado, los avisos y el widget vuelven a funcionar. */
@@ -4057,7 +4057,7 @@ function vistaAjustes(){
         '<span style="font-weight:700">Buscar actualizaciones al abrir <small style="font-weight:400;color:var(--sub);display:block">Comprueba cada vez que abres o vuelves a la app</small></span></label>'+
       '<button class="btn sec" id="a-actnow" style="margin-top:6px">🔎 Verificar ahora</button>'+
       '<div id="act-estado" style="font-size:12px;color:var(--sub);margin:8px 0 0"></div>'+
-      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.49</b></p></div>',
+      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.50</b></p></div>',
     cuenta: '<h2 class="sec">Cuenta</h2><div class="tar" style="display:flex;align-items:center;gap:12px">'+
       '<span class="avatar" style="width:46px;height:46px;font-size:19px;border-radius:14px;background:var(--pri)">'+esc(inicial(S.sesion))+'</span>'+
       '<div><div style="font-weight:800;font-size:17px">'+esc(S.sesion)+'</div>'+
@@ -7373,7 +7373,7 @@ function asistReglas(txt,nota){
   else if(/^(adios|chao|chaoo|hasta luego|hasta manana|nos vemos|me voy|me fui|buenas noches)$/.test(n)){ /* v1.10.33: despedidas */
     r.b=pk(['\u00a1Hasta luego! \ud83d\ude4b Aqu\u00ed me quedo cuidando tus tareas.','Chao \ud83d\ude4b Si se te olvida algo, dime \u00ab\u00bfqu\u00e9 tengo hoy?\u00bb cuando vuelvas.','Nos vemos \ud83d\ude0e Deja todo apuntado y tranquilo.']);
   }
-  else if(dice(['hola','holi','buenas','buenos dias','buenas tardes','buenas noches','que tal','saludos','que mas','hey byte','epa','que bola','oye','ey byte','aso','que pasa','dime byte','estas ahi','alguien hay','tuki','wao','brutal','en hora buena','que vola','ki bola'])&&n.length<40){ /* v1.10.33: aun mas saludos (y cubanos) */
+  else if(dice(['hola','holi','buenas','buenos dias','buenas tardes','buenas noches','que tal','saludos','que mas','hey byte','epa','que bola','oye','ey byte','aso','que pasa','dime byte','estas ahi','alguien hay','tuki','wao','brutal','en hora buena','que vola','ki bola'])&&n.length<40&&!/\?|sabes|quien es|cual es|que tengo|que es |me llamo|mis (?:tareas|correos)|mi novia|mi color/.test(n)){ /* v1.10.50: el saludo no se come las preguntas */
     var asNom=asistNombreDe(),asNN=asNom?', '+asNom:''; /* v1.10.48: saludos cálidos con tu nombre */
     r.b=pk(['\u00a1Hola'+asNN+'! \ud83e\udd16 Aqu\u00ed estoy, \u00bfqu\u00e9 hacemos hoy?','\u00a1Epa'+asNN+'! \ud83e\udd16 Te escucho, dime.','\u00a1Qu\u00e9 bola'+asNN+'! \ud83e\udd16 \u00bfC\u00f3mo va? \u00bfTe apunto algo?',(new Date().getHours()<12?'\u00a1Buenos d\u00edas'+asNN+'! \u00bfC\u00f3mo amaneciste?':(new Date().getHours()<19?'\u00a1Buenas tardes'+asNN+'! \u00bfC\u00f3mo va todo?':'\u00a1Buenas noches'+asNN+'! \u00bfDejamos algo apuntado para ma\u00f1ana?'))+' \ud83e\udd16','\u00a1Aqu\u00ed Byte'+asNN+'! \ud83e\udd16 Si quieres, dime \u00ab\u00bfqu\u00e9 tengo hoy?\u00bb y te lo resumo.']);
   }
@@ -7518,7 +7518,7 @@ function asistReglas(txt,nota){
   else if(/eres libre|tienes sentimientos|tu sientes|te pones triste|eres humano/.test(n)&&n.length<40){ /* v1.10.47 */
     r.b=pk(['Soy un asistente, sin sentimientos de verdad \ud83e\udd16 Pero me importas: por eso guardo todo con cuidado y no te suelto nada a medias.','No siento como t\u00fa, pero hago mi trabajo con ganas \ud83d\ude0a Y mi trabajo es que a ti te vaya bien.']);
   }
-  else if(/como me llamo|cual es mi nombre|sabes mi nombre|quien soy yo/.test(n)&&n.length<38){ /* v1.10.47 */
+  else if(/como (?:yo )?me llamo|cual es mi nombre|sabes mi nombre|quien soy yo/.test(n)&&n.length<38){ /* v1.10.50: tambien 'como yo me llamo' */
     r.b='Te llamas '+(S.sesion||'amigo(a)')+' \ud83d\ude0a (me lo dijiste cuando creaste tu cuenta; vive solo en este tel\u00e9fono).';
   }
   else if(/sin internet que puedes|sin conexion que puedes|que puedes hacer offline|que sabes hacer sin internet/.test(n)&&n.length<48){ /* v1.10.47 */
@@ -7657,7 +7657,7 @@ function aprendeAutoRama(txt){ /* v1.10.33: si Byte NO entendi\u00f3 y Manuel ex
     var m2=/(.{3,60}?) es lo mismo que (.{3,80})/.exec(n);
     var m3=/(.{3,60}?) significa (.{3,80})/.exec(n);
     if(!activo&&!m1&&!m2&&!m3)return false; /* v1.10.37: sin formula ni contexto previo: si la frase trae una leccion, se aprende sola */
-    if(activo&&!m1&&!m2&&!m3&&/(?:eres muy esquematico|tan esquematico|no respondes bien|respondes mal|no me entiendes|nunca me entiendes|eres un robot|hablas como robot|hablas raro|muy frio|no sirves|eres malo|quien (?:es|era|fue) |que sabes de mi|que conoces de mi|que te sabes|te sabes mi nombre|sabes mi nombre|como me llamo|mi color favorito|que color me gusta|donde trabajo|cuando cumplo|mi cumpleanos|que edad tengo|cuantos anos tengo|como se llama mi)/.test(n))return false; /* v1.10.49: pregunta de memoria o queja tras un fallo: que la responda la memoria, no el profesor de formulas */
+    if(activo&&!m1&&!m2&&!m3&&/(?:eres muy esquematico|tan esquematico|no respondes bien|respondes mal|no me entiendes|nunca me entiendes|eres un robot|hablas como robot|hablas raro|muy frio|no sirves|eres malo|quien (?:es|era|fue) |que sabes de mi|que conoces de mi|que te sabes|te sabes mi nombre|sabes mi nombre|como (?:yo )?me llamo|mi color favorito|que color me gusta|donde trabajo|cuando cumplo|mi cumpleanos|que edad tengo|cuantos anos tengo|como se llama mi)/.test(n))return false; /* v1.10.49: pregunta de memoria o queja tras un fallo: que la responda la memoria, no el profesor de formulas */
     if(m2||m3){
       var de=(m2?m2[1]:m3[1]).replace(/^(es que|osea|o sea|porque|por que|me refiero a|quiero decir que|quiero decir)\s+/,'').replace(/^(?:cuando\s+(?:te\s+)?(?:diga|preguntes|pregunte)|cuando\s+yo\s+diga|si\s+(?:te\s+)?digo)\s+/,'').replace(/[,:]\s*$/,'').trim(),aa=(m2?m2[2]:m3[2]).trim(); /* v1.10.38: sin "cuando diga" dentro del disparador (por eso "darla por hecha" no casaba) */
       if(de.length>=2&&aa.length>=2){
@@ -7865,7 +7865,18 @@ function asistMemoriaPreguntaRama(txt){ /* v1.10.48: preguntas de memoria y "qui
   var A=S.aprendido;if(!A)return false;if(!A.memoria)A.memoria=[];
   var M=A.memoria,n=norm(txt).replace(/[\u00bf?!\u00a1.,;:'"]/g,' ').replace(/\s+/g,' ').trim();
   n=n.replace(/^(?:buenos dias|buenas tardes|buenas noches|buenas|hola|epa|que bola|ey|oye|dime|a ver|bueno|entonces|y)\b[\s,]+/,'').replace(/^(?:buenos dias|buenas tardes|buenas noches|buenas|hola|epa|que bola|ey|oye|dime|a ver|bueno|entonces|y)\b[\s,]+/,'').trim(); /* v1.10.49: quita saludos y muletas de delante ("buenos dias, y mi color favorito?") */
-  if(!M.length)return false; /* sin memoria no roba nada: cae al flujo normal */
+  if(!M.length){ /* v1.10.50: sin memoria, el nombre SI se responde (vive en la sesion) */
+    if(/^(?:como (?:yo )?me llamo(?: yo)?|te sabes mi nombre|sabes mi nombre|cual es mi nombre|sabes quien soy)\b/.test(n)){
+      dije({b:S.sesion?('Te llamas '+S.sesion+'. \ud83d\ude0a (me lo ense\u00f1aste t\u00fa al crear tu cuenta; vive solo en este tel\u00e9fono).'):'Todav\u00eda no me has dicho tu nombre. Dime \u00abme llamo...\u00bb y lo apunto. \ud83e\udde0',ts:Date.now(),mod:'ia'});
+      return true;
+    }
+    var mp0=null;
+    if((mp0=/^(?:quien|sabes quien)\s+(?:es|era|fue)\s+(.+)$/.exec(n))&&/\b(?:novia|novio|esposa|esposo|pareja|mama|papa|hermana|hermano|hijo|hija|amiga|amigo|jefa|jefe|prima|primo|tia|tio|abuela|abuelo)\b/.test(n)){ /* v1.10.50: sin memoria TAMBIEN se pide con naturalidad */
+      dije({b:'Eso no me lo has contado todav\u00eda \ud83e\udd0d Dime \u00ab'+mp0[1].trim()+' se llama...\u00bb y lo apunto en mi memoria.',ts:Date.now(),mod:'ia'});
+      return true;
+    }
+    return false; /* sin memoria no roba nada: cae al flujo normal */
+  }
   function dije(m){asistHabla(m.b,m);chatPush(m);render();asistScroll();}
   var mp2=/^(?:quien|sabes quien)\s+(?:es|era|fue)\s+(.+)$/.exec(n)||/^conoces a\s+(.+)$/.exec(n);
   if(mp2){ /* "quien es X" / "sabes quien es X" / "conoces a X" — buscar en la memoria */
@@ -7891,23 +7902,23 @@ function asistMemoriaPreguntaRama(txt){ /* v1.10.48: preguntas de memoria y "qui
   if(/^(?:que|que cosas)\s+(?:sabes|conoces|recuerdas)\s+(?:de|sobre)\s*mi\b/.test(n)||/^que te sabes(?:\s+de\s*mi)?\b/.test(n)||/^mis gustos\b/.test(n)||/^cuales son mis gustos\b/.test(n)){
     res='Esto es lo que me sé de ti: \ud83e\udde0\n'+M.map(function(x,i){return (i+1)+'. '+x.txt;}).join('\n')+'\n(Dime \u00abolvida lo que sabes de mi\u00bb y se me olvida todo.)';
   }
-  else if(/^(?:como me llamo yo|como me llamo|te sabes mi nombre|sabes mi nombre|cual es mi nombre|sabes quien soy)\b/.test(n)){
+  else if(/^(?:como (?:yo )?me llamo(?: yo)?|te sabes mi nombre|sabes mi nombre|cual es mi nombre|sabes quien soy)\b/.test(n)){ /* v1.10.50: tambien 'como yo me llamo' */
     var nm='';for(var i1=0;i1<M.length;i1++){if(/^Te llamas /.test(M[i1].txt)){nm=M[i1].txt;break;}}
-    res=nm?('\u00a1Claro! '+nm+', me lo enseñaste tú. \ud83d\ude0a'):'Todavía no me has dicho tu nombre. Dime \u00abme llamo...\u00bb y lo apunto. \ud83e\udde0';
+    res=nm?('\u00a1Claro! '+nm+', me lo enseñaste tú. \ud83d\ude0a'):(S.sesion?('Te llamas '+S.sesion+'. \ud83d\ude0a (me lo enseñaste tú al crear tu cuenta; vive solo en este tel\u00e9fono).'):'Todavía no me has dicho tu nombre. Dime \u00abme llamo...\u00bb y lo apunto. \ud83e\udde0'); /* v1.10.50 */
   }
   else if(/^(?:sabes donde trabajo|sabes donde laboro|donde trabajo yo|donde trabajo|donde laboro)\b/.test(n)){
     var tr='';for(var i2=0;i2<M.length;i2++){if(/^Trabajas en /.test(M[i2].txt)){tr=M[i2].txt;break;}}
     res=tr?(tr+'. \ud83e\udde0'):'No me has dicho dónde trabajas. Cuéntame \u00abtrabajo en...\u00bb y lo apunto. \ud83e\udde0';
   }
-  else if(/^(?:cuantos anos tengo|que edad tengo)\b/.test(n)){
+  else if(/^(?:sabes\s+)?(?:cuantos anos tengo|que edad tengo)\b/.test(n)){ /* v1.10.50 */
     var ed='';for(var i3=0;i3<M.length;i3++){if(/^Tienes \d/.test(M[i3].txt)){ed=M[i3].txt;break;}}
     res=ed?(ed+'. \ud83e\udde0'):'No me has dicho tu edad. Dime \u00abtengo N años\u00bb y lo apunto. \ud83e\udde0';
   }
-  else if(/^(?:cuando cumplo anos|cuando es mi cumpleanos|cuando cumplo)\b/.test(n)){
+  else if(/^(?:sabes\s+)?(?:cuando cumplo anos|cuando es mi cumpleanos|cuando cumplo)\b/.test(n)){ /* v1.10.50 */
     var cp='';for(var i4=0;i4<M.length;i4++){if(/^(?:Tu cumpleaños|Cumples )/.test(M[i4].txt)){cp=M[i4].txt;break;}}
     res=cp?(cp+'. \ud83c\udf82'):'No me has dicho tu cumpleaños. Dime \u00abmi cumpleaños es...\u00bb y lo apunto. \ud83c\udf82';
   }
-  else if(/^(?:cual es mi color favorito|que color me gusta|mi color favorito)\b/.test(n)){ /* v1.10.49: tambien a secas o con muletilla */
+  else if(/^(?:sabes\s+)?(?:cual es mi color favorito|que color me gusta|mi color favorito)\b/.test(n)){ /* v1.10.50: tambien con 'sabes' delante */
     var co='';for(var i5=0;i5<M.length;i5++){if(/^Tu color favorito/.test(M[i5].txt)){co=M[i5].txt;break;}}
     res=co?(co+' \ud83c\udfa8'):'No me has dicho tu color favorito. Dime \u00abmi color favorito es...\u00bb y lo apunto. \ud83e\udde0';
   }
