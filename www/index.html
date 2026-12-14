@@ -1232,7 +1232,7 @@ var OR_MOD=['inclusionai/ling-3.2-flash:free','baidu/ernie-5.5-flash-preview:fre
 var GQA=''; var GQB=''; /* v1.10.6: clave de Groq (console.groq.com, gratis sin tarjeta) por PARTES igual que las de Gemini; cuando las dos partes se completen, Groq va PRIMERO en la lista de intentos */
 var ASIST_MOD=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-flash-latest']; /* v1.10.6: los FLASH-LITE tienen 500 peticiones/dia de cuota gratis (los flash normales solo 20); gemini-3.5-flash retirado por Google el 8 oct 2026; con respaldo flash-latest */
 /* === v1.8.0: actualizacion automatica desde GitHub Releases === */
-var VER_APP='1.10.55';
+var VER_APP='1.10.56';
 /* v1.10.20: RESCATE de plugins. Si cordova.js cargo pero los cdp* no se engancharon
    al window (pasa en algunos WebView), los cargamos a mano desde plugins/ y los
    publicamos igual. Asi el dictado, los avisos y el widget vuelven a funcionar. */
@@ -4069,7 +4069,7 @@ function vistaAjustes(){
         '<span style="font-weight:700">Buscar actualizaciones al abrir <small style="font-weight:400;color:var(--sub);display:block">Comprueba cada vez que abres o vuelves a la app</small></span></label>'+
       '<button class="btn sec" id="a-actnow" style="margin-top:6px">🔎 Verificar ahora</button>'+
       '<div id="act-estado" style="font-size:12px;color:var(--sub);margin:8px 0 0"></div>'+
-      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.55</b></p></div>',
+      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.56</b></p></div>',
     cuenta: '<h2 class="sec">Cuenta</h2><div class="tar" style="display:flex;align-items:center;gap:12px">'+
       '<span class="avatar" style="width:46px;height:46px;font-size:19px;border-radius:14px;background:var(--pri)">'+esc(inicial(S.sesion))+'</span>'+
       '<div><div style="font-weight:800;font-size:17px">'+esc(S.sesion)+'</div>'+
@@ -4083,8 +4083,8 @@ function vistaAjustes(){
       '<button type="button" data-iamodo="hibrido" class="'+((S.asist.modo||'hibrido')==='hibrido'?'on':'')+'">Híbrida</button>'+
       '<button type="button" data-iamodo="soloia" class="'+(S.asist.modo==='soloia'?'on':'')+'">Solo en línea</button>'+
       '<button type="button" data-iamodo="solooff" class="'+(S.asist.modo==='solooff'?'on':'')+'">Solo sin conexión</button></div>'+ '<p style="font-size:12px;color:var(--sub);margin:6px 0 0">En modo IA solo se envia tu mensaje y los títulos y horas de tus tareas de los próximos días.</p>'+
-      '<label style="display:block;font-size:12.5px;margin:12px 0 0">Clave Z.ai (opcional): <input id="a-zaikey" type="password" value="'+esc(S.asist.zaiKey||'')+'" placeholder="Pega aqu\u00ed tu clave de z.ai" style="width:100%;box-sizing:border-box;margin-top:4px;padding:8px 10px;border:1px solid var(--bor);border-radius:8px;background:var(--chip);color:var(--tx);font-size:13px"></label>'+
-      '<p style="font-size:12px;color:var(--sub);margin:4px 0 0">Z.ai (GLM) es la IA que funciona desde CUBA sin VPN: crea tu clave gratis en chat.z.ai \u2192 API Keys y p\u00e9gala aqu\u00ed. Sin tarjeta. Si la pones, Byte la usa primero.</p>'+
+      '<label style="display:block;font-size:12.5px;margin:12px 0 0">Clave Z.ai (ya viene puesta): <input id="a-zaikey" type="password" value="'+esc(asistZaiKey())+'" placeholder="Pega aqu\u00ed tu clave de z.ai" style="width:100%;box-sizing:border-box;margin-top:4px;padding:8px 10px;border:1px solid var(--bor);border-radius:8px;background:var(--chip);color:var(--tx);font-size:13px"></label>'+
+      '<p style="font-size:12px;color:var(--sub);margin:4px 0 0">Z.ai (GLM) es la IA que funciona desde CUBA sin VPN: la app YA TRAE su clave puesta (no tienes que configurar nada). Si un d\u00eda te sacas tu propia clave gratis en chat.z.ai \u2192 API Keys, p\u00e9gala aqu\u00ed y Byte usar\u00e1 la tuya primero.</p>'+
       '<button class="btn sec" id="a-asisttest" style="margin:10px 0 0">Probar conexi\u00f3n</button>'+
       '<div id="a-asisttest-res" style="font-size:12.5px;color:var(--sub);margin-top:6px"></div>'+
       '<p style="font-size:12.5px;margin:10px 0 0">No hace falta poner clave ninguna: la app ya trae la suya incluida. El modo se elige ARRIBA con los botones Híbrida / Solo en línea / Solo sin conexión. Toca «Probar conexión» para comprobar tu internet y el servicio.</p>'+ /* v1.10.17: texto viejo del interruptor quitado */
@@ -6392,11 +6392,15 @@ function asistFetch(url,opts,ms){
   return fetch(url,Object.assign({},opts||{},{signal:c.signal})).then(function(r){clearTimeout(t);return r;},function(e){clearTimeout(t);throw e;});
 }
 
+function asistZaiKey(){ /* v1.10.56: clave Z.ai de fabrica (viene puesta: el usuario no tiene que configurar nada) */
+  var D56='f2380fc042ed46868dec322f7fde1a73.Rn8DAcRAXnXJDlzn';
+  try{return String((S.asist&&S.asist.zaiKey)||'').trim()||D56;}catch(eZ56){return D56;}
+}
 function asistIntentos(){
   /* v1.10.6: orden pedido por Manuel: Groq 8B (14.400/dia) -> Groq 70B (1.000/dia) -> Gemini flash-lite (500/dia c/u) -> flash-latest -> offline.
      Cada intento es {pv, m, ki}. La cuota agotada (429) no cuesta plata y responde rapido: recorrer toda la lista es barato. */
   var L=[],gq='';
-  var zk55='';try{zk55=String((S.asist&&S.asist.zaiKey)||'').trim();}catch(eZ55){}
+  var zk55=asistZaiKey();
   if(zk55)L.unshift({pv:'zai',m:'glm-4.5-flash',ki:0},{pv:'zai',m:'glm-4-flash',ki:0}); /* v1.10.55: Z.ai (GLM, China) no bloquea Cuba: IA sin VPN */
   try{gq=(GQA+GQB)||'';}catch(e){gq='';}
   if(gq){L.push({pv:'groq',m:'llama-3.1-8b-instant',ki:0},{pv:'groq',m:'llama-3.3-70b-versatile',ki:0});}
@@ -6423,7 +6427,7 @@ function asistIA(txt,cb,ai){
     hdr={'Content-Type':'application/json','Authorization':'Bearer '+(ORKEY||''),'HTTP-Referer':'https://github.com/nicoletenicolas6-star/gestor-tareas','X-Title':'Gestor de Tareas'};
     bdy={model:it.m,messages:[{role:'system',content:sys},{role:'user',content:preg}],temperature:0.2,max_tokens:1500,response_format:{type:'json_object'}};
   }else if(it.pv==='zai'){ /* v1.10.55: Z.ai GLM (China) - funciona desde Cuba sin VPN */
-    var zkA='';try{zkA=String((S.asist&&S.asist.zaiKey)||'').trim();}catch(eZA){}
+    var zkA=asistZaiKey();
     url='https://api.z.ai/api/paas/v4/chat/completions';
     hdr={'Content-Type':'application/json','Authorization':'Bearer '+zkA};
     bdy={model:it.m,messages:[{role:'system',content:sys},{role:'user',content:preg}],temperature:0.2,max_tokens:1500};
@@ -7153,7 +7157,7 @@ function asistProbar(piso){
     hdr={'Content-Type':'application/json','Authorization':'Bearer '+(ORKEY||''),'HTTP-Referer':'https://github.com/nicoletenicolas6-star/gestor-tareas','X-Title':'Gestor de Tareas'};
     bdy={model:it.m,messages:[{role:'user',content:'Responde solo OK'}],max_tokens:8};
   }else if(it.pv==='zai'){ /* v1.10.55: Z.ai (sin VPN desde Cuba) */
-    var zkP='';try{zkP=String((S.asist&&S.asist.zaiKey)||'').trim();}catch(eZP){}
+    var zkP=asistZaiKey();
     url='https://api.z.ai/api/paas/v4/chat/completions';
     hdr={'Content-Type':'application/json','Authorization':'Bearer '+zkP};
     bdy={model:it.m,messages:[{role:'user',content:'Responde solo OK'}],max_tokens:8};

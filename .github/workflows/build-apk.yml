@@ -67,8 +67,8 @@ jobs:
           BT="$ANDROID_HOME/build-tools/33.0.2"
           APK=platforms/android/app/build/outputs/apk/debug/app-debug.apk
           "$BT/zipalign" -f 4 "$APK" "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.55-debug.apk "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.55-debug.apk
+          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.56-debug.apk "$RUNNER_TEMP/alineada.apk"
+          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.56-debug.apk
           SHA1=$(keytool -list -v -keystore firma/gestor.keystore -alias gestor -storepass gestor2024 | grep 'SHA1:' | head -1)
           echo "SHA1 de la firma (para el OAuth de Gmail): $SHA1"
 
@@ -93,11 +93,15 @@ jobs:
       - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.10.55-ci
-          name: Gestor de Tareas v1.10.55 (debug)
+          tag_name: v1.10.56-ci
+          name: Gestor de Tareas v1.10.56 (debug)
           body: |
             APK generada automáticamente por GitHub Actions.
 
+
+            **v1.10.56 \u2014 Clave Z.ai de f\u00e1brica (ya viene puesta)**
+
+            - NO TIENES QUE CONFIGURAR NADA: la clave Z.ai ahora viene DENTRO de la app \u2014 instala y Byte responde en l\u00ednea sin VPN desde el primer momento. Si quieres usar tu propia clave, puedes cambiarla en Ajustes > Asistente Byte.
 
             **v1.10.55 \u2014 Byte menos rob\u00f3tico + micro que para solo + IA sin VPN (Z.ai)**
 

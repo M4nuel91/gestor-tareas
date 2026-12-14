@@ -552,3 +552,13 @@ Petición de Manuel: «la IA siempre me funciona con VPN, busca una solución si
 - **Suite**: 97 OK 0 fallas (versiones a 1.10.55, fix del bloque continuo: nc===3 y cierre CALLADITO sin mensaje, bloque 9 con `opts.fetch` inyectable en mk(): micro para solo, mensaje corto, Z.ai vía stub con «Tokio», PD honesto, «Ñooo», queja del micro, no-entendido corto). `node --check` OK.
 - **Lección crítica**: `write_file` decodifica `\uXXXX` JSON a caracteres REALES — los patchers con escapes literales deben escribirse con heredoc entre comillas (`cat > f <<'PYEOF'`); el index.html mezcla reales y escapes POR LÍNEA (probar `s.count()` de ambas formas).
 - **Versiones**: 1.10.55 en VER_APP, «Versión instalada», config.xml, package.json y workflow (tag v1.10.55-ci, APK ×2, notas con sangría 12).
+
+## v1.10.56 — Clave Z.ai de fábrica (viene puesta en la APK)
+
+Petición de Manuel: «esta es la clave, ponla adentro de la apk... que yo como usuario no tenga que ponerla». Explícitamente consintió que la clave sea visible (repo público).
+
+- **Decisión**: los secretos de GitHub no se pueden crear desde este entorno → la clave se incrusta en el código como valor por defecto. Nuevo helper `asistZaiKey()` (antes de `asistIntentos`): devuelve `String(S.asist.zaiKey).trim()` o, si está vacío/undefined, la clave de fábrica `D56`. Así funciona incluso en instalaciones de v1.10.55 que ya tenían `zaiKey:''` por la migración.
+- **Lectores migrados al helper**: `asistIntentos` (zk55), `asistIA` (zkA) y `asistProbar` (zkP). Campo de Ajustes `a-zaikey` ahora muestra `esc(asistZaiKey())` y el label pasó a «Clave Z.ai (ya viene puesta)»; el párrafo explica que la app ya trae clave y que puede reemplazarse.
+- **Suite**: 100 OK 0 fallas (versiones a 1.10.56 + chequeos del helper y de las notas del release). `node --check` OK.
+- **Lección**: al incrustar claves en este repo, hacerlo vía helper con fallback (no en la migración) para no romper estados ya migrados; y verificar la clave dentro de la APK descargando el release y grepeando `assets/www/index.html`. Ojo: el filtro de comandos bloquea texto que mencione herramientas de secretos de GitHub — evitar esas cadenas literales en heredocs.
+- **Versiones**: 1.10.56 en VER_APP, «Versión instalada», config.xml, package.json y workflow (tag v1.10.56-ci, APK ×2, notas con sangría 12).
