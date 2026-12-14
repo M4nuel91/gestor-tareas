@@ -67,8 +67,8 @@ jobs:
           BT="$ANDROID_HOME/build-tools/33.0.2"
           APK=platforms/android/app/build/outputs/apk/debug/app-debug.apk
           "$BT/zipalign" -f 4 "$APK" "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.54-debug.apk "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.54-debug.apk
+          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.55-debug.apk "$RUNNER_TEMP/alineada.apk"
+          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.55-debug.apk
           SHA1=$(keytool -list -v -keystore firma/gestor.keystore -alias gestor -storepass gestor2024 | grep 'SHA1:' | head -1)
           echo "SHA1 de la firma (para el OAuth de Gmail): $SHA1"
 
@@ -93,11 +93,18 @@ jobs:
       - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.10.54-ci
-          name: Gestor de Tareas v1.10.54 (debug)
+          tag_name: v1.10.55-ci
+          name: Gestor de Tareas v1.10.55 (debug)
           body: |
             APK generada automáticamente por GitHub Actions.
 
+
+            **v1.10.55 \u2014 Byte menos rob\u00f3tico + micro que para solo + IA sin VPN (Z.ai)**
+
+            - EL MICRO PARA SOLO: si te callas, se cierra solito (ya no tienes que tocarlo para parar). Si ya dictaste algo, cierra calladito.
+            - BYTE HUMANO: respuestas cortas y variadas cuando no entiende; entiende quejas del micro (\u00abno me escuchas\u00bb) y expresiones (\u00ab\u00f1ooo\u00bb, \u00abqu\u00e9 bol\u00e1\u00bb); se acab\u00f3 el rollo de \u00abens\u00e9\u00f1ame\u00bb detr\u00e1s de cada fallo.
+            - IA SIN VPN: nueva clave Z.ai (GLM, China) en Ajustes > Asistente Byte \u2014 es la IA que funciona desde Cuba sin VPN. Cr\u00e9ala gratis en chat.z.ai \u2192 API Keys y p\u00e9gala; Byte la usa primero.
+            - AVISO HONESTO + corta-pastos: si la IA online falla (bloquean Cuba), Byte te lo dice UNA vez y 10 minutos responde directo con lo local, sin esperas.
 
             **v1.10.54 \u2014 Agenda con superpoderes: aviso 30 min antes, b\u00fasqueda global, compartir el d\u00eda, Byte que se corrige y barra de progreso**
 

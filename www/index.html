@@ -1232,7 +1232,7 @@ var OR_MOD=['inclusionai/ling-3.2-flash:free','baidu/ernie-5.5-flash-preview:fre
 var GQA=''; var GQB=''; /* v1.10.6: clave de Groq (console.groq.com, gratis sin tarjeta) por PARTES igual que las de Gemini; cuando las dos partes se completen, Groq va PRIMERO en la lista de intentos */
 var ASIST_MOD=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-flash-latest']; /* v1.10.6: los FLASH-LITE tienen 500 peticiones/dia de cuota gratis (los flash normales solo 20); gemini-3.5-flash retirado por Google el 8 oct 2026; con respaldo flash-latest */
 /* === v1.8.0: actualizacion automatica desde GitHub Releases === */
-var VER_APP='1.10.54';
+var VER_APP='1.10.55';
 /* v1.10.20: RESCATE de plugins. Si cordova.js cargo pero los cdp* no se engancharon
    al window (pasa en algunos WebView), los cargamos a mano desde plugins/ y los
    publicamos igual. Asi el dictado, los avisos y el widget vuelven a funcionar. */
@@ -1455,6 +1455,7 @@ function cargar(){
   if(typeof S.asist.mascota!=='boolean')S.asist.mascota=true;
   if(typeof S.asist.voz!=='boolean')S.asist.voz=false; /* v1.10.16: leer las respuestas en voz alta */
   if(['hibrido','soloia','solooff'].indexOf(S.asist.modo)<0)S.asist.modo=S.asist.online?'hibrido':'solooff'; /* v1.10.15: modo de la IA: Hibrida (en linea, y si falla sin conexion) / Solo en linea / Solo sin conexion */
+  if(S.asist.zaiKey===undefined)S.asist.zaiKey=''; /* v1.10.55: clave Z.ai (IA que funciona desde Cuba sin VPN) */
   if(S.resumenOn===undefined)S.resumenOn=true; /* v1.10.9: resumen de la manana, por defecto ENCENDIDO */
   if(S.semanOn===undefined)S.semanOn=true; /* v1.10.9: revision de la semana, por defecto ENCENDIDO */
   if(S.previaOn===undefined)S.previaOn=true; /* v1.10.54: aviso 30 min antes, por defecto ENCENDIDO */
@@ -4068,7 +4069,7 @@ function vistaAjustes(){
         '<span style="font-weight:700">Buscar actualizaciones al abrir <small style="font-weight:400;color:var(--sub);display:block">Comprueba cada vez que abres o vuelves a la app</small></span></label>'+
       '<button class="btn sec" id="a-actnow" style="margin-top:6px">🔎 Verificar ahora</button>'+
       '<div id="act-estado" style="font-size:12px;color:var(--sub);margin:8px 0 0"></div>'+
-      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.54</b></p></div>',
+      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.55</b></p></div>',
     cuenta: '<h2 class="sec">Cuenta</h2><div class="tar" style="display:flex;align-items:center;gap:12px">'+
       '<span class="avatar" style="width:46px;height:46px;font-size:19px;border-radius:14px;background:var(--pri)">'+esc(inicial(S.sesion))+'</span>'+
       '<div><div style="font-weight:800;font-size:17px">'+esc(S.sesion)+'</div>'+
@@ -4082,7 +4083,9 @@ function vistaAjustes(){
       '<button type="button" data-iamodo="hibrido" class="'+((S.asist.modo||'hibrido')==='hibrido'?'on':'')+'">Híbrida</button>'+
       '<button type="button" data-iamodo="soloia" class="'+(S.asist.modo==='soloia'?'on':'')+'">Solo en línea</button>'+
       '<button type="button" data-iamodo="solooff" class="'+(S.asist.modo==='solooff'?'on':'')+'">Solo sin conexión</button></div>'+ '<p style="font-size:12px;color:var(--sub);margin:6px 0 0">En modo IA solo se envia tu mensaje y los títulos y horas de tus tareas de los próximos días.</p>'+
-      '<button class="btn sec" id="a-asisttest" style="margin:10px 0 0">Probar conexión</button>'+
+      '<label style="display:block;font-size:12.5px;margin:12px 0 0">Clave Z.ai (opcional): <input id="a-zaikey" type="password" value="'+esc(S.asist.zaiKey||'')+'" placeholder="Pega aqu\u00ed tu clave de z.ai" style="width:100%;box-sizing:border-box;margin-top:4px;padding:8px 10px;border:1px solid var(--bor);border-radius:8px;background:var(--chip);color:var(--tx);font-size:13px"></label>'+
+      '<p style="font-size:12px;color:var(--sub);margin:4px 0 0">Z.ai (GLM) es la IA que funciona desde CUBA sin VPN: crea tu clave gratis en chat.z.ai \u2192 API Keys y p\u00e9gala aqu\u00ed. Sin tarjeta. Si la pones, Byte la usa primero.</p>'+
+      '<button class="btn sec" id="a-asisttest" style="margin:10px 0 0">Probar conexi\u00f3n</button>'+
       '<div id="a-asisttest-res" style="font-size:12.5px;color:var(--sub);margin-top:6px"></div>'+
       '<p style="font-size:12.5px;margin:10px 0 0">No hace falta poner clave ninguna: la app ya trae la suya incluida. El modo se elige ARRIBA con los botones Híbrida / Solo en línea / Solo sin conexión. Toca «Probar conexión» para comprobar tu internet y el servicio.</p>'+ /* v1.10.17: texto viejo del interruptor quitado */
       '<label class="switch" for="a-asistmascota" style="margin-top:14px"><input type="checkbox" id="a-asistmascota"'+(S.asist.mascota?' checked':'')+'><span class="sw"></span><span class="sw-t">Mascota Byte<small>El robotito verde acompa\u00f1a el chat; ap\u00e1gala si prefieres solo texto.</small></span></label>'+
@@ -5598,6 +5601,8 @@ function enlazar(){
   if(ama)ama.addEventListener('change',function(){S.asist.mascota=ama.checked;guardar();refrescarVista();});
   var avz=$('a-asistvoz'); /* v1.10.16: responder con voz */
   if(avz)avz.addEventListener('change',function(){S.asist.voz=avz.checked;guardar();refrescarVista();});
+  var azk=$('a-zaikey'); /* v1.10.55: clave Z.ai (IA sin VPN desde Cuba) */
+  if(azk)azk.addEventListener('change',function(){S.asist.zaiKey=azk.value.trim();guardar();try{toast(S.asist.zaiKey?'Clave Z.ai guardada':'Clave Z.ai borrada');}catch(eZK55){}render();});
 
   /* rango de búsqueda en la línea de tiempo */
   var tlr=document.querySelectorAll('button[data-tlr]');
@@ -6353,6 +6358,7 @@ function asistClave(){
 function asistModo(){
   var m='';try{m=(S.asist&&S.asist.modo)||'hibrido';}catch(e){m='hibrido';} /* v1.10.15 */
   if(m==='solooff')return 'reglas';
+  try{if(ASIST&&ASIST.iaMalaHasta&&ASIST.iaMalaHasta>Date.now())return 'reglas';}catch(eM55){} /* v1.10.55: la IA acaba de fallar (bloqueo Cuba) - 10 min respondiendo directo con lo local, sin esperas */
   try{return (asistClave()&&(typeof navigator.onLine==='undefined'||navigator.onLine))?'ia':'reglas';}catch(e){return 'reglas';}
 }
 function asistContexto(){
@@ -6390,6 +6396,8 @@ function asistIntentos(){
   /* v1.10.6: orden pedido por Manuel: Groq 8B (14.400/dia) -> Groq 70B (1.000/dia) -> Gemini flash-lite (500/dia c/u) -> flash-latest -> offline.
      Cada intento es {pv, m, ki}. La cuota agotada (429) no cuesta plata y responde rapido: recorrer toda la lista es barato. */
   var L=[],gq='';
+  var zk55='';try{zk55=String((S.asist&&S.asist.zaiKey)||'').trim();}catch(eZ55){}
+  if(zk55)L.unshift({pv:'zai',m:'glm-4.5-flash',ki:0},{pv:'zai',m:'glm-4-flash',ki:0}); /* v1.10.55: Z.ai (GLM, China) no bloquea Cuba: IA sin VPN */
   try{gq=(GQA+GQB)||'';}catch(e){gq='';}
   if(gq){L.push({pv:'groq',m:'llama-3.1-8b-instant',ki:0},{pv:'groq',m:'llama-3.3-70b-versatile',ki:0});}
   if(ORKEY){L.push({pv:'openrouter',m:OR_MOD[0],ki:0},{pv:'openrouter',m:OR_MOD[1],ki:0});} /* v1.10.8: CHAT gratis CON endpoints activos */
@@ -6414,6 +6422,11 @@ function asistIA(txt,cb,ai){
     url='https://openrouter.ai/api/v1/chat/completions';
     hdr={'Content-Type':'application/json','Authorization':'Bearer '+(ORKEY||''),'HTTP-Referer':'https://github.com/nicoletenicolas6-star/gestor-tareas','X-Title':'Gestor de Tareas'};
     bdy={model:it.m,messages:[{role:'system',content:sys},{role:'user',content:preg}],temperature:0.2,max_tokens:1500,response_format:{type:'json_object'}};
+  }else if(it.pv==='zai'){ /* v1.10.55: Z.ai GLM (China) - funciona desde Cuba sin VPN */
+    var zkA='';try{zkA=String((S.asist&&S.asist.zaiKey)||'').trim();}catch(eZA){}
+    url='https://api.z.ai/api/paas/v4/chat/completions';
+    hdr={'Content-Type':'application/json','Authorization':'Bearer '+zkA};
+    bdy={model:it.m,messages:[{role:'system',content:sys},{role:'user',content:preg}],temperature:0.2,max_tokens:1500};
   }else{
     url='https://generativelanguage.googleapis.com/v1beta/models/'+it.m+':generateContent?key='+encodeURIComponent((S.asist.apiKey||'').trim()||ASIST_KEYS[it.ki]||GKEY_PRE||'');
     hdr={'Content-Type':'application/json'};
@@ -6515,10 +6528,10 @@ function asistDictar(){
   if(!window.cdpNotificaciones||!cdpNotificaciones.dictar){toast('El dictado no est\u00e1 disponible aqu\u00ed');return;}
   if(DICT.on){asistDictarParar();return;} /* v1.10.8: tocar el micro de nuevo TAMBIEN para */
   DICT.on=true;DICT.cont=true;render();asistScroll(); /* v1.10.53: continuo */
-  try{toast('Escuchando sin parar: habla, te callas y vuelves a hablar, y te sigo. Toca la barra para cerrar.');}catch(e){}
+  try{toast('Escuchando: habla y te sigo; si te callas, cierro solo. Toca la barra para cerrar antes.');}catch(e){}
   if(!navigator.onLine){try{toast('Sin conexi\u00f3n: el dictado usa la voz offline de Google; si no me escucha, escr\u00edbeme.');}catch(e){}}
   DICTI.gen=(DICTI.gen||0)+1; /* v1.10.43: cada ronda nueva anula los callbacks viejos */
-  DICTI.n=0;DICTI.vivo=true;DICTI.mots=[];DICTI.sil=0;
+  DICTI.n=0;DICTI.vivo=true;DICTI.mots=[];DICTI.sil=0;DICTI.dijo=0; /* v1.10.55: dijo = frases ya dictadas (para cerrar calladito) */
   asistDictarIntento();
 }
 function asistDictarIntento(){
@@ -6543,7 +6556,7 @@ function asistDictarIntento(){
         else{DICTI.vivo=false;asistDictarFin();try{chatPush({b:'Falta el permiso del micr\u00f3fono: Ajustes del tel\u00e9fono > Aplicaciones > Gestor de Tareas > Permisos > Micr\u00f3fono > Permitir. Despu\u00e9s t\u00f3came otra vez y te escucho.',ts:Date.now(),mod:'ia'});render();asistScroll();}catch(ePm){}try{toast('Falta el permiso del micr\u00f3fono');}catch(eP2){}}
         return;
       }
-      if(texto){DICTI.vivo=false;var rC=DICT.cont;asistDictarFin();asistEnvia(texto);if(rC)asistDictarSeguir();} /* v1.10.53: en continuo, tras mandar SIGUE escuchando (estilo Muse) */
+      if(texto){DICTI.vivo=false;DICTI.dijo=(DICTI.dijo||0)+1;var rC=DICT.cont;asistDictarFin();asistEnvia(texto);if(rC)asistDictarSeguir();} /* v1.10.53: en continuo, tras mandar SIGUE escuchando (estilo Muse) */
       else if(DICTI.vivo)asistDictarSigue('no se escucho nada');
       else asistDictarFin(); /* pararon: cerrar en silencio, sin reintento */
     },function(e){
@@ -6559,10 +6572,10 @@ function asistDictarSigue(motivo){
   try{DICTI.mots.push(motivo);}catch(e){}
   var sinR2=false;try{sinR2=!navigator.onLine;}catch(eR2){}
   var esSil=/(no se escucho nada|el microfono no respondio|no se entendi)/i.test(String(motivo||'')); /* v1.10.53 */
-  if(DICT.cont&&esSil&&((DICTI.sil||0)>=1||sinR2)){ /* v1.10.53b: continuo - cierre suave por silencio (2 rondas con internet, 1 sin internet segun el contrato v1.10.48) */
+  if(DICT.cont&&esSil){ /* v1.10.55: PARA SOLO tras la primera ronda callada (antes esperaba 2 y Manuel tenia que tocar para parar) */
     DICT.cont=false;asistDictarFin();
-    try{chatPush({b:'Cerr\u00e9 el micro porque no te o\u00eda. T\u00f3came otra vez cuando quieras hablar.',ts:Date.now(),mod:'ia'});render();asistScroll();}catch(eC52){}
-    try{toast('Cerr\u00e9 el micro: no te o\u00eda');}catch(eC53){}
+    if((DICTI.dijo||0)>0){try{toast('\ud83c\udfa4 Listo');}catch(eC53a){}} /* ya dicto algo: cerrar calladito, sin mensaje */
+    else{try{chatPush({b:'No te o\u00ed \ud83c\udfa4 T\u00f3came otra vez y habla m\u00e1s cerca.',ts:Date.now(),mod:'ia'});render();asistScroll();}catch(eC52){}try{toast('No te o\u00ed');}catch(eC53){}}
     return;
   }
   if(DICT.cont&&esSil)DICTI.sil=(DICTI.sil||0)+1;
@@ -6580,11 +6593,10 @@ function asistDictarSigue(motivo){
     return;
   }
   DICT.cont=false;asistDictarFin(); /* v1.10.53 */
-  var msg='No pude escucharte (probe 3 veces). Motivo: '+(DICTI.mots.join(' / ')||'desconocido')+'.';
+  var msg='No pude escucharte \ud83c\udfa4 ('+String(DICTI.mots[0]||'sin motivo')+'). T\u00fcame otra vez y habla m\u00e1s cerca, o escr\u00edbeme con el teclado.'; /* v1.10.55: corto y humano (antes repetia el motivo 3 veces) */
   try{
-    if(!navigator.onLine)msg+=' SIN internet el dictado depende de la voz OFFLINE de Google del telefono: instala/descarga \u00abEspa\u00f1ol (Espa\u00f1a)\u00bb en Ajustes del tel\u00e9fono > Google (o Buscador de Google) > Voz > Reconocimiento de voz offline. CON wifi el dictado va por internet y funciona sin eso.';
+    if(!navigator.onLine)msg+=' SIN internet: instala la voz offline de Google (Ajustes del tel\u00e9fono > Voz > Reconocimiento offline).';
   }catch(e0m){}
-  msg+=' Escribeme con el teclado mientras lo reviso.';
   try{var mm={b:msg,ts:Date.now(),mod:'ia'};chatPush(mm);render();asistScroll();}catch(e){}
   try{toast('No pude escucharte: '+motivo);}catch(e){}
 }
@@ -7140,6 +7152,11 @@ function asistProbar(piso){
     url='https://openrouter.ai/api/v1/chat/completions';
     hdr={'Content-Type':'application/json','Authorization':'Bearer '+(ORKEY||''),'HTTP-Referer':'https://github.com/nicoletenicolas6-star/gestor-tareas','X-Title':'Gestor de Tareas'};
     bdy={model:it.m,messages:[{role:'user',content:'Responde solo OK'}],max_tokens:8};
+  }else if(it.pv==='zai'){ /* v1.10.55: Z.ai (sin VPN desde Cuba) */
+    var zkP='';try{zkP=String((S.asist&&S.asist.zaiKey)||'').trim();}catch(eZP){}
+    url='https://api.z.ai/api/paas/v4/chat/completions';
+    hdr={'Content-Type':'application/json','Authorization':'Bearer '+zkP};
+    bdy={model:it.m,messages:[{role:'user',content:'Responde solo OK'}],max_tokens:8};
   }else{
     url='https://generativelanguage.googleapis.com/v1beta/models/'+it.m+':generateContent?key='+encodeURIComponent((S.asist.apiKey||'').trim()||ASIST_KEYS[it.ki]||'');
     hdr={'Content-Type':'application/json'};
@@ -7150,7 +7167,7 @@ function asistProbar(piso){
   .then(function(j){
     if((j||{}).error){var ecP=((j.error||{}).code||0);if(ecP===400)asistUltCo=400;else if(asistUltCo!==400)asistUltCo=ecP;if(it.pv==='gemini'&&ecP===429)ASIST_KI=(it.ki+1)%ASIST_KEYS.length;asistProbar(piso+1);return;} /* v1.10.6: un error de un intento NO corta la serie (pasa al siguiente); 400 (clave) queda para el diagnostico */
     var bien=it.pv!=='gemini'?(j&&j.choices&&j.choices.length):(j&&j.candidates);
-    if(bien){r.style.color='var(--ok)';r.textContent='\u2705 Conexi\u00f3n correcta: respondi\u00f3 '+(it.pv==='groq'?'Groq':it.pv==='openrouter'?'OpenRouter':'Gemini')+' ('+it.m+')'+(it.pv==='gemini'?', clave '+(it.ki+1)+' de '+ASIST_KEYS.length:'')+'. Byte est\u00e1 listo en l\u00ednea.';if(it.pv==='gemini')ASIST_KI=it.ki;return;}
+    if(bien){r.style.color='var(--ok)';r.textContent='\u2705 Conexi\u00f3n correcta: respondi\u00f3 '+(it.pv==='groq'?'Groq':it.pv==='openrouter'?'OpenRouter':it.pv==='zai'?'Z.ai':'Gemini')+' ('+it.m+')'+(it.pv==='gemini'?', clave '+(it.ki+1)+' de '+ASIST_KEYS.length:'')+'. Byte est\u00e1 listo en l\u00ednea.';if(it.pv==='gemini')ASIST_KI=it.ki;return;}
     asistProbar(paso+1);
   })
   .catch(function(){asistProbar((typeof piso==='number'?piso:0)+1);}); /* v1.10.6: sin argumento no genera NaN -> no bucle */
@@ -7443,6 +7460,12 @@ function asistReglas(txt,nota){
   else if(/como estas|como te sientes|como te va|todo bien byte|estas bien/.test(n)&&n.length<40){ /* v1.10.33: como estas */
     r.b=pk(['\u00a1De lujo y con la bater\u00eda llena! \ud83d\ude0e \u00bfY t\u00fa c\u00f3mo vas con tus tareas?','Aqu\u00ed pendiente como siempre \ud83e\udd16 \u00bfTe ayudo con algo del d\u00eda?','Bien \u00bfy t\u00fa? Si tienes mucho que hacer, dime \u00ab\u00bfqu\u00e9 tengo hoy?\u00bb y lo ordenamos.']);
   }
+  else if(/(?:no me (?:escuchas|oyes|oiste)|no (?:me )?(?:escucha|oye) |micr\u00f3fono (?:no|malo|falla)|microfono (?:no|malo|falla)|tengo que darle para que pare|no paras sola?)/.test(n)){ /* v1.10.55: queja del microfono */
+    r.b=pk(['Perd\u00f3n \ud83d\ude05 El micro me falla a veces: t\u00fcame de nuevo y habla cerquita del tel\u00e9fono. Si sigue mala, escr\u00edbeme con el teclado.','\ud83c\udfa4 Uy, el micro traicion\u00e1ndome. Otra vez, m\u00e1s cerca y hablando claro.']);
+  }
+  else if(/^(?:noo+|co\u00f1o|cono|pinga|rebinga|singao|karajo|carajo|demonio|verga|pu\u00f1eta|que bola)/.test(n)&&n.length<22){ /* v1.10.55: jerga/expresion suelta */
+    r.b=pk(['\u00a1Oye, tranquilo! \ud83d\ude05 Dime qu\u00e9 necesitas y me pongo.','Jajaja \ud83d\ude04 Vamos al grano: \u00bfqu\u00e9 hacemos?','\u00a1Qu\u00e9 bol\u00e1! \ud83d\ude4c Aqu\u00ed estoy, dime.']);
+  }
 
   else if(/estoy aburrid|me aburro|no tengo nada que hacer|que hago ahora|aburridisimo/.test(n)&&n.length<44){ /* v1.10.37: aburrimiento */
     r.b=pk(['\u00a1Pues aprovechamos! \ud83d\ude09 Dime \u00ab\u00bfqu\u00e9 tengo hoy?\u00bb y si no hay nada, te apunto algo \u00fatil para ma\u00f1ana.','Aburrido no vas a estar conmigo \ud83e\udd16 Puedo contarte un chiste (di \u00abcu\u00e9ntame algo\u00bb) o repasar lo pendiente.','\u00bfAburrido? \ud83d\ude05 Vamos a matar el tiempo: di \u00abresumen de hoy\u00bb, repasa lo que queda, o cu\u00e9ntame algo de ti y lo aprendo.']);
@@ -7659,7 +7682,7 @@ function asistReglas(txt,nota){
     if(sug){
       r.b='Eso no lo termin\u00e9 de captar \ud83d\ude17 \u00bfte refieres a \u00ab'+sug.titulo+'\u00bb? Prueba: \u00abcompleta la tarea '+sug.titulo+'\u00bb, \u00abmueve '+sug.titulo+' para el viernes\u00bb o \u00abborra la tarea '+sug.titulo+'\u00bb.'; /* v1.10.33 */
     } else {
-      r.b=pk(['Eso no lo capt\u00e9 bien \ud83d\ude45\u200d\u2642\ufe0f Prueba con otras palabras. Si era una tarea, d\u00edmela con fecha (\u00abcomprar pan ma\u00f1ana a las 9\u00bb); y lo que me ense\u00f1es (\u00abX es lo mismo que Y\u00bb) no se me olvida. Di \u00abayuda\u00bb para ver todo lo que s\u00e9.','Perd\u00f3n, esa no la pill\u00e9 \ud83d\ude05 D\u00edmela de otra forma. Tareas con fecha las clavo al momento, y si me ense\u00f1as (\u00abcuando diga X responde Y\u00bb) la aprendo al toque. Di \u00abayuda\u00bb si te pierdes.','Uy, esa me qued\u00f3 grande \ud83e\udd72 Prueba con otras palabras. Si era tarea, con fecha va directo; y lo que me ense\u00f1es queda grabado. Di \u00abayuda\u00bb para ver todo lo que s\u00e9.']); /* v1.10.49: no siempre la misma receta */
+      r.b=pk(['Eso no lo capt\u00e9 \ud83d\ude48 \u00bfOtra vez, m\u00e1s claro?','Eso no lo capt\u00e9 \ud83d\ude05 D\u00edmela de otra forma y lo clavo.','Eso no lo capt\u00e9 \ud83e\udd72 Otra vez y vamos.']); /* v1.10.49: no siempre la misma receta */
     }
   }
   if(nota)r.off=1;
@@ -7776,8 +7799,12 @@ function aprendeAutoRama(txt){ /* v1.10.33: si Byte NO entendi\u00f3 y Manuel ex
     /* \u00abX es lo mismo que Y\u00bb / \u00abX significa Y\u00bb */
     var m2=/(.{3,60}?) es lo mismo que (.{3,80})/.exec(n);
     var m3=/(.{3,60}?) significa (.{3,80})/.exec(n);
+    if(!m1&&!m2&&!m3&&/(?:como\s+(?:te\s+)?(?:enseno|ensenas|enseno yo)|y\s+si\s+me\s+ensenas|si\s+te\s+enseno|como\s+(?:te\s+)?ensenarte|ensename\s+a\s+ense)/.test(n)){ /* v1.10.55: "y si te enseno?" / "como te enseno?" - SIEMPRE, con o sin fallo previo */
+      dije({b:'Ens\u00e9\u00f1ame as\u00ed: \u00abcuando diga X responde Y\u00bb \ud83e\udd0d y lo dejo grabado.',ts:Date.now(),mod:'ia'});
+      return true;
+    }
     if(!activo&&!m1&&!m2&&!m3)return false; /* v1.10.37: sin formula ni contexto previo: si la frase trae una leccion, se aprende sola */
-    if(activo&&!m1&&!m2&&!m3&&/(?:eres muy esquematico|tan esquematico|no respondes bien|respondes mal|no me entiendes|nunca me entiendes|eres un robot|hablas como robot|hablas raro|muy frio|no sirves|eres malo|quien (?:es|era|fue) |que sabes de mi|que conoces de mi|que te sabes|te sabes mi nombre|sabes mi nombre|como (?:yo )?me llamo|mi color favorito|que color me gusta|donde trabajo|cuando cumplo|mi cumpleanos|que edad tengo|cuantos anos tengo|como se llama mi)/.test(n))return false; /* v1.10.49: pregunta de memoria o queja tras un fallo: que la responda la memoria, no el profesor de formulas */
+    if(activo&&!m1&&!m2&&!m3&&/(?:eres muy esquematico|tan esquematico|no respondes bien|respondes mal|no me entiendes|nunca me entiendes|eres un robot|hablas como robot|hablas raro|muy frio|no sirves|eres malo|quien (?:es|era|fue) |que sabes de mi|que conoces de mi|que te sabes|te sabes mi nombre|sabes mi nombre|como (?:yo )?me llamo|mi color favorito|que color me gusta|donde trabajo|cuando cumplo|mi cumpleanos|que edad tengo|cuantos anos tengo|como se llama mi|no (?:me )?(?:escuchas|oyes|escucha|oye)|micr\u00f3fono|microfono|rebinga|pinga|singao|karajo|carajo|co\u00f1o|verga|pu\u00f1eta|noo|buenos dias|buenas noches|buenas tardes|gracias|que bola|que tal)/.test(n))return false; /* v1.10.49: pregunta de memoria o queja tras un fallo: que la responda la memoria, no el profesor de formulas */
     if(m2||m3){
       var de=(m2?m2[1]:m3[1]).replace(/^(es que|osea|o sea|porque|por que|me refiero a|quiero decir que|quiero decir)\s+/,'').replace(/^(?:cuando\s+(?:te\s+)?(?:diga|preguntes|pregunte)|cuando\s+yo\s+diga|si\s+(?:te\s+)?digo)\s+/,'').replace(/[,:]\s*$/,'').trim(),aa=(m2?m2[2]:m3[2]).trim(); /* v1.10.38: sin "cuando diga" dentro del disparador (por eso "darla por hecha" no casaba) */
       if(de.length>=2&&aa.length>=2){
@@ -7789,10 +7816,15 @@ function aprendeAutoRama(txt){ /* v1.10.33: si Byte NO entendi\u00f3 y Manuel ex
         return true;
       }
     }
-    if(activo){ /* v1.10.47: FIX - la variable explica no existia (referencia rota): el aviso de como ensenarle nunca salia */
-      dije({b:asistPk(['Quiero aprend\u00e9rmelo bien \ud83e\udd0d D\u00edmelo as\u00ed: \u00abcuando diga X responde Y\u00bb (as\u00ed aprendo a contestarte) o \u00abX es lo mismo que Y\u00bb (as\u00ed entiendo tu forma de pedir).','Ens\u00e9\u00f1amelo y lo dejo grabado \ud83e\udd0d Escr\u00edbeme \u00abcuando diga X responde Y\u00bb o \u00abX es lo mismo que Y\u00bb, y la pr\u00f3xima la contesto solo.']),ts:Date.now(),mod:'ia'}); /* v1.10.49: no siempre la misma frase */
+    if(activo&&!m1&&!m2&&!m3&&/(?:como\s+(?:te\s+)?(?:enseno|ensenas)|y\s+si\s+me\s+ensenas|si\s+te\s+enseno)/.test(n)){ /* v1.10.55: "y si te enseno?" - explicacion corta */
+      dije({b:'Ens\u00e9\u00f1ame as\u00ed: \u00abcuando diga X responde Y\u00bb \ud83e\udd0d y lo dejo grabado.',ts:Date.now(),mod:'ia'});
       return true;
     }
+    if(activo&&/(?:ensena|aprendete|aprendeme|cuando diga|es lo mismo|significa)/.test(n)){ /* v1.10.55: el prompt corto SOLO si de verdad quiere ensenar */
+      dije({b:asistPk(['Ens\u00e9\u00f1ame as\u00ed: \u00abcuando diga X responde Y\u00bb \ud83e\udd0d y lo dejo grabado.','Dimelo as\u00ed: \u00abX es lo mismo que Y\u00bb \ud83e\udd0d y lo entiendo.']),ts:Date.now(),mod:'ia'});
+      return true;
+    }
+    return false; /* v1.10.55: NADA de prompt robotico tras cualquier fallo - la conversacion sigue normal */
   }catch(eA){}
   return false;
 }
@@ -8246,7 +8278,8 @@ function asistManda(txt,prof){ /* v1.10.29: prof = profundidad al ejecutar regla
       chatPush({b:'No pude conectar con la IA en l\u00ednea (est\u00e1s en modo \u00abSolo en l\u00ednea\u00bb). Revisa el wifi y prueba otra vez.',ts:Date.now(),mod:'ia'});render();asistScroll();return;}
       var lr=ASIST.locResp;if(lr){var mlr={b:lr.replace(/^(di|dime|responde|contesta|respondeme|contestame|dile)\s+/,'').trim(),ts:Date.now(),mod:'ia',j:1};asistHabla(mlr.b,mlr);chatPush(mlr);render();asistScroll();return;} /* v1.10.39: la IA fallo -> respondo lo que ya sabia */
       var ria2=ensIARespuesta(txt);if(ria2){var mi2={b:ria2,ts:Date.now(),mod:'ia'};asistHabla(mi2.b,mi2);chatPush(mi2);render();asistScroll();return;} /* v1.10.38: IA sin servicio -> respondo lo aprendido de ella */
-      var mt=ensPista(asistReglas(txt,true),txt);asistHabla(mt.b,mt);chatPush(actAdj(mt)); /* v1.10.16 + v1.10.30 pista de gustos */
+      var mt=ensPista(asistReglas(txt,true),txt);try{ASIST.iaMalaHasta=Date.now()+600000;if(!ASIST.avisoIA){ASIST.avisoIA=1;mt={b:mt.b+'\n\nPD: la IA en l\u00ednea no conect\u00f3 (esos servicios bloquean Cuba sin VPN). Pon una clave Z.ai gratis en Ajustes > Asistente Byte y me sale sin VPN.',ts:mt.ts,mod:mt.mod};}}catch(eIA55){} /* v1.10.55 */
+asistHabla(mt.b,mt);chatPush(actAdj(mt)); /* v1.10.16 + v1.10.30 pista de gustos */
       render();asistScroll();
       return;
     }
