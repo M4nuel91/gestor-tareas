@@ -67,8 +67,8 @@ jobs:
           BT="$ANDROID_HOME/build-tools/33.0.2"
           APK=platforms/android/app/build/outputs/apk/debug/app-debug.apk
           "$BT/zipalign" -f 4 "$APK" "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.53-debug.apk "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.53-debug.apk
+          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.54-debug.apk "$RUNNER_TEMP/alineada.apk"
+          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.54-debug.apk
           SHA1=$(keytool -list -v -keystore firma/gestor.keystore -alias gestor -storepass gestor2024 | grep 'SHA1:' | head -1)
           echo "SHA1 de la firma (para el OAuth de Gmail): $SHA1"
 
@@ -93,11 +93,19 @@ jobs:
       - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.10.53-ci
-          name: Gestor de Tareas v1.10.53 (debug)
+          tag_name: v1.10.54-ci
+          name: Gestor de Tareas v1.10.54 (debug)
           body: |
             APK generada automáticamente por GitHub Actions.
 
+
+            **v1.10.54 \u2014 Agenda con superpoderes: aviso 30 min antes, b\u00fasqueda global, compartir el d\u00eda, Byte que se corrige y barra de progreso**
+
+            - AVISO 30 MINUTOS ANTES: si una tarea tiene hora, el tel\u00e9fono te avisa media hora antes (\u00abYa casi: la reuni\u00f3n a las 3\u00bb). Se apaga y se enciende en Ajustes > Avisos.
+            - BUSCADOR GLOBAL: bot\u00f3n \U0001f50d Buscar en la Agenda \u2014 escribe y salen las tareas al instante, de cualquier d\u00eda (toca una y se abre).
+            - COMPARTIR EL D\u00cdA: bot\u00f3n \U0001f4e4 Compartir manda tu lista de hoy por WhatsApp o la app que quieras; y Byte tambi\u00e9n entiende \u00abcomparte mi d\u00eda\u00bb.
+            - BYTE SE CORRIGE: \u00abno, para el LUNES\u00bb \u2014 si te equivocaste, d\u00edselo as\u00ed y Byte mueve la tarea y pide perd\u00f3n por el l\u00edo (con su bot\u00f3n Deshacer).
+            - BARRA DE PROGRESO semanal en Estad\u00edsticas: de un vistazo cu\u00e1nto llevas cumplido.
 
             **v1.10.53 — El micro queda abierto: conversación continua (estilo Muse)**
 

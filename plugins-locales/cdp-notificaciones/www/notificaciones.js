@@ -20,6 +20,7 @@ module.exports = {
     grabarParar: function (ok, fail) { call('grabarParar', [], ok, fail); },
     grabarCancelar: function (ok, fail) { call('grabarCancelar', [], ok, fail); },
     whatsappTexto: function (tel, texto, ok, fail) { call('whatsappTexto', [tel || '', texto || ''], ok, fail); },
+    compartirTexto: function (texto, ok, fail) { call('compartirTexto', [String(texto || '')], ok, fail); }, /* v1.10.54: selector de apps sin telefono */
     whatsappAudio: function (tel, texto, audio, ok, fail) { call('whatsappAudio', [tel || '', texto || '', audio || ''], ok, fail); },
     /* calendario del telefono: puente entre la app y Muse / otras apps */
     calPermisos: function (ok, fail) { call('calPermisos', [], ok, fail); },

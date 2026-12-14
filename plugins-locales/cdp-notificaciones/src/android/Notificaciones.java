@@ -410,6 +410,22 @@ public class Notificaciones extends CordovaPlugin {
             });
             return true;
         }
+        if ("compartirTexto".equals(accion)) { /* v1.10.54: compartir texto SIN telefono (selector de apps: WhatsApp, Telegram, copiar...) */
+            final String txtC = (args.opt(0) instanceof String) ? (String) args.opt(0) : "";
+            if (txtC.length() == 0) { cb.error("texto vacio"); return true; }
+            cordova.getActivity().runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    try {
+                        Intent sh = new Intent(Intent.ACTION_SEND);
+                        sh.setType("text/plain");
+                        sh.putExtra(Intent.EXTRA_TEXT, txtC);
+                        cordova.getActivity().startActivity(Intent.createChooser(sh, "Compartir con"));
+                        cb.success("ok");
+                    } catch (Throwable e) { cb.error(msg(e)); }
+                }
+            });
+            return true;
+        }
         if ("dictar".equals(accion)) { /* v1.10.42-44: UN intento por llamada; los reintentos los maneja el JS con callback fresco.
                                            v1.10.44: EXTRA_PREFER_OFFLINE SOLO cuando NO hay internet (con internet va el reconocimiento EN LINEA de Google,
                                            como funcionaba antes; con el flag forzado, los telefonos con la app de Google nueva NO reconocen aunque haya wifi) */

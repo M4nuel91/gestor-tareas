@@ -1232,7 +1232,7 @@ var OR_MOD=['inclusionai/ling-3.2-flash:free','baidu/ernie-5.5-flash-preview:fre
 var GQA=''; var GQB=''; /* v1.10.6: clave de Groq (console.groq.com, gratis sin tarjeta) por PARTES igual que las de Gemini; cuando las dos partes se completen, Groq va PRIMERO en la lista de intentos */
 var ASIST_MOD=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-flash-latest']; /* v1.10.6: los FLASH-LITE tienen 500 peticiones/dia de cuota gratis (los flash normales solo 20); gemini-3.5-flash retirado por Google el 8 oct 2026; con respaldo flash-latest */
 /* === v1.8.0: actualizacion automatica desde GitHub Releases === */
-var VER_APP='1.10.53';
+var VER_APP='1.10.54';
 /* v1.10.20: RESCATE de plugins. Si cordova.js cargo pero los cdp* no se engancharon
    al window (pasa en algunos WebView), los cargamos a mano desde plugins/ y los
    publicamos igual. Asi el dictado, los avisos y el widget vuelven a funcionar. */
@@ -1457,6 +1457,7 @@ function cargar(){
   if(['hibrido','soloia','solooff'].indexOf(S.asist.modo)<0)S.asist.modo=S.asist.online?'hibrido':'solooff'; /* v1.10.15: modo de la IA: Hibrida (en linea, y si falla sin conexion) / Solo en linea / Solo sin conexion */
   if(S.resumenOn===undefined)S.resumenOn=true; /* v1.10.9: resumen de la manana, por defecto ENCENDIDO */
   if(S.semanOn===undefined)S.semanOn=true; /* v1.10.9: revision de la semana, por defecto ENCENDIDO */
+  if(S.previaOn===undefined)S.previaOn=true; /* v1.10.54: aviso 30 min antes, por defecto ENCENDIDO */
   if(!S.resumen)S.resumen={dia:'',t:'',ia:0}; /* v1.10.9: una tarjeta por dia */
   if(!S.correo)S.correo={email:'',ref:'',tok:'',exp:0,vistos:[],pv:'',todoTarea:0,pendEnvia:null}; /* v1.10.9: conector de Gmail; v1.10.28: todoTarea + pendEnvia */
   if(!S.aprendido)S.aprendido={reglas:[],sinon:[],memoria:[]}; /* v1.10.29/30: lo que Manuel le ensena a Byte (reglas, sinonimos y MEMORIA de gustos, 100% en este telefono) */
@@ -1855,6 +1856,7 @@ function syncNotif(){
   U().tareas.forEach(function(t){ if(t.hecha)return;
     if(t.rec)arr.push({id:t.id*10+1,titulo:'🔔 Recordatorio',texto:t.titulo+' · '+linda(t.rec)+' '+(t.recHora||'09:00'),ts:tsOf(t.rec,t.recHora||'09:00')});
     if(t.fecha)arr.push({id:t.id*10+2,titulo:'📅 Tarea',texto:t.titulo+' · '+linda(t.fecha)+' '+(t.hora||'09:00'),ts:tsOf(t.fecha,t.hora||'09:00')});
+    if(S.previaOn&&t.hora){var tsP=tsOf(t.fecha,t.hora)-1800000;if(tsP>Date.now())arr.push({id:t.id*10+3,titulo:'\u23f0 En 30 minutos',texto:t.titulo+' \u00b7 a las '+t.hora,ts:tsP});} /* v1.10.54: aviso media hora antes (solo si todavia no paso) */
   });
   if(S.resumenOn&&S.sesion){ /* v1.10.9: aviso suave a las 6:00 (canal Byte, sin sondio) */
     var nr=new Date();nr.setHours(6,0,0,0);if(nr.getTime()<=Date.now())nr.setDate(nr.getDate()+1);
@@ -2952,6 +2954,7 @@ function vistaEstadisticas(){
     s+='<div class="tar" style="margin-top:12px"><b>\ud83d\udcca Mi semana</b>'+
       '<div style="display:flex;gap:14px;margin-top:8px;font-size:13.5px;font-weight:700;flex-wrap:wrap">'+
       '<span>\u2705 '+sm.he+' completadas</span><span>\u23f3 '+sm.pe+' pendientes</span><span style="color:var(--peli)">'+sm.ve+' vencidas</span></div>'+
+      '<div class="bar-mini" style="margin-top:8px"><i style="width:'+sm.pct+'%"></i></div>'+
       '<div style="font-size:12.5px;color:var(--sub);margin-top:6px">'+sm.pct+'% completado \u00b7 racha de '+sm.rc+' d\u00eda'+(sm.rc===1?'':'s')+(sm.viejaTitulo?' \u00b7 la m\u00e1s vieja: \u00ab'+esc(sm.viejaTitulo)+'\u00bb':'')+'</div>'+
       '<button class="btn sec" id="est-semana" style="margin-top:10px">Ver mi semana</button></div>';
   }
@@ -3260,9 +3263,13 @@ var s='<div class="hola"><div class="t"><span class="saludo">'+esc(saludo())+', 
   s+=enfoqueHTML(h);
   var cargaH=cargaDia(h);
   s+='<div class="carga-linea'+(cargaH>480?' sobrecarga':'')+'"><span>📋 Hoy: '+(cargaH?fmtMin(cargaH):'0 min')+' planeadas'+(cargaH>480?' · <b>día sobrecargado ⚠</b>':'')+'</span>'+
-    '<button class="alerta-b" type="button" data-a="hojaRapido" aria-label="Añadir rápido a la bandeja">📥 Añadir rápido</button></div>';
+    '<span style="display:flex;gap:6px;flex:0 0 auto"><button class="alerta-b" type="button" data-a="hojaRapido" aria-label="Añadir rápido a la bandeja">📥 Añadir rápido</button><button class="alerta-b" type="button" data-a="buscaGlobal" aria-label="Buscar tarea">🔍 Buscar</button><button class="alerta-b" type="button" data-a="comparteDia" aria-label="Compartir el dia">📤 Compartir</button></span></div>';
   /* --- tira de 7 días: un toque abre la jornada --- */
   s+=tiraDiasHTML();
+  /* --- v1.10.54: buscador global --- */
+  if(S.ui.buscaAbierto){
+    s+='<div class="tar" style="margin-top:8px"><input id="g-busca" type="search" placeholder="Busca una tarea por nombre..." value="'+esc(S.ui.buscaQ||'')+'" style="width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid var(--bor);border-radius:10px;font-size:14px;background:var(--chip);color:var(--tx)"><div id="g-busca-res">'+buscaResultadosHTML(S.ui.buscaQ||'')+'</div></div>';
+  }
   /* --- Resumen editable: temblor, borrar y reajuste automático --- */
   var dashIds=S.ui.dash||[];
   var dashVis=dashIds;
@@ -4001,7 +4008,8 @@ function vistaAjustes(){
       '<button class="btn sec" id="a-ctperm">📇 Activar lectura de contactos</button></div>'+
       '<h2 class="sec">'+byteSVG('saludo',26)+' Avisos de Byte</h2><div class="tar">'+
       '<label class="switch" for="a-resman" style="margin-top:0"><input type="checkbox" id="a-resman"'+(S.resumenOn?' checked':'')+'><span class="sw"></span><span class="sw-t">Resumen de la ma\u00f1ana<small>Al abrir la app: qu\u00e9 hay hoy, la primera tarea, lo vencido y una sugerencia. Calculado en el tel\u00e9fono, sin internet.</small></span></label>'+
-      '<label class="switch" for="a-seman" style="margin-top:14px"><input type="checkbox" id="a-seman"'+(S.semanOn?' checked':'')+'><span class="sw"></span><span class="sw-t">Revisi\u00f3n de la semana<small>Aviso suave el domingo a las 19:00 y la tarjeta en Estad\u00edsticas.</small></span></label></div>'+
+      '<label class="switch" for="a-seman" style="margin-top:14px"><input type="checkbox" id="a-seman"'+(S.semanOn?' checked':'')+'><span class="sw"></span><span class="sw-t">Revisi\u00f3n de la semana<small>Aviso suave el domingo a las 19:00 y la tarjeta en Estad\u00edsticas.</small></span></label>'+
+      '<label class="switch" for="a-previa" style="margin-top:14px"><input type="checkbox" id="a-previa"'+(S.previaOn?' checked':'')+'><span class="sw"></span><span class="sw-t">Aviso 30 minutos antes<small>Si una tarea tiene hora, te aviso media hora antes de que toque.</small></span></label></div>'+
       '<h2 class="sec">\u2709 Correo (Gmail)</h2><div class="tar">'+
       '<p style="font-size:13px;color:var(--sub);margin:2px 0 8px">Conecta tu Gmail UNA vez: con internet, la app revisa los correos nuevos y convierte en tareas los que piden una acci\u00f3n (etiqueta Correo). El permiso y el token quedan SOLO en este tel\u00e9fono; sin internet no se toca nada.</p>'+
       corEstadoHTML()+'</div>'+
@@ -4060,7 +4068,7 @@ function vistaAjustes(){
         '<span style="font-weight:700">Buscar actualizaciones al abrir <small style="font-weight:400;color:var(--sub);display:block">Comprueba cada vez que abres o vuelves a la app</small></span></label>'+
       '<button class="btn sec" id="a-actnow" style="margin-top:6px">🔎 Verificar ahora</button>'+
       '<div id="act-estado" style="font-size:12px;color:var(--sub);margin:8px 0 0"></div>'+
-      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.53</b></p></div>',
+      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.54</b></p></div>',
     cuenta: '<h2 class="sec">Cuenta</h2><div class="tar" style="display:flex;align-items:center;gap:12px">'+
       '<span class="avatar" style="width:46px;height:46px;font-size:19px;border-radius:14px;background:var(--pri)">'+esc(inicial(S.sesion))+'</span>'+
       '<div><div style="font-weight:800;font-size:17px">'+esc(S.sesion)+'</div>'+
@@ -4099,6 +4107,28 @@ function vistaMas(){
     '<button class="mas-row" type="button" data-goto="ajustes"><span class="mr-ico" style="background:var(--ind-soft)">'+SVG_COG+'</span>'+
       '<span class="mr-t"><b>Ajustes</b><span>Tema, tarjetas del resumen, exportar e importar</span></span><span class="mr-a">›</span></button>'+
   '</div>';
+}
+/* --- v1.10.54: busqueda global + compartir el dia --- */
+function buscaResultadosHTML(q){ /* v1.10.54: resultados del buscador global */
+  q=norm(q||'').replace(/\s+/g,' ');
+  if(q.length<2)return '<div style="padding:8px 0;font-size:12.5px;color:var(--sub)">Escribe al menos 2 letras\u2026</div>';
+  var rs=(U().tareas||[]).filter(function(t){return norm((t.titulo||'')+' '+(t.nota||'')).indexOf(q)>=0;});
+  if(!rs.length)return '<div style="padding:8px 0;font-size:12.5px;color:var(--sub)">Nada con \u00ab'+esc(q)+'\u00bb. Prueba con otra palabra.</div>';
+  return rs.slice(0,12).map(function(t){return '<div class="bus-r" data-abrirtar="'+t.id+'" style="padding:9px 4px;border-top:1px solid var(--bor);cursor:pointer;font-size:13.5px"><b>'+esc(t.titulo)+'</b> \u00b7 '+(t.hecha?'\u2714 cumplida':(t.fecha?esc(linda(t.fecha))+(t.hora?' '+esc(t.hora):''):'bandeja'))+'</div>';}).join('');
+}
+function textoDia(){ /* v1.10.54: la lista de hoy como texto (para compartir y para Byte) */
+  var h=hoyISO();
+  var ts=tareasDeDia(h).filter(function(t){return !(t.rep?repHechoHoy(t):t.hecha);});
+  var lin=ts.map(function(t){return '\u2022 '+t.titulo+(t.hora?' ('+t.hora+')':'');}).join('\n');
+  var r='\ud83d\udccb Mi d\u00eda ('+linda(h)+')'+(ts.length?':\n'+lin:': sin pendientes \ud83c\udf89');
+  var v=(U().tareas||[]).filter(vencida);
+  if(v.length)r+='\n\u26a0 Vencidas ('+v.length+'): '+v.slice(0,3).map(function(t){return t.titulo;}).join(', ');
+  return r;
+}
+function compartirDia(){ /* v1.10.54: manda la lista de hoy al selector de apps (WhatsApp, etc.) */
+  var txt=textoDia();
+  if(window.cdpNotificaciones&&cdpNotificaciones.compartirTexto){cdpNotificaciones.compartirTexto(txt,function(){toast('Abriendo\u2026');},function(){toast('No se pudo compartir');});}
+  else{try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt);toast('Copiado al portapapeles');return;}}catch(eCD54){}toast(txt);}
 }
 function cabHTML(){
   var n=avisos().length;
@@ -5398,6 +5428,12 @@ function enlazar(){
   if(hind)hind.addEventListener('click',hojaInd);
   var hrp=document.querySelector('[data-a=hojaRapido]');
   if(hrp)hrp.addEventListener('click',hojaRapido);
+  var bgb=document.querySelector('[data-a=buscaGlobal]'); /* v1.10.54: buscador global */
+  if(bgb)bgb.addEventListener('click',function(){S.ui.buscaAbierto=!S.ui.buscaAbierto;S.ui.buscaQ='';guardar();render();if(S.ui.buscaAbierto)setTimeout(function(){try{var gb2=$('g-busca');if(gb2)gb2.focus();}catch(eGB){}},60);});
+  var gb=$('g-busca');
+  if(gb)gb.addEventListener('input',function(){S.ui.buscaQ=gb.value;try{$('g-busca-res').innerHTML=buscaResultadosHTML(gb.value);}catch(eGB2){}});
+  var cdb=document.querySelector('[data-a=comparteDia]'); /* v1.10.54: compartir el dia */
+  if(cdb)cdb.addEventListener('click',compartirDia);
   var vvc=$('ver-venc');
   if(vvc)vvc.addEventListener('click',function(){S.ui.vista='tareas';S.ui.filtro='pend';guardar();render();});
   /* === v1.4.0 === */
@@ -5510,6 +5546,8 @@ function enlazar(){
   if(crm)crm.addEventListener('change',function(){S.resumenOn=crm.checked;guardar();syncNotif();});
   var crs=$('a-seman');
   if(crs)crs.addEventListener('change',function(){S.semanOn=crs.checked;guardar();syncNotif();});
+  var crp=$('a-previa'); /* v1.10.54: aviso 30 min antes */
+  if(crp)crp.addEventListener('change',function(){S.previaOn=crp.checked;guardar();syncNotif();});
   var crl=$('a-correolink');
   if(crl)crl.addEventListener('click',function(){revisarCorreo(function(q){var st=$('correo-estado');if(st)st.innerHTML=corEstadoHTML();}); /* v1.10.17 */});
   var ccg=$('a-corcambiar'); /* v1.10.33: cambiar de cuenta de Gmail: borra la conexion y abre el login desde cero */
@@ -7561,6 +7599,7 @@ function asistReglas(txt,nota){
       setTimeout(function(){corLista(function(){corResumenChat(deF);});},60);
     }
   }
+  else if(dice(['comparte mi dia','comparte el dia','compartir mi dia','compartir el dia','manda mi dia por whatsapp','pasa mi dia por whatsapp'])){r.b=textoDia();} /* v1.10.54: Byte comparte la lista de hoy */
   else if(esListar){
     if(dice(['ayer','pasad','antes de hoy','los ultimos dias']))r.b=asistPendAyer();
     else if(/vencid|atrasad/.test(n))r.b=asistPendAyer(); /* v1.10.29: tareas vencidas */
@@ -8156,6 +8195,21 @@ function asistMuleta(t){ /* v1.10.52: quita muletillas que el micro mete ("oye..
   }
   return x;
 }
+function asistCorrigeRama(txt){ /* v1.10.54: correccion activa - "no, para el LUNES" corrige la ultima tarea de la que se hablo */
+  if(!ASIST||!ASIST.lastT)return false;
+  var n=norm(txt);
+  if(!/^(?:no\b|que no\b|perdon\b|quiero decir\b|dije\b|me equivoque\b|uy no\b)/.test(n))return false;
+  if(/crea|creame|apunta|anade|agrega|recordame|recuerdame|nueva tarea|borra|elimina|completa|termina|mueve|cuanto|que tengo|lista/.test(n))return false; /* es otra orden, no una correccion */
+  var tL=porId(ASIST.lastT);if(!tL)return false;
+  var pf=null;try{pf=parseNatural(txt);}catch(eC54){}
+  var nf=pf&&pf.fecha?pf.fecha:'';
+  if(!nf)return false;
+  ASIST.undoPend={f:'mover',id:tL.id,titulo:tL.titulo,fecha:tL.fecha||'',hora:tL.hora||'',inbox:!!tL.inbox};
+  tL.fecha=nf;tL.inbox=false;guardar();ASIST.lastT=tL.id;ASIST.tarPend={id:tL.id,titulo:tL.titulo,fecha:nf,hora:tL.hora||''};
+  var mC={b:'Corregido: \u00ab'+tL.titulo+'\u00bb qued\u00f3 para el '+linda(nf)+(tL.hora?' a las '+tL.hora:'')+'. Perd\u00f3n por el l\u00edo. \ud83d\ude4f',ts:Date.now(),mod:'reglas'};
+  chatPush(actAdj(mC));render();asistScroll();
+  return true;
+}
 function asistManda(txt,prof){ /* v1.10.29: prof = profundidad al ejecutar reglas aprendidas (evita bucles) */
   var modo;
   prof=prof||0;try{asistManda._prof=prof;ASIST.locResp=null;}catch(e00){} /* v1.10.39 */
@@ -8170,7 +8224,8 @@ function asistManda(txt,prof){ /* v1.10.29: prof = profundidad al ejecutar regla
   try{if(corEnviaRama(txt))return;}catch(e0c){} /* v1.10.28: enviar correo, SIEMPRE local */
   try{if(asistContactosRama(txt))return;}catch(e0d){}
   try{if(asistMemoriaRama(txt))return;}catch(e0e){} /* v1.10.30: Byte amigo \u2014 gustos y recuerdos */ /* v1.10.28: contactos, SIEMPRE local */
-  try{if(asistContinuaRama(txt))return;}catch(e0h){} /* v1.10.51: \u00aby manana?\u00bb - contexto de conversacion */
+  try{if(asistContinuaRama(txt))return;}catch(e0h){}
+  try{if(asistCorrigeRama(txt))return;}catch(e0c54){} /* v1.10.54: "no, para el lunes" */ /* v1.10.51: \u00aby manana?\u00bb - contexto de conversacion */
   try{if(asistMemoriaPreguntaRama(txt))return;}catch(e0g){} /* v1.10.48: "quien es X" y preguntas de memoria, SIEMPRE local */
   if(modo!=='ia'){
     var mr=ensPista(asistReglas(txt,false),txt); /* v1.10.35: Solo en linea + sin internet NO bloquea las ordenes locales (tareas, hora, aprendido, chistes...): solo avisa si no capto la frase */
@@ -8249,7 +8304,7 @@ function vistaAsist(){
   return s;
 }
 
-  try{window.__DBG={S:function(){return S;},U:function(){return U();},guardar:guardar,render:render,cargar:cargar,parseNatural:parseNatural,choquesDeDia:choquesDeDia,conflictoDe:conflictoDe,proximaHoraLibre:proximaHoraLibre,cargaDia:cargaDia,crearRapido:crearRapido,repOcurre:repOcurre,enfoqueTareas:function(h){return enfoqueTareas(h);},ordenarMiDia:ordenarMiDia,kanbanHTML:kanbanHTML,kanbanMueve:kanbanMueve,marcarEstado:marcarEstado,repHechoHoy:repHechoHoy,importarCalAuto:importarCalAuto,kanbanSuelta:kanbanSuelta,eliminar:eliminar,copiasBackup:copiasBackup,restaurarCopia:restaurarCopia,pomodoroIniciar:pomodoroIniciar,leerCompartido:leerCompartido,tareasDeDia:function(f){return tareasDeDia(f);},POM:function(){return POM;},chequearAct:chequearAct,asistReglas:asistReglas,asistModo:asistModo,asistEjecutar:asistEjecutar,asistManda:asistManda,asistContexto:asistContexto,asistHueco:asistHueco,chatLoad:chatLoad,chatPush:chatPush,chatClear:chatClear,byteSVG:byteSVG,asistClave:asistClave,asistIntentos:asistIntentos,corSha256:corSha256,revisarCorreo:revisarCorreo,corAtiende:corAtiende,corEstadoTxt:corEstadoTxt,corEstadoHTML:corEstadoHTML,resumenGatillo:resumenGatillo,resumenTexto:resumenTexto,semanDatos:semanDatos,semanTexto:semanTexto,corMensaje:corMensaje,corCid:corCid,corRedirect:corRedirect,abrirTareaDesdeAviso:function(id){return abrirTareaDesdeAviso(id);},widgetVoz:function(){return widgetVoz();},asistDictar:function(){return asistDictar();},asistDictarParar:function(){return asistDictarParar();},asistHabla:function(t,m){return asistHabla(t,m);},corAsegura:corAsegura,corPonCid:function(a2,b2){COR_A=String(a2||'');COR_B=String(b2||'');},correoVistaos:function(){return S.correo&&S.correo.vistos.length;},corFiltradas:corFiltradas,corRemitentes:corRemitentes,corDeName:corDeName,corB64u:corB64u,corEnvia:corEnvia,corEnviaRama:corEnviaRama,asistContactosRama:asistContactosRama,corAccRama:corAccRama,corChatRama:corChatRama,corAbreCorreo:corAbreCorreo,corDec64u:corDec64u,corCuerpoDe:corCuerpoDe,ensenaRama:ensenaRama,ensenaAplica:ensenaAplica,ensenaEjecuta:ensenaEjecuta,asistDiaDeSemana:asistDiaDeSemana,asistListaDia:asistListaDia,asistListaTexto:asistListaTexto,asistMemoriaRama:asistMemoriaRama,ensPista:ensPista,ajustarChatAltura:ajustarChatAltura, /* v1.10.26 + v1.10.29 */crearTareaDeEvento:crearTareaDeEvento,syncNotif:syncNotif,chipsInteligentes:function(){return chipsInteligentes();},deshacerAct:function(p){return deshacerAct(p);},asistContinuaRama:function(t2){return asistContinuaRama(t2);},asistFragmento:asistFragmento,asistMuleta:function(t2){return asistMuleta(t2);}}}catch(e){} /* v1.10.52 */
+  try{window.__DBG={S:function(){return S;},U:function(){return U();},guardar:guardar,render:render,cargar:cargar,parseNatural:parseNatural,choquesDeDia:choquesDeDia,conflictoDe:conflictoDe,proximaHoraLibre:proximaHoraLibre,cargaDia:cargaDia,crearRapido:crearRapido,repOcurre:repOcurre,enfoqueTareas:function(h){return enfoqueTareas(h);},ordenarMiDia:ordenarMiDia,kanbanHTML:kanbanHTML,kanbanMueve:kanbanMueve,marcarEstado:marcarEstado,repHechoHoy:repHechoHoy,importarCalAuto:importarCalAuto,kanbanSuelta:kanbanSuelta,eliminar:eliminar,copiasBackup:copiasBackup,restaurarCopia:restaurarCopia,pomodoroIniciar:pomodoroIniciar,leerCompartido:leerCompartido,tareasDeDia:function(f){return tareasDeDia(f);},POM:function(){return POM;},chequearAct:chequearAct,asistReglas:asistReglas,asistModo:asistModo,asistEjecutar:asistEjecutar,asistManda:asistManda,asistContexto:asistContexto,asistHueco:asistHueco,chatLoad:chatLoad,chatPush:chatPush,chatClear:chatClear,byteSVG:byteSVG,asistClave:asistClave,asistIntentos:asistIntentos,corSha256:corSha256,revisarCorreo:revisarCorreo,corAtiende:corAtiende,corEstadoTxt:corEstadoTxt,corEstadoHTML:corEstadoHTML,resumenGatillo:resumenGatillo,resumenTexto:resumenTexto,semanDatos:semanDatos,semanTexto:semanTexto,corMensaje:corMensaje,corCid:corCid,corRedirect:corRedirect,abrirTareaDesdeAviso:function(id){return abrirTareaDesdeAviso(id);},widgetVoz:function(){return widgetVoz();},asistDictar:function(){return asistDictar();},asistDictarParar:function(){return asistDictarParar();},asistHabla:function(t,m){return asistHabla(t,m);},corAsegura:corAsegura,corPonCid:function(a2,b2){COR_A=String(a2||'');COR_B=String(b2||'');},correoVistaos:function(){return S.correo&&S.correo.vistos.length;},corFiltradas:corFiltradas,corRemitentes:corRemitentes,corDeName:corDeName,corB64u:corB64u,corEnvia:corEnvia,corEnviaRama:corEnviaRama,asistContactosRama:asistContactosRama,corAccRama:corAccRama,corChatRama:corChatRama,corAbreCorreo:corAbreCorreo,corDec64u:corDec64u,corCuerpoDe:corCuerpoDe,ensenaRama:ensenaRama,ensenaAplica:ensenaAplica,ensenaEjecuta:ensenaEjecuta,asistDiaDeSemana:asistDiaDeSemana,asistListaDia:asistListaDia,asistListaTexto:asistListaTexto,asistMemoriaRama:asistMemoriaRama,ensPista:ensPista,ajustarChatAltura:ajustarChatAltura, /* v1.10.26 + v1.10.29 */crearTareaDeEvento:crearTareaDeEvento,syncNotif:syncNotif,chipsInteligentes:function(){return chipsInteligentes();},deshacerAct:function(p){return deshacerAct(p);},asistContinuaRama:function(t2){return asistContinuaRama(t2);},asistFragmento:asistFragmento,asistMuleta:function(t2){return asistMuleta(t2);},asistCorrigeRama:function(t2){return asistCorrigeRama(t2);},textoDia:function(){return textoDia();},buscaResultadosHTML:function(q2){return buscaResultadosHTML(q2);}}}catch(e){} /* v1.10.54 */ /* v1.10.52 */
 })();
 </script>
 </body>
