@@ -67,8 +67,8 @@ jobs:
           BT="$ANDROID_HOME/build-tools/33.0.2"
           APK=platforms/android/app/build/outputs/apk/debug/app-debug.apk
           "$BT/zipalign" -f 4 "$APK" "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.51-debug.apk "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.51-debug.apk
+          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.52-debug.apk "$RUNNER_TEMP/alineada.apk"
+          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.52-debug.apk
           SHA1=$(keytool -list -v -keystore firma/gestor.keystore -alias gestor -storepass gestor2024 | grep 'SHA1:' | head -1)
           echo "SHA1 de la firma (para el OAuth de Gmail): $SHA1"
 
@@ -93,11 +93,19 @@ jobs:
       - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.10.51-ci
-          name: Gestor de Tareas v1.10.51 (debug)
+          tag_name: v1.10.52-ci
+          name: Gestor de Tareas v1.10.52 (debug)
           body: |
             APK generada automáticamente por GitHub Actions.
 
+
+            **v1.10.52 — Micrófono del asistente más confiable + Byte más fluido**
+
+            - ARREGLO del micro que «a veces no funciona»: cuando un intento se quedaba a medias, el error del reconocedor viejo cancelaba el intento nuevo en silencio — ahora cada intento va aislado y no se pisan.
+            - Con internet, un tropiezo de red (el servidor de voz tardó) ya NO mata el dictado al primer intento: se reintenta; el aviso inmediato de «sin internet» solo sale cuando de verdad no hay conexión.
+            - La primera vez que das el permiso del micrófono ya no se manda un mensaje raro al chat: se concede y sigue escuchando solito.
+            - El botón HABLAR del widget vuelve a reconocer con internet aunque el teléfono no tenga la voz offline de Google descargada (el modo offline solo se fuerza sin red).
+            - Vocabulario más amplio y fluido: entiende «oye, apunta…», «bueno, crea…», «escribe/registra una tarea», «ya quedó», «da por hecho», «olvídala», «trasládala», «dame la lista», «¿cómo voy?»; y quita muletillas («oye», «dale», «por favor»…) que el micro mete delante o detrás de la orden.
 
             **v1.10.51 — Chat más vivo: chips inteligentes, contexto de conversación, Deshacer y tarjetones de tarea**
 

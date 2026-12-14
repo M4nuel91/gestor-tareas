@@ -60,6 +60,16 @@ public class WidgetTarea extends BroadcastReceiver {
         } catch (Throwable t) { }
     }
 
+    /* v1.10.52: hay internet de verdad (para NO forzar el modo offline del reconocedor cuando hay red) */
+    private static boolean hayRed(Context c) {
+        try {
+            android.net.ConnectivityManager cm = (android.net.ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return false;
+            android.net.NetworkInfo ni = cm.getActiveNetworkInfo();
+            return ni != null && ni.isConnected();
+        } catch (Throwable t) { return false; }
+    }
+
     /* v1.10.35: dictado de fondo */
     private static void dictarFondo(final Context ctx, final SharedPreferences p, final int intento, final PendingResult pr) {
         try {
@@ -93,7 +103,7 @@ public class WidgetTarea extends BroadcastReceiver {
                     Intent it = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
                     it.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
                     it.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "es-ES");
-                    it.putExtra(android.speech.RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
+                    if (!hayRed(ctx)) it.putExtra(android.speech.RecognizerIntent.EXTRA_PREFER_OFFLINE, true); /* v1.10.52: offline SOLO sin red - con internet forzar offline falla si el telefono no tiene la voz de Google descargada (la misma cura de la v1.10.44, ahora en el widget) */
                     sr.startListening(it);
                 } catch (Throwable t) {
                     try { if (sr != null) sr.destroy(); } catch (Throwable ignored) { }
@@ -108,7 +118,7 @@ public class WidgetTarea extends BroadcastReceiver {
             Intent it = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
             it.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
             it.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-ES");
-            it.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
+            if (!hayRed(ctx)) it.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true); /* v1.10.52: offline SOLO sin red */
             Intent bro = new Intent("cdp.WTEX").setPackage(ctx.getPackageName());
             PendingIntent pi = PendingIntent.getBroadcast(ctx, 77, bro, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             it.putExtra(RecognizerIntent.EXTRA_RESULTS_PENDINGINTENT, pi);

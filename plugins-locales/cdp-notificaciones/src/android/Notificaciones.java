@@ -52,6 +52,7 @@ public class Notificaciones extends CordovaPlugin {
     private volatile boolean dictaTermino = false; /* v1.10.42: el resultado/error de CADA intento se entrega UNA sola vez (documentado: onError puede llegar DESPUES de onResults; y los callbacks de Cordova solo se pueden usar UNA vez) */
     private volatile String dictaVozOff = ""; /* v1.10.44: si el telefono tiene voz offline de espanol ("si"/"no"/""=no se pudo preguntar) */
     private volatile int dictaErr; /* v1.10.36: codigo de error del SpeechRecognizer, para dar el motivo REAL */
+    private volatile int dictaGen; /* v1.10.52: generacion del dictado - el onError del reconocedor VIEJO (al destruirlo al reintentar) NO debe cancelar el intento nuevo (causa del 'a veces el micro no funciona') */
     private android.speech.tts.TextToSpeech tts;
     private volatile boolean ttsListo;
 
@@ -427,6 +428,7 @@ public class Notificaciones extends CordovaPlugin {
                         dictaTermino = false;
                         dictaTexto = new StringBuilder();
                         dictaVozOff = "";
+                        final int miGen = ++dictaGen; /* v1.10.52 */
                         if (reconocedor != null) {
                             try { reconocedor.destroy(); } catch (Throwable ignored) { }
                             reconocedor = null;
@@ -441,12 +443,14 @@ public class Notificaciones extends CordovaPlugin {
                             @Override public void onPartialResults(android.os.Bundle p) { }
                             @Override public void onEvent(int t, android.os.Bundle p) { }
                             @Override public void onError(int err) { /* v1.10.42: ignorar el error que llega DESPUES del resultado (caso documentado) */
+                                if (miGen != dictaGen) return; /* v1.10.52: callback de un intento viejo: ignorar */
                                 if (dictaTermino) return;
                                 dictaTermino = true;
                                 dictaErr = err;
                                 entregarDictado();
                             }
                             @Override public void onResults(android.os.Bundle p) {
+                                if (miGen != dictaGen) return; /* v1.10.52: callback de un intento viejo: ignorar */
                                 if (dictaTermino) return;
                                 dictaTermino = true;
                                 try {

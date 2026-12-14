@@ -1232,7 +1232,7 @@ var OR_MOD=['inclusionai/ling-3.2-flash:free','baidu/ernie-5.5-flash-preview:fre
 var GQA=''; var GQB=''; /* v1.10.6: clave de Groq (console.groq.com, gratis sin tarjeta) por PARTES igual que las de Gemini; cuando las dos partes se completen, Groq va PRIMERO en la lista de intentos */
 var ASIST_MOD=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-flash-latest']; /* v1.10.6: los FLASH-LITE tienen 500 peticiones/dia de cuota gratis (los flash normales solo 20); gemini-3.5-flash retirado por Google el 8 oct 2026; con respaldo flash-latest */
 /* === v1.8.0: actualizacion automatica desde GitHub Releases === */
-var VER_APP='1.10.51';
+var VER_APP='1.10.52';
 /* v1.10.20: RESCATE de plugins. Si cordova.js cargo pero los cdp* no se engancharon
    al window (pasa en algunos WebView), los cargamos a mano desde plugins/ y los
    publicamos igual. Asi el dictado, los avisos y el widget vuelven a funcionar. */
@@ -4060,7 +4060,7 @@ function vistaAjustes(){
         '<span style="font-weight:700">Buscar actualizaciones al abrir <small style="font-weight:400;color:var(--sub);display:block">Comprueba cada vez que abres o vuelves a la app</small></span></label>'+
       '<button class="btn sec" id="a-actnow" style="margin-top:6px">🔎 Verificar ahora</button>'+
       '<div id="act-estado" style="font-size:12px;color:var(--sub);margin:8px 0 0"></div>'+
-      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.51</b></p></div>',
+      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.52</b></p></div>',
     cuenta: '<h2 class="sec">Cuenta</h2><div class="tar" style="display:flex;align-items:center;gap:12px">'+
       '<span class="avatar" style="width:46px;height:46px;font-size:19px;border-radius:14px;background:var(--pri)">'+esc(inicial(S.sesion))+'</span>'+
       '<div><div style="font-weight:800;font-size:17px">'+esc(S.sesion)+'</div>'+
@@ -6499,6 +6499,11 @@ function asistDictarIntento(){
       if(gen!==DICTI.gen)return;
       clearTimeout(DICTI.timer);
       texto=String(texto||'').trim();
+      if(texto==='otorgado'||texto==='denegado'){ /* v1.10.52: la PRIMERA vez Java responde el PERMISO, no texto - antes "otorgado" se mandaba al chat como si lo hubieras dicho */
+        if(texto==='otorgado'){clearTimeout(DICTI.timer);DICTI.timer=setTimeout(asistDictarIntento,300);} /* permiso concedido: arranca de verdad */
+        else{DICTI.vivo=false;asistDictarFin();try{chatPush({b:'Falta el permiso del micr\u00f3fono: Ajustes del tel\u00e9fono > Aplicaciones > Gestor de Tareas > Permisos > Micr\u00f3fono > Permitir. Despu\u00e9s t\u00f3came otra vez y te escucho.',ts:Date.now(),mod:'ia'});render();asistScroll();}catch(ePm){}try{toast('Falta el permiso del micr\u00f3fono');}catch(eP2){}}
+        return;
+      }
       if(texto){DICTI.vivo=false;asistDictarFin();asistEnvia(texto);} /* al terminar MANDA lo dictado (tambien al PARAR) */
       else if(DICTI.vivo)asistDictarSigue('no se escucho nada');
       else asistDictarFin(); /* pararon: cerrar en silencio, sin reintento */
@@ -6514,7 +6519,7 @@ function asistDictarSigue(motivo){
   if(!DICTI.vivo)return;
   try{DICTI.mots.push(motivo);}catch(e){}
   var sinR2=false;try{sinR2=!navigator.onLine;}catch(eR2){}
-  if(/(red|internet|servidor|conexi)/i.test(String(motivo||''))){ /* v1.10.48: un fallo de RED NO se reintenta: aviso honesto al instante */
+  if(sinR2&&/(red|internet|servidor|conexi)/i.test(String(motivo||''))){ /* v1.10.52: el aviso instantaneo de red SOLO sin internet; con internet un tropiezo de red (servidor lento) es TRANSITORIO y se reintenta - v1.10.48 lo mataba al primer intento y por eso el micro 'a veces no funcionaba' */
     asistDictarFin();
     var msgR='No pude escucharte: '+motivo+'. El dictado necesita internet (o, sin internet, la voz offline de Google instalada en el telefono). Mientras tanto, escribeme con el teclado.';
     try{chatPush({b:msgR,ts:Date.now(),mod:'ia'});render();asistScroll();}catch(eMR){}
@@ -7362,12 +7367,12 @@ function asistReglas(txt,nota){
   var n=norm(txt).replace(/[\u00bf?!^\u00a1.,;:'"]/g,' ').replace(/\s+/g,' ').trim();
   var r={b:'',ts:Date.now(),mod:'reglas'};
   var dice=function(list){for(var i=0;i<list.length;i++)if(n.indexOf(list[i])>=0)return true;return false;};
-  var accionCrea=dice(['crea','crear','creame','agrega','agregame','agregar','anade','anademe','anadir','apunta','apuntame','anota','ponme','recordame','recuerdame','nueva tarea','nuevo recordatorio','quiero una tarea','quiero agendar','quiero apuntar','necesito','tengo que','hay que','no olvide','no olvidar','recordatorio','meteme','hazme una','apuntame','anotame','no olvides','no olvidemos','acuerdate','acordate','agendame','planifica','planificame','organizame','apuntalo','anotalo','recuerdame de','acuerdame','apuntar que','anotar que']); /* v1.10.16 + v1.10.29: vocabulario hablado */
-  var accionBorra=dice(['borra','borrame','elimina','eliminame','quita','quitame','saca','sacame','descarta','desecha','tacha','cancela','cancelar','anula','anular']); /* v1.10.16 */
-  var accionCompleta=dice(['completa','completar','termina','terminar','terminada','marca como hecha','marcada','ya hice','ya lo hice','ya  esta hecha','hazla','acabe','termine','realice','cumplida','ya la hice','ya esta lista','quedo lista','marcar','marcala','marcarla','marcalo','marcame','darla por hecha','dala por hecha','dar por hecha','darle por hecha','darsela por hecha' /* v1.10.38 */]); /* v1.10.16 */
-  var accionMueve=dice(['mueve','mover','muevelo','muevela','pasala','pasalo','pasar','cambiala','cambialo','cambiar','corremela','empuja','lleva','llevar','mudar']); /* v1.10.16 */
-  var accionPospone=dice(['pospone','posponer','pospongamos','mas tarde','otro dia','para despues','luego','mas ratito']); /* v1.10.16 */
-  var esListar=dice(['que tengo','tengo ','mis tareas','tareas de hoy','tareas para hoy','tareas para manana','que hay','mi dia','agenda de','agenda del','cosas por hacer','que toca','que me queda','que queda','pendiente','tareas pendientes','que hay para','muestrame','ensename','ver mis','vencid','atrasad']); /* v1.10.16 */
+  var accionCrea=dice(['crea','crear','creame','agrega','agregame','agregar','anade','anademe','anadir','apunta','apuntame','anota','ponme','recordame','recuerdame','nueva tarea','nuevo recordatorio','quiero una tarea','quiero agendar','quiero apuntar','necesito','tengo que','hay que','no olvide','no olvidar','recordatorio','meteme','hazme una','apuntame','anotame','no olvides','no olvidemos','acuerdate','acordate','agendame','planifica','planificame','organizame','apuntalo','anotalo','recuerdame de','acuerdame','apuntar que','anotar que','escribe','escribeme','registra','registrame','deseo','me hace falta']); /* v1.10.52 */ /* v1.10.16 + v1.10.29: vocabulario hablado */
+  var accionBorra=dice(['borra','borrame','elimina','eliminame','quita','quitame','saca','sacame','descarta','desecha','tacha','cancela','cancelar','anula','anular','olvidala','olvidalo']); /* v1.10.52 */ /* v1.10.16 */
+  var accionCompleta=dice(['completa','completar','termina','terminar','terminada','marca como hecha','marcada','ya hice','ya lo hice','ya  esta hecha','hazla','acabe','termine','realice','cumplida','ya la hice','ya esta lista','quedo lista','marcar','marcala','marcarla','marcalo','marcame','darla por hecha','dala por hecha','dar por hecha','darle por hecha','darsela por hecha','ya quedo','da por hecho','dalo por hecho' /* v1.10.38 + v1.10.52 */]); /* v1.10.16 */
+  var accionMueve=dice(['mueve','mover','muevelo','muevela','pasala','pasalo','pasar','cambiala','cambialo','cambiar','corremela','empuja','lleva','llevar','mudar','traslada','correme']); /* v1.10.52 */ /* v1.10.16 */
+  var accionPospone=dice(['pospone','posponer','pospongamos','mas tarde','otro dia','para despues','luego','mas ratito','otro rato','en otro momento']); /* v1.10.52 */ /* v1.10.16 */
+  var esListar=dice(['que tengo','tengo ','mis tareas','tareas de hoy','tareas para hoy','tareas para manana','que hay','mi dia','agenda de','agenda del','cosas por hacer','que toca','que me queda','que queda','pendiente','tareas pendientes','que hay para','muestrame','ensename','ver mis','vencid','atrasad','mira mis','dame la lista','como voy']); /* v1.10.52 */ /* v1.10.16 */
 
     var pk=function(a){return a[Math.floor(Math.random()*a.length)];}; /* v1.10.33: respuestas variadas, no siempre la misma */
   if(/que hora es|que hora|hora es|dime la hora|la hora por favor/.test(n)&&n.length<32){ /* v1.10.33: hora offline */
@@ -7460,7 +7465,8 @@ function asistReglas(txt,nota){
     }
   }
   else if(accionBorra){
-    var frag=n.replace(/^(?:borra|borrame|elimina|eliminame|quita|quitame|saca|sacame)\s*/,'').replace(/^(?:la|el|los|las|una|un)\s+(?:tarea\s+)?/,'').replace(/^(?:tarea\s+)(?:de\s+)?/,'').replace(/^(?:de\s+)/,'');
+    var frag=n.replace(/^(?:borra|borrame|borrala|borralo|elimina|eliminame|quita|quitame|saca|sacame|olvidala|olvidalo|olvida)\s*/,'').replace(/^(?:la|el|los|las|una|un)\s+(?:tarea\s+)?/,'').replace(/^(?:tarea\s+)(?:de\s+)?/,'').replace(/^(?:de\s+)/,''); /* v1.10.52: verbos nuevos */
+    if(!frag||/^(?:la|el|lo|los|las|esa|ese|eso|la misma|el mismo)$/.test(frag))frag='esa'; /* v1.10.52: "borrala"/"olvidala" sin nombre -> la ultima de la que hablamos */
     var tb=asistFragmento(frag);
     if(!tb){
       var hsb=asistHorasDe(n),candsB=[],hechoB=false; /* v1.10.48: "cancela el evento de las 2" - buscar POR HORA */
@@ -7484,6 +7490,7 @@ function asistReglas(txt,nota){
   }
   else if(accionCompleta){
     var frag=n.replace(/^.*?\b(?:completa|completar|termina|terminar|terminada|termino|marca|hazla|ya hice|ya la hice|ya acabe|acabe|acabe la|termine|realice|ya esta|ya quedo)\b\s*/,'').replace(/^\s*ya\s+/,'') /* v1.10.16: mas formas de decir que esta hecha */.replace(/^(?:la|el|lo|los|las)\s+/,'').replace(/^(?:tarea|tareas)\s+(?:de\s+)?/,'').replace(/^(?:de\s+)/,'');
+    if(!frag||/^(?:la|el|lo|los|las|esa|ese|eso|la misma|el mismo)$/.test(frag))frag='esa'; /* v1.10.52: "hazla"/"terminala" sin nombre -> la ultima de la que hablamos */
     var tc=asistFragmento(frag);
     if(!tc){
       var amb2=ASIST.amb||[];ASIST.amb=null;
@@ -8120,9 +8127,21 @@ function aprendeDeIA(txt,res,actualiza){ /* v1.10.38/39: internet le ensena al l
     guardar();
   }catch(e){}
 }
+function asistMuleta(t){ /* v1.10.52: quita muletillas que el micro mete ("oye...", "bueno...", "por favor") para que la orden case mejor */
+  var x=String(t==null?'':t).trim();
+  for(var i=0;i<4;i++){
+    var a=x;
+    x=x.replace(/^(?:oye|oiga|hey|che|eh|dale|bueno|por favor|porfa|entonces|bueno pues)\b[\s,:;.!-]*/i,'');
+    x=x.replace(/\s+(?:por favor|porfa|porfis|che|dale|vale|ok|okay|va)\s*[.!,]?$/i,'');
+    x=x.trim();
+    if(x===a)break;
+  }
+  return x;
+}
 function asistManda(txt,prof){ /* v1.10.29: prof = profundidad al ejecutar reglas aprendidas (evita bucles) */
   var modo;
   prof=prof||0;try{asistManda._prof=prof;ASIST.locResp=null;}catch(e00){} /* v1.10.39 */
+  try{txt=asistMuleta(txt);}catch(e0m52){} /* v1.10.52: muletillas fuera (oye/bueno/por favor...) */
   try{modo=asistModo();}catch(e){modo='reglas';}
   var sel='hibrido';try{sel=(S.asist&&S.asist.modo)||'hibrido';}catch(e2){} /* v1.10.15: hibrido | soloia | solooff */
   try{if(ensenaRama(txt))return;}catch(e00a){} /* v1.10.29: ense\u00f1ar a Byte */
@@ -8212,7 +8231,7 @@ function vistaAsist(){
   return s;
 }
 
-  try{window.__DBG={S:function(){return S;},U:function(){return U();},guardar:guardar,render:render,cargar:cargar,parseNatural:parseNatural,choquesDeDia:choquesDeDia,conflictoDe:conflictoDe,proximaHoraLibre:proximaHoraLibre,cargaDia:cargaDia,crearRapido:crearRapido,repOcurre:repOcurre,enfoqueTareas:function(h){return enfoqueTareas(h);},ordenarMiDia:ordenarMiDia,kanbanHTML:kanbanHTML,kanbanMueve:kanbanMueve,marcarEstado:marcarEstado,repHechoHoy:repHechoHoy,importarCalAuto:importarCalAuto,kanbanSuelta:kanbanSuelta,eliminar:eliminar,copiasBackup:copiasBackup,restaurarCopia:restaurarCopia,pomodoroIniciar:pomodoroIniciar,leerCompartido:leerCompartido,tareasDeDia:function(f){return tareasDeDia(f);},POM:function(){return POM;},chequearAct:chequearAct,asistReglas:asistReglas,asistModo:asistModo,asistEjecutar:asistEjecutar,asistManda:asistManda,asistContexto:asistContexto,asistHueco:asistHueco,chatLoad:chatLoad,chatPush:chatPush,chatClear:chatClear,byteSVG:byteSVG,asistClave:asistClave,asistIntentos:asistIntentos,corSha256:corSha256,revisarCorreo:revisarCorreo,corAtiende:corAtiende,corEstadoTxt:corEstadoTxt,corEstadoHTML:corEstadoHTML,resumenGatillo:resumenGatillo,resumenTexto:resumenTexto,semanDatos:semanDatos,semanTexto:semanTexto,corMensaje:corMensaje,corCid:corCid,corRedirect:corRedirect,abrirTareaDesdeAviso:function(id){return abrirTareaDesdeAviso(id);},widgetVoz:function(){return widgetVoz();},asistDictar:function(){return asistDictar();},asistDictarParar:function(){return asistDictarParar();},asistHabla:function(t,m){return asistHabla(t,m);},corAsegura:corAsegura,corPonCid:function(a2,b2){COR_A=String(a2||'');COR_B=String(b2||'');},correoVistaos:function(){return S.correo&&S.correo.vistos.length;},corFiltradas:corFiltradas,corRemitentes:corRemitentes,corDeName:corDeName,corB64u:corB64u,corEnvia:corEnvia,corEnviaRama:corEnviaRama,asistContactosRama:asistContactosRama,corAccRama:corAccRama,corChatRama:corChatRama,corAbreCorreo:corAbreCorreo,corDec64u:corDec64u,corCuerpoDe:corCuerpoDe,ensenaRama:ensenaRama,ensenaAplica:ensenaAplica,ensenaEjecuta:ensenaEjecuta,asistDiaDeSemana:asistDiaDeSemana,asistListaDia:asistListaDia,asistListaTexto:asistListaTexto,asistMemoriaRama:asistMemoriaRama,ensPista:ensPista,ajustarChatAltura:ajustarChatAltura, /* v1.10.26 + v1.10.29 */crearTareaDeEvento:crearTareaDeEvento,syncNotif:syncNotif,chipsInteligentes:function(){return chipsInteligentes();},deshacerAct:function(p){return deshacerAct(p);},asistContinuaRama:function(t2){return asistContinuaRama(t2);},asistFragmento:asistFragmento}}catch(e){}
+  try{window.__DBG={S:function(){return S;},U:function(){return U();},guardar:guardar,render:render,cargar:cargar,parseNatural:parseNatural,choquesDeDia:choquesDeDia,conflictoDe:conflictoDe,proximaHoraLibre:proximaHoraLibre,cargaDia:cargaDia,crearRapido:crearRapido,repOcurre:repOcurre,enfoqueTareas:function(h){return enfoqueTareas(h);},ordenarMiDia:ordenarMiDia,kanbanHTML:kanbanHTML,kanbanMueve:kanbanMueve,marcarEstado:marcarEstado,repHechoHoy:repHechoHoy,importarCalAuto:importarCalAuto,kanbanSuelta:kanbanSuelta,eliminar:eliminar,copiasBackup:copiasBackup,restaurarCopia:restaurarCopia,pomodoroIniciar:pomodoroIniciar,leerCompartido:leerCompartido,tareasDeDia:function(f){return tareasDeDia(f);},POM:function(){return POM;},chequearAct:chequearAct,asistReglas:asistReglas,asistModo:asistModo,asistEjecutar:asistEjecutar,asistManda:asistManda,asistContexto:asistContexto,asistHueco:asistHueco,chatLoad:chatLoad,chatPush:chatPush,chatClear:chatClear,byteSVG:byteSVG,asistClave:asistClave,asistIntentos:asistIntentos,corSha256:corSha256,revisarCorreo:revisarCorreo,corAtiende:corAtiende,corEstadoTxt:corEstadoTxt,corEstadoHTML:corEstadoHTML,resumenGatillo:resumenGatillo,resumenTexto:resumenTexto,semanDatos:semanDatos,semanTexto:semanTexto,corMensaje:corMensaje,corCid:corCid,corRedirect:corRedirect,abrirTareaDesdeAviso:function(id){return abrirTareaDesdeAviso(id);},widgetVoz:function(){return widgetVoz();},asistDictar:function(){return asistDictar();},asistDictarParar:function(){return asistDictarParar();},asistHabla:function(t,m){return asistHabla(t,m);},corAsegura:corAsegura,corPonCid:function(a2,b2){COR_A=String(a2||'');COR_B=String(b2||'');},correoVistaos:function(){return S.correo&&S.correo.vistos.length;},corFiltradas:corFiltradas,corRemitentes:corRemitentes,corDeName:corDeName,corB64u:corB64u,corEnvia:corEnvia,corEnviaRama:corEnviaRama,asistContactosRama:asistContactosRama,corAccRama:corAccRama,corChatRama:corChatRama,corAbreCorreo:corAbreCorreo,corDec64u:corDec64u,corCuerpoDe:corCuerpoDe,ensenaRama:ensenaRama,ensenaAplica:ensenaAplica,ensenaEjecuta:ensenaEjecuta,asistDiaDeSemana:asistDiaDeSemana,asistListaDia:asistListaDia,asistListaTexto:asistListaTexto,asistMemoriaRama:asistMemoriaRama,ensPista:ensPista,ajustarChatAltura:ajustarChatAltura, /* v1.10.26 + v1.10.29 */crearTareaDeEvento:crearTareaDeEvento,syncNotif:syncNotif,chipsInteligentes:function(){return chipsInteligentes();},deshacerAct:function(p){return deshacerAct(p);},asistContinuaRama:function(t2){return asistContinuaRama(t2);},asistFragmento:asistFragmento,asistMuleta:function(t2){return asistMuleta(t2);}}}catch(e){} /* v1.10.52 */
 })();
 </script>
 </body>
