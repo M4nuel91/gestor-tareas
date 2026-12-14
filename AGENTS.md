@@ -512,3 +512,16 @@ Reporte de Manuel: «en ocasiones el micrófono no funciona; antes sí funcionab
 - **Suite**: 41 OK 0 fallas (RECONSTRUIDA desde cero — el sandbox se perdió con /tmp; incluye: permiso fantasma, reintento de red con internet, 1 intento offline, Java dictaGen/hayRed, vocabulario nuevo, muletillas, regresión v1.10.51 tarjetones/contexto/deshacer y memoria). `node --check` OK.
 - **Lecciones**: (1) al destruir un SpeechRecognizer su onError llega ASÍNCRONO — toda callback de listener necesita un guard de generación; (2) los errores «de red» del reconocedor son transitorios CON internet — honestidad ≠ rendirse al primer intento; (3) el resultado del PERMISO llega por el MISMO callback success que el texto — separar siempre.
 - **Versiones**: 1.10.52 en VER_APP, «Versión instalada», config.xml, package.json y workflow (tag v1.10.52-ci, APK ×2, notas con sangría 12).
+
+## v1.10.53 — Modo continuo del micro (estilo Muse): sigue escuchando frase tras frase
+
+Petición de Manuel: «en Muse, cuando dejo de hablar y vuelvo a hablar rápidamente, vuelve a captar la voz — hazlo así». (El reporte de fallos intermitentes era de la versión ANTERIOR; la 1.10.52 ya los arreglaba.)
+
+- **Conversación continua**: `DICT.cont` (nuevo flag). Al abrir el micro, cada frase reconocida se manda y `asistDictarSeguir()` vuelve a escuchar sola (gen/n/mots/sil reseteados, callback fresco). La barra del micro queda abierta: habla → pausa → habla, sin tocar nada.
+- **Cierre suave por silencio**: `esSil` detecta motivos de silencio ('no se escucho nada', 'el microfono no respondio', 'no se entendi'). En continuo: 2 rondas calladas CON internet, 1 SIN internet (respeta el contrato v1.10.48 de 1 intento offline) → el micro se cierra SOLO con «Cerré el micro porque no te oía. Tócame otra vez cuando quieras hablar.» (sin el mensaje de «probe 3 veces»).
+- **Parar de verdad**: tocar la barra/micro o `asistDictarParar` pone `cont=false` → NO vuelve a escuchar detrás (test específico). Los fallos duros (3 intentos) también cierran el continuo.
+- **Privacidad/batería**: listener `pause` → si el micro está abierto, se cierra al ir la app al fondo.
+- **Anti-eco**: si Byte contesta con voz (`S.asist.voz`), la vuelta a escuchar espera 2500 ms (para no escucharse a sí mismo); sin voz, 400 ms.
+- **Suite**: 51 OK 0 fallas (versiones a 1.10.53 + bloque continuo: 2 frases seguidas sin tocar nada, cierre suave por silencio, parar corta el continuo, sin basura en títulos). `node --check` OK.
+- **Lección**: el cierre suave debía considerar el CONTRATO OFFLINE (1 intento sin red) — con la condición original, sin internet la primera ronda callada caía al mensaje viejo de «probe 3 veces» antes de llegar al cierre suave.
+- **Versiones**: 1.10.53 en VER_APP, «Versión instalada», config.xml, package.json y workflow (tag v1.10.53-ci, APK ×2, notas con sangría 12).

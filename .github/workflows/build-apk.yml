@@ -67,8 +67,8 @@ jobs:
           BT="$ANDROID_HOME/build-tools/33.0.2"
           APK=platforms/android/app/build/outputs/apk/debug/app-debug.apk
           "$BT/zipalign" -f 4 "$APK" "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.52-debug.apk "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.52-debug.apk
+          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.53-debug.apk "$RUNNER_TEMP/alineada.apk"
+          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.53-debug.apk
           SHA1=$(keytool -list -v -keystore firma/gestor.keystore -alias gestor -storepass gestor2024 | grep 'SHA1:' | head -1)
           echo "SHA1 de la firma (para el OAuth de Gmail): $SHA1"
 
@@ -93,11 +93,18 @@ jobs:
       - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.10.52-ci
-          name: Gestor de Tareas v1.10.52 (debug)
+          tag_name: v1.10.53-ci
+          name: Gestor de Tareas v1.10.53 (debug)
           body: |
             APK generada automáticamente por GitHub Actions.
 
+
+            **v1.10.53 — El micro queda abierto: conversación continua (estilo Muse)**
+
+            - Hablas, te callas y vuelves a hablar: Byte SIGUE escuchando sin tocar nada — como en Muse. Cada frase se manda sola y el micro queda listo para la siguiente.
+            - Si te callas un rato largo, el micro se cierra solo con suavidad («Cerré el micro porque no te oía»), sin gastar batería de más.
+            - Si la app va al fondo, el micro se cierra solo (privacidad).
+            - Para cerrar tú mismo: toca la barra del micro o el botón otra vez.
 
             **v1.10.52 — Micrófono del asistente más confiable + Byte más fluido**
 

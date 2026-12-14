@@ -1232,7 +1232,7 @@ var OR_MOD=['inclusionai/ling-3.2-flash:free','baidu/ernie-5.5-flash-preview:fre
 var GQA=''; var GQB=''; /* v1.10.6: clave de Groq (console.groq.com, gratis sin tarjeta) por PARTES igual que las de Gemini; cuando las dos partes se completen, Groq va PRIMERO en la lista de intentos */
 var ASIST_MOD=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-flash-latest']; /* v1.10.6: los FLASH-LITE tienen 500 peticiones/dia de cuota gratis (los flash normales solo 20); gemini-3.5-flash retirado por Google el 8 oct 2026; con respaldo flash-latest */
 /* === v1.8.0: actualizacion automatica desde GitHub Releases === */
-var VER_APP='1.10.52';
+var VER_APP='1.10.53';
 /* v1.10.20: RESCATE de plugins. Si cordova.js cargo pero los cdp* no se engancharon
    al window (pasa en algunos WebView), los cargamos a mano desde plugins/ y los
    publicamos igual. Asi el dictado, los avisos y el widget vuelven a funcionar. */
@@ -2908,7 +2908,7 @@ function pomodoroIniciar(id){
 }
 /* --- snackbar con Deshacer (pt.12) --- */
 var snackT=null,snackCb=null;
-var DICT={on:false,timer:0}; /* v1.10.10: inicializada ARRIBA; en Modo Byte el arranque entra al chat ANTES de llegar a la seccion del chat */
+var DICT={on:false,cont:false,timer:0}; /* v1.10.10: inicializada ARRIBA; v1.10.53: cont = modo continuo (estilo Muse), el micro sigue abierto frase tras frase */
 function snackbar(msg,etiqueta,cb){
   var s=$('snack');if(!s){toast(msg);return;}
   snackCb=cb||null;
@@ -4060,7 +4060,7 @@ function vistaAjustes(){
         '<span style="font-weight:700">Buscar actualizaciones al abrir <small style="font-weight:400;color:var(--sub);display:block">Comprueba cada vez que abres o vuelves a la app</small></span></label>'+
       '<button class="btn sec" id="a-actnow" style="margin-top:6px">🔎 Verificar ahora</button>'+
       '<div id="act-estado" style="font-size:12px;color:var(--sub);margin:8px 0 0"></div>'+
-      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.52</b></p></div>',
+      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.53</b></p></div>',
     cuenta: '<h2 class="sec">Cuenta</h2><div class="tar" style="display:flex;align-items:center;gap:12px">'+
       '<span class="avatar" style="width:46px;height:46px;font-size:19px;border-radius:14px;background:var(--pri)">'+esc(inicial(S.sesion))+'</span>'+
       '<div><div style="font-weight:800;font-size:17px">'+esc(S.sesion)+'</div>'+
@@ -6130,6 +6130,7 @@ setTimeout(function(){widgetVoz();},700);
 setTimeout(function(){widgetVoz();},1800);
 setTimeout(function(){widgetVoz();},3200);setTimeout(function(){widgetVoz();},5000);setTimeout(function(){widgetVoz();},8000);setTimeout(function(){widgetVoz();},12000); /* v1.10.25/31: por si el plugin del widget tarda en llegar (ahora hasta 12s) */
 document.addEventListener('resume',function(){setTimeout(function(){widgetVoz();},500);},false);
+document.addEventListener('pause',function(){try{if(DICT.on||DICT.cont)asistDictarParar();}catch(eP53){}},false); /* v1.10.53: al fondo, micro cerrado (privacidad/bateria) */
 /* auto-import con reintentos: el plugin puede llegar tarde al arranque en frio */
 function intentaAutoImp(retr){
   try{ importarCalAuto(); }catch(e){ console.error('calAuto',e); }
@@ -6475,11 +6476,11 @@ function asistDictarMS(ult){var b=15000;try{if(typeof window.__DICT_MS==='number
 function asistDictar(){
   if(!window.cdpNotificaciones||!cdpNotificaciones.dictar){toast('El dictado no est\u00e1 disponible aqu\u00ed');return;}
   if(DICT.on){asistDictarParar();return;} /* v1.10.8: tocar el micro de nuevo TAMBIEN para */
-  DICT.on=true;render();asistScroll();
-  try{toast('Escuchando\u2026 toca la barra cuando termines');}catch(e){}
+  DICT.on=true;DICT.cont=true;render();asistScroll(); /* v1.10.53: continuo */
+  try{toast('Escuchando sin parar: habla, te callas y vuelves a hablar, y te sigo. Toca la barra para cerrar.');}catch(e){}
   if(!navigator.onLine){try{toast('Sin conexi\u00f3n: el dictado usa la voz offline de Google; si no me escucha, escr\u00edbeme.');}catch(e){}}
   DICTI.gen=(DICTI.gen||0)+1; /* v1.10.43: cada ronda nueva anula los callbacks viejos */
-  DICTI.n=0;DICTI.vivo=true;DICTI.mots=[];
+  DICTI.n=0;DICTI.vivo=true;DICTI.mots=[];DICTI.sil=0;
   asistDictarIntento();
 }
 function asistDictarIntento(){
@@ -6504,7 +6505,7 @@ function asistDictarIntento(){
         else{DICTI.vivo=false;asistDictarFin();try{chatPush({b:'Falta el permiso del micr\u00f3fono: Ajustes del tel\u00e9fono > Aplicaciones > Gestor de Tareas > Permisos > Micr\u00f3fono > Permitir. Despu\u00e9s t\u00f3came otra vez y te escucho.',ts:Date.now(),mod:'ia'});render();asistScroll();}catch(ePm){}try{toast('Falta el permiso del micr\u00f3fono');}catch(eP2){}}
         return;
       }
-      if(texto){DICTI.vivo=false;asistDictarFin();asistEnvia(texto);} /* al terminar MANDA lo dictado (tambien al PARAR) */
+      if(texto){DICTI.vivo=false;var rC=DICT.cont;asistDictarFin();asistEnvia(texto);if(rC)asistDictarSeguir();} /* v1.10.53: en continuo, tras mandar SIGUE escuchando (estilo Muse) */
       else if(DICTI.vivo)asistDictarSigue('no se escucho nada');
       else asistDictarFin(); /* pararon: cerrar en silencio, sin reintento */
     },function(e){
@@ -6519,6 +6520,14 @@ function asistDictarSigue(motivo){
   if(!DICTI.vivo)return;
   try{DICTI.mots.push(motivo);}catch(e){}
   var sinR2=false;try{sinR2=!navigator.onLine;}catch(eR2){}
+  var esSil=/(no se escucho nada|el microfono no respondio|no se entendi)/i.test(String(motivo||'')); /* v1.10.53 */
+  if(DICT.cont&&esSil&&((DICTI.sil||0)>=1||sinR2)){ /* v1.10.53b: continuo - cierre suave por silencio (2 rondas con internet, 1 sin internet segun el contrato v1.10.48) */
+    DICT.cont=false;asistDictarFin();
+    try{chatPush({b:'Cerr\u00e9 el micro porque no te o\u00eda. T\u00f3came otra vez cuando quieras hablar.',ts:Date.now(),mod:'ia'});render();asistScroll();}catch(eC52){}
+    try{toast('Cerr\u00e9 el micro: no te o\u00eda');}catch(eC53){}
+    return;
+  }
+  if(DICT.cont&&esSil)DICTI.sil=(DICTI.sil||0)+1;
   if(sinR2&&/(red|internet|servidor|conexi)/i.test(String(motivo||''))){ /* v1.10.52: el aviso instantaneo de red SOLO sin internet; con internet un tropiezo de red (servidor lento) es TRANSITORIO y se reintenta - v1.10.48 lo mataba al primer intento y por eso el micro 'a veces no funcionaba' */
     asistDictarFin();
     var msgR='No pude escucharte: '+motivo+'. El dictado necesita internet (o, sin internet, la voz offline de Google instalada en el telefono). Mientras tanto, escribeme con el teclado.';
@@ -6532,7 +6541,7 @@ function asistDictarSigue(motivo){
     DICTI.timer=setTimeout(asistDictarIntento,DICTI.n===1?800:1600);
     return;
   }
-  asistDictarFin();
+  DICT.cont=false;asistDictarFin(); /* v1.10.53 */
   var msg='No pude escucharte (probe 3 veces). Motivo: '+(DICTI.mots.join(' / ')||'desconocido')+'.';
   try{
     if(!navigator.onLine)msg+=' SIN internet el dictado depende de la voz OFFLINE de Google del telefono: instala/descarga \u00abEspa\u00f1ol (Espa\u00f1a)\u00bb en Ajustes del tel\u00e9fono > Google (o Buscador de Google) > Voz > Reconocimiento de voz offline. CON wifi el dictado va por internet y funciona sin eso.';
@@ -6541,9 +6550,18 @@ function asistDictarSigue(motivo){
   try{var mm={b:msg,ts:Date.now(),mod:'ia'};chatPush(mm);render();asistScroll();}catch(e){}
   try{toast('No pude escucharte: '+motivo);}catch(e){}
 }
+function asistDictarSeguir(){ /* v1.10.53: modo continuo (estilo Muse): tras mandar lo dictado, vuelve a escuchar solo */
+  if(!DICT.cont)return;
+  DICT.on=true;
+  DICTI.gen=(DICTI.gen||0)+1;DICTI.n=0;DICTI.vivo=true;DICTI.mots=[];DICTI.sil=0;
+  try{if(S.ui&&S.ui.vista==='asist')render();}catch(eSr){}
+  var esp=400;try{if(S.asist&&S.asist.voz)esp=2500;}catch(eSr2){} /* si Byte contesta con voz, espera a que termine (no se escuche a si mismo) */
+  clearTimeout(DICTI.timer);
+  DICTI.timer=setTimeout(asistDictarIntento,esp);
+}
 function asistDictarParar(){
   clearTimeout(DICT.timer);DICT.timer=0;
-  DICTI.vivo=false;clearTimeout(DICTI.timer);
+  DICTI.vivo=false;DICT.cont=false;clearTimeout(DICTI.timer); /* v1.10.53 */
   try{if(window.cdpNotificaciones&&cdpNotificaciones.dictarParar)cdpNotificaciones.dictarParar(function(){},function(){});}catch(e){}
   asistDictarFin(); /* v1.10.43: la barra SIEMPRE se cierra al parar */
 }
