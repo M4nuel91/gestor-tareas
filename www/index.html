@@ -1246,7 +1246,7 @@ var OR_MOD=['inclusionai/ling-3.2-flash:free','baidu/ernie-5.5-flash-preview:fre
 var GQA=''; var GQB=''; /* v1.10.6: clave de Groq (console.groq.com, gratis sin tarjeta) por PARTES igual que las de Gemini; cuando las dos partes se completen, Groq va PRIMERO en la lista de intentos */
 var ASIST_MOD=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-flash-latest']; /* v1.10.6: los FLASH-LITE tienen 500 peticiones/dia de cuota gratis (los flash normales solo 20); gemini-3.5-flash retirado por Google el 8 oct 2026; con respaldo flash-latest */
 /* === v1.8.0: actualizacion automatica desde GitHub Releases === */
-var VER_APP='1.10.57';
+var VER_APP='1.10.58';
 /* v1.10.20: RESCATE de plugins. Si cordova.js cargo pero los cdp* no se engancharon
    al window (pasa en algunos WebView), los cargamos a mano desde plugins/ y los
    publicamos igual. Asi el dictado, los avisos y el widget vuelven a funcionar. */
@@ -4083,7 +4083,7 @@ function vistaAjustes(){
         '<span style="font-weight:700">Buscar actualizaciones al abrir <small style="font-weight:400;color:var(--sub);display:block">Comprueba cada vez que abres o vuelves a la app</small></span></label>'+
       '<button class="btn sec" id="a-actnow" style="margin-top:6px">🔎 Verificar ahora</button>'+
       '<div id="act-estado" style="font-size:12px;color:var(--sub);margin:8px 0 0"></div>'+
-      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.57</b></p></div>',
+      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.58</b></p></div>',
     cuenta: '<h2 class="sec">Cuenta</h2><div class="tar" style="display:flex;align-items:center;gap:12px">'+
       '<span class="avatar" style="width:46px;height:46px;font-size:19px;border-radius:14px;background:var(--pri)">'+esc(inicial(S.sesion))+'</span>'+
       '<div><div style="font-weight:800;font-size:17px">'+esc(S.sesion)+'</div>'+
@@ -7485,7 +7485,7 @@ function asistReglas(txt,nota){
   else if(/(?:no me (?:escuchas|oyes|oiste)|no (?:me )?(?:escucha|oye) |micr\u00f3fono (?:no|malo|falla)|microfono (?:no|malo|falla)|tengo que darle para que pare|no paras sola?)/.test(n)){ /* v1.10.55: queja del microfono */
     r.b=pk(['Perd\u00f3n \ud83d\ude05 El micro me falla a veces: t\u00fcame de nuevo y habla cerquita del tel\u00e9fono. Si sigue mala, escr\u00edbeme con el teclado.','\ud83c\udfa4 Uy, el micro traicion\u00e1ndome. Otra vez, m\u00e1s cerca y hablando claro.']);
   }
-  else if(/^(?:noo+|co\u00f1o|cono|pinga|rebinga|singao|karajo|carajo|demonio|verga|pu\u00f1eta|que bola)/.test(n)&&n.length<22){ /* v1.10.55: jerga/expresion suelta */
+  else if(/^(?:noo+|co\u00f1o|cono|pinga|rebinga|singao|karajo|carajo|demonio|verga|pu\u00f1eta|que (?:bola|vuelta|buelt))/.test(n)&&n.length<22){ /* v1.10.55: jerga/expresion suelta */
     r.b=pk(['\u00a1Oye, tranquilo! \ud83d\ude05 Dime qu\u00e9 necesitas y me pongo.','Jajaja \ud83d\ude04 Vamos al grano: \u00bfqu\u00e9 hacemos?','\u00a1Qu\u00e9 bol\u00e1! \ud83d\ude4c Aqu\u00ed estoy, dime.']);
   }
 
@@ -7826,7 +7826,7 @@ function aprendeAutoRama(txt){ /* v1.10.33: si Byte NO entendi\u00f3 y Manuel ex
       return true;
     }
     if(!activo&&!m1&&!m2&&!m3)return false; /* v1.10.37: sin formula ni contexto previo: si la frase trae una leccion, se aprende sola */
-    if(activo&&!m1&&!m2&&!m3&&/(?:eres muy esquematico|tan esquematico|no respondes bien|respondes mal|no me entiendes|nunca me entiendes|eres un robot|hablas como robot|hablas raro|muy frio|no sirves|eres malo|quien (?:es|era|fue) |que sabes de mi|que conoces de mi|que te sabes|te sabes mi nombre|sabes mi nombre|como (?:yo )?me llamo|mi color favorito|que color me gusta|donde trabajo|cuando cumplo|mi cumpleanos|que edad tengo|cuantos anos tengo|como se llama mi|no (?:me )?(?:escuchas|oyes|escucha|oye)|micr\u00f3fono|microfono|rebinga|pinga|singao|karajo|carajo|co\u00f1o|verga|pu\u00f1eta|noo|buenos dias|buenas noches|buenas tardes|gracias|que bola|que tal)/.test(n))return false; /* v1.10.49: pregunta de memoria o queja tras un fallo: que la responda la memoria, no el profesor de formulas */
+    if(activo&&!m1&&!m2&&!m3&&/(?:eres muy esquematico|tan esquematico|no respondes bien|respondes mal|no me entiendes|nunca me entiendes|eres un robot|hablas como robot|hablas raro|muy frio|no sirves|eres malo|quien (?:es|era|fue) |que sabes de mi|que conoces de mi|que te sabes|te sabes mi nombre|sabes mi nombre|como (?:yo )?me llamo|mi color favorito|que color me gusta|donde trabajo|cuando cumplo|mi cumpleanos|que edad tengo|cuantos anos tengo|como se llama mi|no (?:me )?(?:escuchas|oyes|escucha|oye)|micr\u00f3fono|microfono|rebinga|pinga|singao|karajo|carajo|co\u00f1o|verga|pu\u00f1eta|noo|buenos dias|buenas noches|buenas tardes|gracias|que bola|que vuelta|que buelt|que tal)/.test(n))return false; /* v1.10.49: pregunta de memoria o queja tras un fallo: que la responda la memoria, no el profesor de formulas */
     if(m2||m3){
       var de=(m2?m2[1]:m3[1]).replace(/^(es que|osea|o sea|porque|por que|me refiero a|quiero decir que|quiero decir)\s+/,'').replace(/^(?:cuando\s+(?:te\s+)?(?:diga|preguntes|pregunte)|cuando\s+yo\s+diga|si\s+(?:te\s+)?digo)\s+/,'').replace(/[,:]\s*$/,'').trim(),aa=(m2?m2[2]:m3[2]).trim(); /* v1.10.38: sin "cuando diga" dentro del disparador (por eso "darla por hecha" no casaba) */
       if(de.length>=2&&aa.length>=2){
@@ -8300,7 +8300,7 @@ function asistManda(txt,prof){ /* v1.10.29: prof = profundidad al ejecutar regla
       chatPush({b:'No pude conectar con la IA en l\u00ednea (est\u00e1s en modo \u00abSolo en l\u00ednea\u00bb). Revisa el wifi y prueba otra vez.',ts:Date.now(),mod:'ia'});render();asistScroll();return;}
       var lr=ASIST.locResp;if(lr){var mlr={b:lr.replace(/^(di|dime|responde|contesta|respondeme|contestame|dile)\s+/,'').trim(),ts:Date.now(),mod:'ia',j:1};asistHabla(mlr.b,mlr);chatPush(mlr);render();asistScroll();return;} /* v1.10.39: la IA fallo -> respondo lo que ya sabia */
       var ria2=ensIARespuesta(txt);if(ria2){var mi2={b:ria2,ts:Date.now(),mod:'ia'};asistHabla(mi2.b,mi2);chatPush(mi2);render();asistScroll();return;} /* v1.10.38: IA sin servicio -> respondo lo aprendido de ella */
-      var mt=ensPista(asistReglas(txt,true),txt);try{ASIST.iaMalaHasta=Date.now()+600000;if(!ASIST.avisoIA){ASIST.avisoIA=1;mt={b:mt.b+'\n\nPD: la IA en l\u00ednea no conect\u00f3 (esos servicios bloquean Cuba sin VPN). Pon una clave Z.ai gratis en Ajustes > Asistente Byte y me sale sin VPN.',ts:mt.ts,mod:mt.mod};}}catch(eIA55){} /* v1.10.55 */
+      var mt=ensPista(asistReglas(txt,true),txt);try{ASIST.iaMalaHasta=Date.now()+600000;if(!ASIST.avisoIA){ASIST.avisoIA=1;mt={b:mt.b+'\n\nPD: la IA en l\u00ednea no conect\u00f3 ahora (Z.ai puede estar saturada o falta internet). Int\u00e9ntalo otra vez en un rato, o toca \u00abProbar conexi\u00f3n\u00bb en Ajustes > Asistente Byte para ver qu\u00e9 pas\u00f3. Mientras tanto te contesto de memoria \ud83e\udd16',ts:mt.ts,mod:mt.mod};}}catch(eIA55){} /* v1.10.55 */
 asistHabla(mt.b,mt);chatPush(actAdj(mt)); /* v1.10.16 + v1.10.30 pista de gustos */
       render();asistScroll();
       return;

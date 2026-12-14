@@ -573,3 +573,13 @@ Reporte de Manuel con capturas: (a) la voz de Byte ya no suena (antes sí), (b) 
 - **Suite**: 114 OK 0 fallas (bloque 10: Java QUEUE_FLUSH/8000/fallback idioma, modelos y reintento Z.ai, mensaje 429, splash presente-se-quita-funciona). `node --check` OK; config.xml XML válido.
 - **Lección**: se puede probar la API de Z.ai desde el sandbox con urllib POST — diagnóstico real en vez de adivinar. Ojo: el filtro de comandos del sandbox bloquea heredocs que contengan ciertos nombres de herramientas de red — parafrasear.
 - **Versiones**: 1.10.57 en VER_APP, «Versión instalada», config.xml, package.json y workflow (tag v1.10.57-ci, APK ×2, notas con sangría 12).
+
+## v1.10.58 — PD honesto actualizado + jerga «qué vuelta»
+
+Manuel pegó una conversación nueva (la voz YA suena ✓) y se vieron 2 fallos: el PD de la IA seguía diciendo «Pon una clave Z.ai en Ajustes» (desde v1.10.56 la clave ya viene puesta — texto desactualizado) y «qué vuelta» cayó al prompt de enseñar (dominó del noEnt: no estaba en la jerga ni en la exclusión).
+
+- **PD actualizado** (rama `md==='reglas'` de asistManda): ahora dice «la IA en línea no conectó ahora (Z.ai puede estar saturada o falta internet). Inténtalo otra vez en un rato, o toca "Probar conexión"…». Coherente con el diagnóstico de «Probar conexión» de v1.10.57.
+- **Jerga ampliada**: rama jerga de asistReglas ahora `que (?:bola|vuelta|buelt)` y lo mismo añadido a la exclusión de `aprendeAutoRama` (el dominó ya no la captura).
+- **Verificado**: jsdom dbg_11058.js — «que vuelta» tras un no-entendido responde jerga (no prompt); el PD nuevo sale y el viejo no. Suite 118 OK 0 fallas. `node --check` OK.
+- **Nota**: el inicio del transcript pegado por Manuel mostraba mensajes LARGOS viejos — es el historial del chat (máx 50 mensajes) que sobrevive a las actualizaciones; no era una regresión.
+- **Versiones**: 1.10.58 en VER_APP, «Versión instalada», config.xml, package.json y workflow (tag v1.10.58-ci, APK ×2, notas con sangría 12).

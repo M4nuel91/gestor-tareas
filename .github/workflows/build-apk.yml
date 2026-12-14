@@ -67,8 +67,8 @@ jobs:
           BT="$ANDROID_HOME/build-tools/33.0.2"
           APK=platforms/android/app/build/outputs/apk/debug/app-debug.apk
           "$BT/zipalign" -f 4 "$APK" "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.57-debug.apk "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.57-debug.apk
+          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.58-debug.apk "$RUNNER_TEMP/alineada.apk"
+          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.58-debug.apk
           SHA1=$(keytool -list -v -keystore firma/gestor.keystore -alias gestor -storepass gestor2024 | grep 'SHA1:' | head -1)
           echo "SHA1 de la firma (para el OAuth de Gmail): $SHA1"
 
@@ -93,11 +93,16 @@ jobs:
       - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.10.57-ci
-          name: Gestor de Tareas v1.10.57 (debug)
+          tag_name: v1.10.58-ci
+          name: Gestor de Tareas v1.10.58 (debug)
           body: |
             APK generada automáticamente por GitHub Actions.
 
+
+            **v1.10.58 \u2014 Aviso de la IA actualizado + m\u00e1s jerga entendida**
+
+            - AVISO HONESTO NUEVO: cuando la IA en l\u00ednea no conecta, Byte ya no dice \u00abpon una clave\u00bb (\u00e9sta ya viene puesta) \u2014 ahora avisa que puede ser saturaci\u00f3n de Z.ai o internet, y sugiere \u00abProbar conexi\u00f3n\u00bb para ver el motivo exacto.
+            - ENTIENDE M\u00c1S JERGA: \u00abqu\u00e9 vuelta\u00bb, \u00abqu\u00e9 buelta\u00bb\u2026 ya no dispara el modo ens\u00e9ñame; te responde al toque.
 
             **v1.10.57 \u2014 Voz que suena + IA con reintento + pantalla de entrada nueva**
 
