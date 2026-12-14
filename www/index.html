@@ -1246,7 +1246,7 @@ var OR_MOD=['inclusionai/ling-3.2-flash:free','baidu/ernie-5.5-flash-preview:fre
 var GQA=''; var GQB=''; /* v1.10.6: clave de Groq (console.groq.com, gratis sin tarjeta) por PARTES igual que las de Gemini; cuando las dos partes se completen, Groq va PRIMERO en la lista de intentos */
 var ASIST_MOD=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-flash-latest']; /* v1.10.6: los FLASH-LITE tienen 500 peticiones/dia de cuota gratis (los flash normales solo 20); gemini-3.5-flash retirado por Google el 8 oct 2026; con respaldo flash-latest */
 /* === v1.8.0: actualizacion automatica desde GitHub Releases === */
-var VER_APP='1.10.58';
+var VER_APP='1.10.59';
 /* v1.10.20: RESCATE de plugins. Si cordova.js cargo pero los cdp* no se engancharon
    al window (pasa en algunos WebView), los cargamos a mano desde plugins/ y los
    publicamos igual. Asi el dictado, los avisos y el widget vuelven a funcionar. */
@@ -4083,7 +4083,7 @@ function vistaAjustes(){
         '<span style="font-weight:700">Buscar actualizaciones al abrir <small style="font-weight:400;color:var(--sub);display:block">Comprueba cada vez que abres o vuelves a la app</small></span></label>'+
       '<button class="btn sec" id="a-actnow" style="margin-top:6px">🔎 Verificar ahora</button>'+
       '<div id="act-estado" style="font-size:12px;color:var(--sub);margin:8px 0 0"></div>'+
-      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.58</b></p></div>',
+      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.59</b></p></div>',
     cuenta: '<h2 class="sec">Cuenta</h2><div class="tar" style="display:flex;align-items:center;gap:12px">'+
       '<span class="avatar" style="width:46px;height:46px;font-size:19px;border-radius:14px;background:var(--pri)">'+esc(inicial(S.sesion))+'</span>'+
       '<div><div style="font-weight:800;font-size:17px">'+esc(S.sesion)+'</div>'+
@@ -6415,12 +6415,12 @@ function asistIntentos(){
      Cada intento es {pv, m, ki}. La cuota agotada (429) no cuesta plata y responde rapido: recorrer toda la lista es barato. */
   var L=[],gq='';
   var zk55=asistZaiKey();
-  if(zk55){L.unshift({pv:'zai',m:'glm-4.5-flash',ki:0},{pv:'zai',m:'glm-4-flash',ki:0},{pv:'zai',m:'glm-4.7-flash',ki:0});} /* v1.10.57: 3 modelos gratis de Z.ai (GLM, China) - IA sin VPN */
+  if(zk55){L.unshift({pv:'zai',m:'glm-5.3-flash',ki:0},{pv:'zai',m:'glm-4.5-air',ki:0},{pv:'zai',m:'glm-4.5',ki:0});} /* v1.10.59: modelos VIGENTES de Z.ai (los flash gratis fueron retirados - verificado con /models) */
   try{gq=(GQA+GQB)||'';}catch(e){gq='';}
   if(gq){L.push({pv:'groq',m:'llama-3.1-8b-instant',ki:0},{pv:'groq',m:'llama-3.3-70b-versatile',ki:0});}
   if(ORKEY){L.push({pv:'openrouter',m:OR_MOD[0],ki:0},{pv:'openrouter',m:OR_MOD[1],ki:0});} /* v1.10.8: CHAT gratis CON endpoints activos */
   for(var m=0;m<ASIST_MOD.length;m++)for(var k=0;k<ASIST_KEYS.length;k++)L.push({pv:'gemini',m:ASIST_MOD[m],ki:(ASIST_KI+k)%ASIST_KEYS.length});
-  if(zk55)L.push({pv:'zai',m:'glm-4.7-flash',ki:0},{pv:'zai',m:'glm-4.5-flash',ki:0}); /* v1.10.57: segunda vuelta Z.ai al final (el 429 de saturacion es pasajero) */
+  if(zk55)L.push({pv:'zai',m:'glm-5.3-flash',ki:0},{pv:'zai',m:'glm-4.5-air',ki:0}); /* v1.10.59: segunda vuelta Z.ai al final (el 429 pasajero se recupera) */
   return L;
 }
 function asistIA(txt,cb,ai){
@@ -7160,6 +7160,7 @@ function asistProbar(piso){
     if(asistHuboRed){
       r.style.color='var(--warn)';
       if(asistUltCo===400){r.textContent='\u26a0\ufe0f La clave incluida no es v\u00e1lida (avisa a Manuel).';}
+      else if(asistUltCo===1113){r.textContent='\u26a0\ufe0f Tu clave Z.ai es BUENA y hay internet, pero la cuenta Z.ai est\u00e1 SIN SALDO (Z.ai ya no da modelos gratis). Entra en chat.z.ai con tu cuenta, secci\u00f3n de pagos (Billing), recarga un poquito (2-3 d\u00f3lares rinden meses) y toca \u00abProbar conexi\u00f3n\u00bb otra vez. Byte funciona igual en modo offline mientras tanto.';} /* v1.10.59: decir la verdad */ 
       else if(asistUltCo===429){r.textContent='\u26a0\ufe0f Hay internet y tu clave Z.ai es buena, pero el servicio de IA est\u00e1 SATURADO en este momento (429). Espera unos minutos y toca \u00abProbar conexi\u00f3n\u00bb otra vez. Byte funciona igual en modo offline mientras tanto.';} /* v1.10.57: decir la verdad */
       else{r.textContent='\u26a0\ufe0f Las cuotas de las claves incluidas est\u00e1n agotadas por hoy o los modelos est\u00e1n muy concurridos (se reponen de madrugada). El asistente funciona igual en modo offline.';}
     }else{r.style.color='var(--warn)';r.textContent='\u26a0\ufe0f Sin internet: no pude comprobar la conexi\u00f3n. El asistente funciona igual en modo offline; enciende el wifi y vuelve a probar.';}
@@ -7187,7 +7188,7 @@ function asistProbar(piso){
   asistFetch(url,{method:'POST',headers:hdr,body:JSON.stringify(bdy)},20000)
   .then(function(x){asistHuboRed=true;return x.json();})
   .then(function(j){
-    if((j||{}).error){var ecP=((j.error||{}).code||0);if(ecP===400)asistUltCo=400;else if(asistUltCo!==400)asistUltCo=ecP;if(it.pv==='gemini'&&ecP===429)ASIST_KI=(it.ki+1)%ASIST_KEYS.length;asistProbar(piso+1);return;} /* v1.10.6: un error de un intento NO corta la serie (pasa al siguiente); 400 (clave) queda para el diagnostico */
+    if((j||{}).error){var ecP=((j.error||{}).code||0);if(ecP===400||ecP===1113)asistUltCo=ecP;else if(asistUltCo!==400&&asistUltCo!==1113)asistUltCo=ecP;if(it.pv==='gemini'&&ecP===429)ASIST_KI=(it.ki+1)%ASIST_KEYS.length;asistProbar(piso+1);return;} /* v1.10.59: 1113 = clave buena pero SIN SALDO */ /* v1.10.6: un error de un intento NO corta la serie (pasa al siguiente); 400 (clave) queda para el diagnostico */
     var bien=it.pv!=='gemini'?(j&&j.choices&&j.choices.length):(j&&j.candidates);
     if(bien){r.style.color='var(--ok)';r.textContent='\u2705 Conexi\u00f3n correcta: respondi\u00f3 '+(it.pv==='groq'?'Groq':it.pv==='openrouter'?'OpenRouter':it.pv==='zai'?'Z.ai':'Gemini')+' ('+it.m+')'+(it.pv==='gemini'?', clave '+(it.ki+1)+' de '+ASIST_KEYS.length:'')+'. Byte est\u00e1 listo en l\u00ednea.';if(it.pv==='gemini')ASIST_KI=it.ki;return;}
     asistProbar(paso+1);
@@ -8300,7 +8301,7 @@ function asistManda(txt,prof){ /* v1.10.29: prof = profundidad al ejecutar regla
       chatPush({b:'No pude conectar con la IA en l\u00ednea (est\u00e1s en modo \u00abSolo en l\u00ednea\u00bb). Revisa el wifi y prueba otra vez.',ts:Date.now(),mod:'ia'});render();asistScroll();return;}
       var lr=ASIST.locResp;if(lr){var mlr={b:lr.replace(/^(di|dime|responde|contesta|respondeme|contestame|dile)\s+/,'').trim(),ts:Date.now(),mod:'ia',j:1};asistHabla(mlr.b,mlr);chatPush(mlr);render();asistScroll();return;} /* v1.10.39: la IA fallo -> respondo lo que ya sabia */
       var ria2=ensIARespuesta(txt);if(ria2){var mi2={b:ria2,ts:Date.now(),mod:'ia'};asistHabla(mi2.b,mi2);chatPush(mi2);render();asistScroll();return;} /* v1.10.38: IA sin servicio -> respondo lo aprendido de ella */
-      var mt=ensPista(asistReglas(txt,true),txt);try{ASIST.iaMalaHasta=Date.now()+600000;if(!ASIST.avisoIA){ASIST.avisoIA=1;mt={b:mt.b+'\n\nPD: la IA en l\u00ednea no conect\u00f3 ahora (Z.ai puede estar saturada o falta internet). Int\u00e9ntalo otra vez en un rato, o toca \u00abProbar conexi\u00f3n\u00bb en Ajustes > Asistente Byte para ver qu\u00e9 pas\u00f3. Mientras tanto te contesto de memoria \ud83e\udd16',ts:mt.ts,mod:mt.mod};}}catch(eIA55){} /* v1.10.55 */
+      var mt=ensPista(asistReglas(txt,true),txt);try{ASIST.iaMalaHasta=Date.now()+600000;if(!ASIST.avisoIA){ASIST.avisoIA=1;mt={b:mt.b+'\n\nPD: la IA en l\u00ednea no conect\u00f3 ahora (internet, Z.ai saturada o cuenta sin saldo). Toca \u00abProbar conexi\u00f3n\u00bb en Ajustes > Asistente Byte y te dice el motivo exacto. Mientras tanto te contesto de memoria \ud83e\udd16',ts:mt.ts,mod:mt.mod};}}catch(eIA55){} /* v1.10.55 */
 asistHabla(mt.b,mt);chatPush(actAdj(mt)); /* v1.10.16 + v1.10.30 pista de gustos */
       render();asistScroll();
       return;

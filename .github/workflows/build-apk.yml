@@ -67,8 +67,8 @@ jobs:
           BT="$ANDROID_HOME/build-tools/33.0.2"
           APK=platforms/android/app/build/outputs/apk/debug/app-debug.apk
           "$BT/zipalign" -f 4 "$APK" "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.58-debug.apk "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.58-debug.apk
+          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.59-debug.apk "$RUNNER_TEMP/alineada.apk"
+          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.59-debug.apk
           SHA1=$(keytool -list -v -keystore firma/gestor.keystore -alias gestor -storepass gestor2024 | grep 'SHA1:' | head -1)
           echo "SHA1 de la firma (para el OAuth de Gmail): $SHA1"
 
@@ -93,11 +93,16 @@ jobs:
       - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.10.58-ci
-          name: Gestor de Tareas v1.10.58 (debug)
+          tag_name: v1.10.59-ci
+          name: Gestor de Tareas v1.10.59 (debug)
           body: |
             APK generada automáticamente por GitHub Actions.
 
+
+            **v1.10.59 \u2014 Z.ai puesta al dia (modelos vigentes + aviso de saldo)**
+
+            - Z.ai RETIRO los modelos gratis que us\u00e1bamos (glm-4.5-flash, glm-4-flash). Ahora la app usa los modelos VIGENTES (glm-5.3-flash, glm-4.5-air, glm-4.5) y \u00abProbar conexi\u00f3n\u00bb te avisa clarito cuando la cuenta est\u00e1 sin saldo, con el paso a paso para recargar. Con saldo, la IA funciona desde Cuba sin VPN.
+            - El aviso del chat tambi\u00e9n menciona el saldo.
 
             **v1.10.58 \u2014 Aviso de la IA actualizado + m\u00e1s jerga entendida**
 

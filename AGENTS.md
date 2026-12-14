@@ -583,3 +583,14 @@ Manuel pegó una conversación nueva (la voz YA suena ✓) y se vieron 2 fallos:
 - **Verificado**: jsdom dbg_11058.js — «que vuelta» tras un no-entendido responde jerga (no prompt); el PD nuevo sale y el viejo no. Suite 118 OK 0 fallas. `node --check` OK.
 - **Nota**: el inicio del transcript pegado por Manuel mostraba mensajes LARGOS viejos — es el historial del chat (máx 50 mensajes) que sobrevive a las actualizaciones; no era una regresión.
 - **Versiones**: 1.10.58 en VER_APP, «Versión instalada», config.xml, package.json y workflow (tag v1.10.58-ci, APK ×2, notas con sangría 12).
+
+## v1.10.59 — Z.ai puesta al día (modelos vigentes + aviso de saldo)
+
+Manuel pidió: «prueba tú la api key haciendo una pregunta». Probado con urllib POST desde el sandbox:
+
+- **La clave ES VÁLIDA** (glm-4.6 responde 1113 «insufficient balance» = autenticó bien). Pero: `glm-4.5-flash` da 429 code 1305 SIEMPRE (no es pasajero) y `glm-4-flash` da 400 code 1211 «Unknown Model». **GET /api/paas/v4/models reveló la verdad: la lista vigente es glm-4.5, glm-4.5-air, glm-4.6, glm-4.7, glm-5, glm-5-turbo, glm-5.1, glm-5.2, glm-5.3, glm-5.3-flash, glm-5.3-flashx, glm-5.3-flashx-legal, glm-5.4 — Z.ai RETIRÓ los modelos gratis.** Todos los vigentes dan 1113 (sin saldo).
+- **Cambios**: asistIntentos usa glm-5.3-flash → glm-4.5-air → glm-4.5 (y 2ª vuelta con los 2 primeros); `asistProbar` guarda el código 1113 y muestra mensaje honesto («clave BUENA y hay internet, pero la cuenta está SIN SALDO (Z.ai ya no da modelos gratis). Recarga un poquito en chat.z.ai → Billing…»); el PD del chat menciona la posibilidad de saldo.
+- **Conclusión para Manuel**: la IA sin VPN funciona PAGANDO un poco en Z.ai (glm-5.3-flash es baratísimo); sin saldo, Byte responde de memoria. El 429/1305 de los modelos retirados era engañoso — el endpoint /models es la fuente de verdad.
+- **Trampa de la suite**: al parchear versiones, no olvidar los LABELS de los ok() (quedaban en 1.10.57) y que un rep() que falla a mitad deja el archivo SIN escribir (escribir al final); el nodo `a-asisttest` solo existe en `ui.vista='ajustes'` **y** `ui.ajTab='asist'`.
+- **Suite**: 120 OK 0 fallas (incluye: modelos retirados fuera de la lista, 1113→SIN SALDO en Probar conexión — verificado con jsdom y stub de fetch—, modelos vigentes responden vía stub). `node --check` OK.
+- **Versiones**: 1.10.59 en VER_APP, «Versión instalada», config.xml, package.json y workflow (tag v1.10.59-ci, APK ×2, notas con sangría 12).
