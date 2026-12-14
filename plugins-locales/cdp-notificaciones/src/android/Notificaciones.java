@@ -528,8 +528,12 @@ public class Notificaciones extends CordovaPlugin {
                                 @Override public void onInit(int estado) {
                                     ttsListo = (estado == android.speech.tts.TextToSpeech.SUCCESS);
                                     if (ttsListo) {
-                                        try { tts.setLanguage(new java.util.Locale("es", "ES")); }
-                                        catch (Throwable ignored) { }
+                                        /* v1.10.57: probamos es-ES y si el telefono no la tiene, es-US y luego el idioma por defecto (antes si faltaba es-ES la voz quedaba muda) */
+                                        try {
+                                            int r57 = tts.setLanguage(new java.util.Locale("es", "ES"));
+                                            if (r57 < android.speech.tts.TextToSpeech.LANG_AVAILABLE) r57 = tts.setLanguage(new java.util.Locale("es", "US"));
+                                            if (r57 < android.speech.tts.TextToSpeech.LANG_AVAILABLE) tts.setLanguage(java.util.Locale.getDefault());
+                                        } catch (Throwable ignored) { }
                                     }
                                 }
                             });
@@ -537,12 +541,13 @@ public class Notificaciones extends CordovaPlugin {
                         final long t0 = System.currentTimeMillis();
                         new Thread(new Runnable() {
                             @Override public void run() {
-                                while (!ttsListo && tts != null && System.currentTimeMillis() - t0 < 2000) {
+                                while (!ttsListo && tts != null && System.currentTimeMillis() - t0 < 8000) {
                                     try { Thread.sleep(100); } catch (Throwable ignored) { }
                                 }
                                 if (tts == null || !ttsListo) { cb.error("tts no disponible"); return; }
                                 try {
-                                    tts.speak(txt, android.speech.tts.TextToSpeech.QUEUE_ADD, null,
+                                    /* v1.10.57: QUEUE_FLUSH en vez de QUEUE_ADD — si una voz vieja se quedaba atascada, TODAS las siguientes quedaban encoladas detras y no se oia nada. Ahora cada frase nueva limpia la cola y suena. */
+                                    tts.speak(txt, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null,
                                             "gt" + System.currentTimeMillis());
                                     cb.success("ok");
                                 } catch (Throwable e) { cb.error(msg(e)); }

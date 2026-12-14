@@ -1179,9 +1179,23 @@ html[data-tema=oscuro] .fab.fab-byte{background:var(--tar)}
 .fab.fab-byte{bottom:142px;right:19px;width:46px;height:46px;font-size:0;color:transparent;padding:0}
 .fab.fab-byte .ico-svg{width:23px;height:23px;color:var(--ok)}
 html[data-tema=oscuro] .ch-txt{box-shadow:none}
+/* v1.10.57: splash de entrada con movimiento */
+#splash57{position:fixed;inset:0;z-index:99999;background:linear-gradient(165deg,#0b1220 0%,#0f172a 55%,#12312a 100%);display:flex;align-items:center;justify-content:center;transition:opacity .45s ease;pointer-events:all}
+#splash57.fuera{opacity:0;pointer-events:none}
+.sp-in{display:flex;flex-direction:column;align-items:center;gap:18px}
+.sp-robot{animation:spSalta 1.1s ease-in-out infinite;filter:drop-shadow(0 12px 24px rgba(52,211,153,.35))}
+@keyframes spSalta{0%,100%{transform:translateY(0) rotate(0deg)}30%{transform:translateY(-16px) rotate(-3deg)}60%{transform:translateY(-2px) rotate(2deg)}}
+.sp-nombre{color:#e5e7eb;font-size:21px;font-weight:600;letter-spacing:1px}
+.sp-sub{color:#34d399;font-size:12.5px;letter-spacing:2px;text-transform:uppercase}
+.sp-puntitos{display:flex;gap:9px}
+.sp-puntitos i{width:9px;height:9px;border-radius:50%;background:#34d399;animation:spPulso 1s ease-in-out infinite}
+.sp-puntitos i:nth-child(2){animation-delay:.18s}
+.sp-puntitos i:nth-child(3){animation-delay:.36s}
+@keyframes spPulso{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1.25)}}
 </style>
 </head>
 <body>
+<div id="splash57"><div class="sp-in"><div class="sp-robot"><svg viewBox="0 0 120 120" width="104" height="104" xmlns="http://www.w3.org/2000/svg"><line x1="60" y1="12" x2="60" y2="26" stroke="#34d399" stroke-width="4" stroke-linecap="round"/><circle cx="60" cy="9" r="5" fill="#34d399"/><ellipse cx="24" cy="54" rx="7" ry="11" fill="#34d399"/><ellipse cx="96" cy="54" rx="7" ry="11" fill="#34d399"/><rect x="26" y="26" width="68" height="52" rx="15" fill="#10b981"/><circle cx="46" cy="48" r="7" fill="#0b1220"/><circle cx="74" cy="48" r="7" fill="#0b1220"/><circle cx="48.5" cy="45.5" r="2.2" fill="#ffffff" opacity=".85"/><circle cx="76.5" cy="45.5" r="2.2" fill="#ffffff" opacity=".85"/><path d="M48 62 Q60 70 72 62" stroke="#0b1220" stroke-width="4" fill="none" stroke-linecap="round"/><rect x="36" y="84" width="48" height="20" rx="9" fill="#34d399"/><path d="M44 94 l5 5 l11 -12" stroke="#0b1220" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="sp-nombre">Gestor de Tareas</div><div class="sp-sub">Organiza tu día</div><div class="sp-puntitos"><i></i><i></i><i></i></div></div></div>
 <div id="app"></div>
 <div class="toast" id="toast"></div>
 <div class="snack" id="snack"></div>
@@ -1232,7 +1246,7 @@ var OR_MOD=['inclusionai/ling-3.2-flash:free','baidu/ernie-5.5-flash-preview:fre
 var GQA=''; var GQB=''; /* v1.10.6: clave de Groq (console.groq.com, gratis sin tarjeta) por PARTES igual que las de Gemini; cuando las dos partes se completen, Groq va PRIMERO en la lista de intentos */
 var ASIST_MOD=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-flash-latest']; /* v1.10.6: los FLASH-LITE tienen 500 peticiones/dia de cuota gratis (los flash normales solo 20); gemini-3.5-flash retirado por Google el 8 oct 2026; con respaldo flash-latest */
 /* === v1.8.0: actualizacion automatica desde GitHub Releases === */
-var VER_APP='1.10.56';
+var VER_APP='1.10.57';
 /* v1.10.20: RESCATE de plugins. Si cordova.js cargo pero los cdp* no se engancharon
    al window (pasa en algunos WebView), los cargamos a mano desde plugins/ y los
    publicamos igual. Asi el dictado, los avisos y el widget vuelven a funcionar. */
@@ -4069,7 +4083,7 @@ function vistaAjustes(){
         '<span style="font-weight:700">Buscar actualizaciones al abrir <small style="font-weight:400;color:var(--sub);display:block">Comprueba cada vez que abres o vuelves a la app</small></span></label>'+
       '<button class="btn sec" id="a-actnow" style="margin-top:6px">🔎 Verificar ahora</button>'+
       '<div id="act-estado" style="font-size:12px;color:var(--sub);margin:8px 0 0"></div>'+
-      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.56</b></p></div>',
+      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.57</b></p></div>',
     cuenta: '<h2 class="sec">Cuenta</h2><div class="tar" style="display:flex;align-items:center;gap:12px">'+
       '<span class="avatar" style="width:46px;height:46px;font-size:19px;border-radius:14px;background:var(--pri)">'+esc(inicial(S.sesion))+'</span>'+
       '<div><div style="font-weight:800;font-size:17px">'+esc(S.sesion)+'</div>'+
@@ -6401,11 +6415,12 @@ function asistIntentos(){
      Cada intento es {pv, m, ki}. La cuota agotada (429) no cuesta plata y responde rapido: recorrer toda la lista es barato. */
   var L=[],gq='';
   var zk55=asistZaiKey();
-  if(zk55)L.unshift({pv:'zai',m:'glm-4.5-flash',ki:0},{pv:'zai',m:'glm-4-flash',ki:0}); /* v1.10.55: Z.ai (GLM, China) no bloquea Cuba: IA sin VPN */
+  if(zk55){L.unshift({pv:'zai',m:'glm-4.5-flash',ki:0},{pv:'zai',m:'glm-4-flash',ki:0},{pv:'zai',m:'glm-4.7-flash',ki:0});} /* v1.10.57: 3 modelos gratis de Z.ai (GLM, China) - IA sin VPN */
   try{gq=(GQA+GQB)||'';}catch(e){gq='';}
   if(gq){L.push({pv:'groq',m:'llama-3.1-8b-instant',ki:0},{pv:'groq',m:'llama-3.3-70b-versatile',ki:0});}
   if(ORKEY){L.push({pv:'openrouter',m:OR_MOD[0],ki:0},{pv:'openrouter',m:OR_MOD[1],ki:0});} /* v1.10.8: CHAT gratis CON endpoints activos */
   for(var m=0;m<ASIST_MOD.length;m++)for(var k=0;k<ASIST_KEYS.length;k++)L.push({pv:'gemini',m:ASIST_MOD[m],ki:(ASIST_KI+k)%ASIST_KEYS.length});
+  if(zk55)L.push({pv:'zai',m:'glm-4.7-flash',ki:0},{pv:'zai',m:'glm-4.5-flash',ki:0}); /* v1.10.57: segunda vuelta Z.ai al final (el 429 de saturacion es pasajero) */
   return L;
 }
 function asistIA(txt,cb,ai){
@@ -6439,7 +6454,9 @@ function asistIA(txt,cb,ai){
   asistFetch(url,{method:'POST',headers:hdr,body:JSON.stringify(bdy)},25000)
   .then(function(r){return r.json();})
   .then(function(j){
-    if((j||{}).error){var ec=((j.error||{}).code||0);if(it.pv==='gemini'&&ec===429)ASIST_KI=(it.ki+1)%ASIST_KEYS.length; /* v1.10.6: esa clave se quedo sin cuota; el proximo mensaje empieza por otra */asistIA(txt,cb,ai+1);return;}
+    if((j||{}).error){var ec=((j.error||{}).code||0);if(it.pv==='gemini'&&ec===429)ASIST_KI=(it.ki+1)%ASIST_KEYS.length; /* v1.10.6: esa clave se quedo sin cuota; el proximo mensaje empieza por otra */
+    if(it.pv==='zai'&&ec===429&&!it.r57){it.r57=1;setTimeout(function(){asistIA(txt,cb,ai);},1500);return;} /* v1.10.57: Z.ai saturada (429) - un reintento de cortesia al mismo modelo */
+    asistIA(txt,cb,ai+1);return;}
     var tx='';
     try{
       if(it.pv!=='gemini'){tx=((((j||{}).choices||[])[0]||{}).message||{}).content||'';} /* v1.10.8: OpenAI-format (Groq Y OpenRouter) */
@@ -7143,6 +7160,7 @@ function asistProbar(piso){
     if(asistHuboRed){
       r.style.color='var(--warn)';
       if(asistUltCo===400){r.textContent='\u26a0\ufe0f La clave incluida no es v\u00e1lida (avisa a Manuel).';}
+      else if(asistUltCo===429){r.textContent='\u26a0\ufe0f Hay internet y tu clave Z.ai es buena, pero el servicio de IA est\u00e1 SATURADO en este momento (429). Espera unos minutos y toca \u00abProbar conexi\u00f3n\u00bb otra vez. Byte funciona igual en modo offline mientras tanto.';} /* v1.10.57: decir la verdad */
       else{r.textContent='\u26a0\ufe0f Las cuotas de las claves incluidas est\u00e1n agotadas por hoy o los modelos est\u00e1n muy concurridos (se reponen de madrugada). El asistente funciona igual en modo offline.';}
     }else{r.style.color='var(--warn)';r.textContent='\u26a0\ufe0f Sin internet: no pude comprobar la conexi\u00f3n. El asistente funciona igual en modo offline; enciende el wifi y vuelve a probar.';}
     return;
@@ -8342,6 +8360,8 @@ function vistaAsist(){
 }
 
   try{window.__DBG={S:function(){return S;},U:function(){return U();},guardar:guardar,render:render,cargar:cargar,parseNatural:parseNatural,choquesDeDia:choquesDeDia,conflictoDe:conflictoDe,proximaHoraLibre:proximaHoraLibre,cargaDia:cargaDia,crearRapido:crearRapido,repOcurre:repOcurre,enfoqueTareas:function(h){return enfoqueTareas(h);},ordenarMiDia:ordenarMiDia,kanbanHTML:kanbanHTML,kanbanMueve:kanbanMueve,marcarEstado:marcarEstado,repHechoHoy:repHechoHoy,importarCalAuto:importarCalAuto,kanbanSuelta:kanbanSuelta,eliminar:eliminar,copiasBackup:copiasBackup,restaurarCopia:restaurarCopia,pomodoroIniciar:pomodoroIniciar,leerCompartido:leerCompartido,tareasDeDia:function(f){return tareasDeDia(f);},POM:function(){return POM;},chequearAct:chequearAct,asistReglas:asistReglas,asistModo:asistModo,asistEjecutar:asistEjecutar,asistManda:asistManda,asistContexto:asistContexto,asistHueco:asistHueco,chatLoad:chatLoad,chatPush:chatPush,chatClear:chatClear,byteSVG:byteSVG,asistClave:asistClave,asistIntentos:asistIntentos,corSha256:corSha256,revisarCorreo:revisarCorreo,corAtiende:corAtiende,corEstadoTxt:corEstadoTxt,corEstadoHTML:corEstadoHTML,resumenGatillo:resumenGatillo,resumenTexto:resumenTexto,semanDatos:semanDatos,semanTexto:semanTexto,corMensaje:corMensaje,corCid:corCid,corRedirect:corRedirect,abrirTareaDesdeAviso:function(id){return abrirTareaDesdeAviso(id);},widgetVoz:function(){return widgetVoz();},asistDictar:function(){return asistDictar();},asistDictarParar:function(){return asistDictarParar();},asistHabla:function(t,m){return asistHabla(t,m);},corAsegura:corAsegura,corPonCid:function(a2,b2){COR_A=String(a2||'');COR_B=String(b2||'');},correoVistaos:function(){return S.correo&&S.correo.vistos.length;},corFiltradas:corFiltradas,corRemitentes:corRemitentes,corDeName:corDeName,corB64u:corB64u,corEnvia:corEnvia,corEnviaRama:corEnviaRama,asistContactosRama:asistContactosRama,corAccRama:corAccRama,corChatRama:corChatRama,corAbreCorreo:corAbreCorreo,corDec64u:corDec64u,corCuerpoDe:corCuerpoDe,ensenaRama:ensenaRama,ensenaAplica:ensenaAplica,ensenaEjecuta:ensenaEjecuta,asistDiaDeSemana:asistDiaDeSemana,asistListaDia:asistListaDia,asistListaTexto:asistListaTexto,asistMemoriaRama:asistMemoriaRama,ensPista:ensPista,ajustarChatAltura:ajustarChatAltura, /* v1.10.26 + v1.10.29 */crearTareaDeEvento:crearTareaDeEvento,syncNotif:syncNotif,chipsInteligentes:function(){return chipsInteligentes();},deshacerAct:function(p){return deshacerAct(p);},asistContinuaRama:function(t2){return asistContinuaRama(t2);},asistFragmento:asistFragmento,asistMuleta:function(t2){return asistMuleta(t2);},asistCorrigeRama:function(t2){return asistCorrigeRama(t2);},textoDia:function(){return textoDia();},buscaResultadosHTML:function(q2){return buscaResultadosHTML(q2);}}}catch(e){} /* v1.10.54 */ /* v1.10.52 */
+  /* v1.10.57: el splash animado se va solo al cargar */
+  try{setTimeout(function(){var sp=document.getElementById('splash57');if(sp){sp.className='fuera';setTimeout(function(){if(sp&&sp.parentNode)sp.parentNode.removeChild(sp);},520);}},1400);}catch(eSP57){}
 })();
 </script>
 </body>
