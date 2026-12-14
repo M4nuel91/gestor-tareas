@@ -1246,7 +1246,7 @@ var OR_MOD=['inclusionai/ling-3.2-flash:free','baidu/ernie-5.5-flash-preview:fre
 var GQA=''; var GQB=''; /* v1.10.6: clave de Groq (console.groq.com, gratis sin tarjeta) por PARTES igual que las de Gemini; cuando las dos partes se completen, Groq va PRIMERO en la lista de intentos */
 var ASIST_MOD=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-flash-latest']; /* v1.10.6: los FLASH-LITE tienen 500 peticiones/dia de cuota gratis (los flash normales solo 20); gemini-3.5-flash retirado por Google el 8 oct 2026; con respaldo flash-latest */
 /* === v1.8.0: actualizacion automatica desde GitHub Releases === */
-var VER_APP='1.10.61';
+var VER_APP='1.10.62';
 /* v1.10.20: RESCATE de plugins. Si cordova.js cargo pero los cdp* no se engancharon
    al window (pasa en algunos WebView), los cargamos a mano desde plugins/ y los
    publicamos igual. Asi el dictado, los avisos y el widget vuelven a funcionar. */
@@ -4083,7 +4083,7 @@ function vistaAjustes(){
         '<span style="font-weight:700">Buscar actualizaciones al abrir <small style="font-weight:400;color:var(--sub);display:block">Comprueba cada vez que abres o vuelves a la app</small></span></label>'+
       '<button class="btn sec" id="a-actnow" style="margin-top:6px">🔎 Verificar ahora</button>'+
       '<div id="act-estado" style="font-size:12px;color:var(--sub);margin:8px 0 0"></div>'+
-      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.61</b></p></div>',
+      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.62</b></p></div>',
     cuenta: '<h2 class="sec">Cuenta</h2><div class="tar" style="display:flex;align-items:center;gap:12px">'+
       '<span class="avatar" style="width:46px;height:46px;font-size:19px;border-radius:14px;background:var(--pri)">'+esc(inicial(S.sesion))+'</span>'+
       '<div><div style="font-weight:800;font-size:17px">'+esc(S.sesion)+'</div>'+
@@ -6416,7 +6416,7 @@ function asistIntentos(){
   var L=[],gq='';
   var zk55=asistZaiKey();
   if(zk55){L.unshift({pv:'zai',m:'glm-5.3-flash',ki:0},{pv:'zai',m:'glm-4.5-air',ki:0},{pv:'zai',m:'glm-4.5',ki:0});} /* v1.10.59: modelos VIGENTES de Z.ai (los flash gratis fueron retirados - verificado con /models) */
-  L.unshift({pv:'polli',m:'openai',ki:0},{pv:'llm7',m:'gemma4:31b',ki:0},{pv:'llm7',m:'gpt-oss:20b',ki:0}); /* v1.10.60: IA GRATIS sin clave ni VPN al frente (Pollinations 1 respuesta cada 45s + LLM7 allowance por hora); Z.ai queda de respaldo para cuando haya saldo */
+  L.unshift({pv:'polli',m:'openai',ki:0},{pv:'llm7',m:'gemma4:31b',ki:0},{pv:'llm7',m:'gpt-oss:20b',ki:0},{pv:'ovh',m:'Meta-Llama-3_3-70B-Instruct',ki:0},{pv:'ovh',m:'gpt-oss-120b',ki:0}); /* v1.10.62: + OVHcloud (gratis sin clave, verificado: Llama-70B respondio) */ /* v1.10.60: IA GRATIS sin clave ni VPN al frente; Z.ai queda de respaldo para cuando haya saldo */
   try{gq=(GQA+GQB)||'';}catch(e){gq='';}
   if(gq){L.push({pv:'groq',m:'llama-3.1-8b-instant',ki:0},{pv:'groq',m:'llama-3.3-70b-versatile',ki:0});}
   if(ORKEY){L.push({pv:'openrouter',m:OR_MOD[0],ki:0},{pv:'openrouter',m:OR_MOD[1],ki:0});} /* v1.10.8: CHAT gratis CON endpoints activos */
@@ -6447,6 +6447,10 @@ function asistIA(txt,cb,ai){
     url='https://api.z.ai/api/paas/v4/chat/completions';
     hdr={'Content-Type':'application/json','Authorization':'Bearer '+zkA};
     bdy={model:it.m,messages:[{role:'system',content:sys},{role:'user',content:preg}],temperature:0.2,max_tokens:1500};
+  }else if(it.pv==='ovh'){ /* v1.10.62: OVHcloud AI Endpoints - IA gratis sin clave (nivel anonimo con limite de tasa) */
+    url='https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions';
+    hdr={'Content-Type':'application/json'};
+    bdy={model:it.m,messages:[{role:'system',content:sys},{role:'user',content:preg}],temperature:0.2,max_tokens:900};
   }else if(it.pv==='polli'){ /* v1.10.60: Pollinations - IA gratis SIN clave (1 respuesta cada 45s por IP) */
     url='https://text.pollinations.ai/openai';
     hdr={'Content-Type':'application/json'};
@@ -6651,7 +6655,7 @@ function asistDictarFin(){
   if(DICT.on){DICT.on=false;if(S.ui&&S.ui.vista==='asist')render();}
 }
 
-var asistHuboRed=false,asistUltCo=0; /* v1.10.6: si ALGUN servidor contesto algo (aunque sea 429), hay internet; sirve para el diagnostico final */
+var asistHuboRed=false,asistUltCo=0,asistProb={}; /* v1.10.6: si ALGUN servidor contesto algo (aunque sea 429), hay internet; sirve para el diagnostico final */ /* v1.10.62: asistProb guarda el veredicto POR PROVEEDOR */
 /* ===== v1.10.9: conector de Gmail - UNA funcion revisarCorreo para el arranque y el chat ===== */
 var COR_A='374835376880-tl2uet2g7d76',COR_B='rj9ac3l6e5vbmmkgq4js.apps.googleusercontent.com'; /* v1.10.11: id de cliente OAuth de Google (Android, PKCE) en partes;
   creado por Manuel en Proyecto de Gemini 3 (gen-lang-client-0637065603) con paquete com.mitienda.pos.tareas
@@ -7163,7 +7167,7 @@ function asistProbar(piso){
   var r=$('a-asisttest-res');
   if(!r)return;
   var paso=(typeof piso==='number'&&piso>=0)?piso:0;
-  if(paso===0){asistHuboRed=false;asistUltCo=0;r.style.color='var(--sub)';r.textContent='Probando conexi\u00f3n\u2026';}
+  if(paso===0){asistHuboRed=false;asistUltCo=0;asistProb={};r.style.color='var(--sub)';r.textContent='Probando conexi\u00f3n\u2026';}
   var L=asistIntentos();
   if(paso>=L.length){
     if(asistHuboRed){
@@ -7171,7 +7175,7 @@ function asistProbar(piso){
       if(asistUltCo===400){r.textContent='\u26a0\ufe0f La clave incluida no es v\u00e1lida (avisa a Manuel).';}
       else if(asistUltCo===1113){r.textContent='\u26a0\ufe0f Tu clave Z.ai es BUENA y hay internet, pero la cuenta Z.ai est\u00e1 SIN SALDO (Z.ai ya no da modelos gratis). Entra en chat.z.ai con tu cuenta, secci\u00f3n de pagos (Billing), recarga un poquito (2-3 d\u00f3lares rinden meses) y toca \u00abProbar conexi\u00f3n\u00bb otra vez. Byte funciona igual en modo offline mientras tanto.';} /* v1.10.59: decir la verdad */ 
       else if(asistUltCo===429||asistUltCo==='FREE_LIMIT'){r.textContent='\u26a0\ufe0f Hay internet, pero los servicios de IA gratis est\u00e1n SATURADOS o con l\u00edmite de tasa en este momento (429). Espera un minutito y toca \u00abProbar conexi\u00f3n\u00bb otra vez. Byte funciona igual en modo offline mientras tanto.';} /* v1.10.60: tambien el 402 FREE_LIMIT de Pollinations (1 respuesta cada 45s) */
-      else{r.textContent='\u26a0\ufe0f Las cuotas de las claves incluidas est\u00e1n agotadas por hoy o los modelos est\u00e1n muy concurridos (se reponen de madrugada). El asistente funciona igual en modo offline.';}
+      else{var npv={polli:'Pollinations (gratis)',llm7:'LLM7 (gratis)',ovh:'OVH (gratis)',zai:'Z.ai',groq:'Groq',openrouter:'OpenRouter',gemini:'Gemini'},det='';for(var kp in asistProb){det+=(det?' \u00b7 ':'')+(npv[kp]||kp)+': '+asistProb[kp];}r.textContent='\u26a0\ufe0f Ninguna IA respondi\u00f3 ahora'+(det?' \u2014 '+det:'')+'. Espera un ratito y toca \u00abProbar conexi\u00f3n\u00bb otra vez. El asistente funciona igual en modo offline.';} /* v1.10.62: diagnostico por proveedor, nada de mensajes vagos */
     }else{r.style.color='var(--warn)';r.textContent='\u26a0\ufe0f Sin internet: no pude comprobar la conexi\u00f3n. El asistente funciona igual en modo offline; enciende el wifi y vuelve a probar.';}
     return;
   }
@@ -7189,6 +7193,10 @@ function asistProbar(piso){
     url='https://api.z.ai/api/paas/v4/chat/completions';
     hdr={'Content-Type':'application/json','Authorization':'Bearer '+zkP};
     bdy={model:it.m,messages:[{role:'user',content:'Responde solo OK'}],max_tokens:8};
+  }else if(it.pv==='ovh'){ /* v1.10.62: OVHcloud (gratis sin clave) */
+    url='https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions';
+    hdr={'Content-Type':'application/json'};
+    bdy={model:it.m,messages:[{role:'user',content:'Responde solo OK'}],max_tokens:8};
   }else if(it.pv==='polli'){ /* v1.10.60: Pollinations (gratis sin clave) */
     url='https://text.pollinations.ai/openai';
     hdr={'Content-Type':'application/json'};
@@ -7205,12 +7213,17 @@ function asistProbar(piso){
   asistFetch(url,{method:'POST',headers:hdr,body:JSON.stringify(bdy)},20000)
   .then(function(x){asistHuboRed=true;return x.json();})
   .then(function(j){
-    if((j||{}).error){var ecP=((j.error||{}).code||0);if(ecP===400||ecP===1113)asistUltCo=ecP;else if(asistUltCo!==400&&asistUltCo!==1113)asistUltCo=ecP;if(it.pv==='gemini'&&ecP===429)ASIST_KI=(it.ki+1)%ASIST_KEYS.length;asistProbar(piso+1);return;} /* v1.10.59: 1113 = clave buena pero SIN SALDO */ /* v1.10.6: un error de un intento NO corta la serie (pasa al siguiente); 400 (clave) queda para el diagnostico */
     var bien=it.pv!=='gemini'?(j&&j.choices&&j.choices.length):(j&&j.candidates);
-    if(bien){r.style.color='var(--ok)';r.textContent='\u2705 Conexi\u00f3n correcta: respondi\u00f3 '+(it.pv==='groq'?'Groq':it.pv==='openrouter'?'OpenRouter':it.pv==='zai'?'Z.ai':it.pv==='polli'?'Pollinations (gratis, sin clave)':it.pv==='llm7'?'LLM7 (gratis, sin clave)':'Gemini')+' ('+it.m+')'+(it.pv==='gemini'?', clave '+(it.ki+1)+' de '+ASIST_KEYS.length:'')+'. Byte est\u00e1 listo en l\u00ednea.';if(it.pv==='gemini')ASIST_KI=it.ki;return;}
+    if(!bien){ /* v1.10.62: diagnostico POR PROVEEDOR (los 429 de OVH/LLM7 a veces vienen sin j.error) */
+      var eo=(j&&j.error)||{},ecP=(eo.code||0),msP=String(eo.message||(j&&j.message)||'');
+      asistProb[it.pv]=(ecP===429||ecP==='FREE_LIMIT'||ecP===402||/rate limit|too many|allowance/i.test(msP))?'saturada o con limite':(ecP===1113)?'SIN SALDO':((ecP===400||ecP===401||ecP===403)?'rechazada (acceso/bloqueo)':'con error');
+      if(ecP===400||ecP===1113)asistUltCo=ecP;else if(asistUltCo!==400&&asistUltCo!==1113)asistUltCo=ecP; /* v1.10.59: 1113 = clave buena pero SIN SALDO */
+      if(it.pv==='gemini'&&ecP===429)ASIST_KI=(it.ki+1)%ASIST_KEYS.length;
+      asistProbar(piso+1);return;}
+    if(bien){r.style.color='var(--ok)';r.textContent='\u2705 Conexi\u00f3n correcta: respondi\u00f3 '+(it.pv==='groq'?'Groq':it.pv==='openrouter'?'OpenRouter':it.pv==='zai'?'Z.ai':it.pv==='polli'?'Pollinations (gratis, sin clave)':it.pv==='llm7'?'LLM7 (gratis, sin clave)':it.pv==='ovh'?'OVH (gratis, sin clave)':'Gemini')+' ('+it.m+')'+(it.pv==='gemini'?', clave '+(it.ki+1)+' de '+ASIST_KEYS.length:'')+'. Byte est\u00e1 listo en l\u00ednea.';if(it.pv==='gemini')ASIST_KI=it.ki;return;}
     asistProbar(paso+1);
   })
-  .catch(function(){asistProbar((typeof piso==='number'?piso:0)+1);}); /* v1.10.6: sin argumento no genera NaN -> no bucle */
+  .catch(function(){asistProb[it.pv]='sin conexi\u00f3n';asistProbar((typeof piso==='number'?piso:0)+1);}); /* v1.10.62: tambien diagnostica la caida de red */
 }
 
 
