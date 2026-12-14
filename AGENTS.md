@@ -621,3 +621,11 @@ Manuel pidió: «prueba tú la api key haciendo una pregunta». Probado con urll
 - Cuidado con el catch: NO tocar asistHuboRed ahi (romperia el aviso de «Sin internet»).
 - Suite: 144 OK / 0 fallas (bloque 14). Debug: /tmp/tests/dbg_11062.js (T0 cadena, T1 OVH responde Tokio, T2 diagnostico detallado, T3 Probar conexion via OVH).
 - Lecciones: (1) OVH kepler endpoint funciona keyless pero con rate-limit por IP agresivo; (2) mensajes genericos de «cuotas agotadas» confunden - siempre diagnosticar por proveedor; (3) escapes: al chequear texto que en el HTML esta como literal backslash-u00f3, el check de la suite necesita doble backslash.
+
+## v1.10.63 - Tope de tiempo total (Byte rapido o se rinde con elegancia)
+
+- El usuario reporto: «Probar conexion» dio VERDE, pero en el chat la IA tardo muchísimo y luego fallo («no se pudo conectar»). Causa: la prueba chiquita («Responde solo OK», max_tokens 8) es rapida, pero el chat real (prompt completo + contexto + JSON) con servicios lentos/colgados esperaba 25s POR INTENTO x 10+ intentos = minutos; ademas un servicio COLGADO (red cuelga, sin respuesta) mataba la cadena entera (catch -> offline directo).
+- Implementado: (1) timeout por intento 25s->12s (chat) y 20s->12s (Probar conexion); (2) TOPE TOTAL: ASIST_IAT0 en asistIA (42s; reset al responder, al agotar la cadena y al cortar) y ASIST_PT0 en asistProbar (50s; el tope salta paso=L.length); (3) el catch de red YA NO rinde: `if(ASIST_IAT0&&Date.now()-ASIST_IAT0<42000){asistIA(txt,cb,ai+1);return;}` -> pasa al siguiente servicio; solo rinde pasado el tope.
+- jsdom: los fetch colgados deben SIMULAR abort (poll de o.signal.aborted cada 100ms -> rej) porque el stub no respeta AbortController; sin eso el catch nunca dispara y el chat queda vacio (asi descubri el bug de la cadena muerta). Los tests de colgue tardan: T2 ~36s (2 cuelgues de 12s + OVH), T3 ~48s (tope).
+- Suite: 149 OK / 0 fallas (bloque 15). Debug: dbg_11063.js (T1 normal), dbg3_11063.js (T2 colgados->OVH contesta, T3 todo colgado->corte honesto).
+- Lecciones: (1) un catch de red que rinde directo convierte UN servicio colgado en fallo total; (2) los topes de tiempo hay que comprobarlos en entrada de funcion Y en catch, no solo al agotar la lista; (3) para simular cuelgues en jsdom el stub fetch debe rechazar cuando signal.aborted.

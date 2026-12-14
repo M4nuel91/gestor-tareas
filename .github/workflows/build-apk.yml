@@ -67,8 +67,8 @@ jobs:
           BT="$ANDROID_HOME/build-tools/33.0.2"
           APK=platforms/android/app/build/outputs/apk/debug/app-debug.apk
           "$BT/zipalign" -f 4 "$APK" "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.62-debug.apk "$RUNNER_TEMP/alineada.apk"
-          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.62-debug.apk
+          "$BT/apksigner" sign --ks firma/gestor.keystore --ks-pass pass:gestor2024 --key-pass pass:gestor2024 --out apk/Gestor-de-Tareas-v1.10.63-debug.apk "$RUNNER_TEMP/alineada.apk"
+          "$BT/apksigner" verify apk/Gestor-de-Tareas-v1.10.63-debug.apk
           SHA1=$(keytool -list -v -keystore firma/gestor.keystore -alias gestor -storepass gestor2024 | grep 'SHA1:' | head -1)
           echo "SHA1 de la firma (para el OAuth de Gmail): $SHA1"
 
@@ -93,11 +93,16 @@ jobs:
       - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.10.62-ci
-          name: Gestor de Tareas v1.10.62 (debug)
+          tag_name: v1.10.63-ci
+          name: Gestor de Tareas v1.10.63 (debug)
           body: |
             APK generada automáticamente por GitHub Actions.
 
+
+            **v1.10.63 - Byte responde rapido o se rinde con tiempo**
+
+            - MAS RAPIDO: cada servicio gratis ahora tiene 12 segundos para contestar (antes 20-25) y hay un TOPE TOTAL de 42 segundos para toda la cadena. Si los primeros no responden, Byte pasa al siguiente o te contesta de memoria SIN dejarte esperando minutos.
+            - La prueba de conexion tambien tiene tope (50s) y espera mas corta por servicio.
 
             **v1.10.62 - Tercer servicio gratis + diagnostico que dice la verdad**
 

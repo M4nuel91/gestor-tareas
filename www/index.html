@@ -1246,7 +1246,7 @@ var OR_MOD=['inclusionai/ling-3.2-flash:free','baidu/ernie-5.5-flash-preview:fre
 var GQA=''; var GQB=''; /* v1.10.6: clave de Groq (console.groq.com, gratis sin tarjeta) por PARTES igual que las de Gemini; cuando las dos partes se completen, Groq va PRIMERO en la lista de intentos */
 var ASIST_MOD=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-flash-latest']; /* v1.10.6: los FLASH-LITE tienen 500 peticiones/dia de cuota gratis (los flash normales solo 20); gemini-3.5-flash retirado por Google el 8 oct 2026; con respaldo flash-latest */
 /* === v1.8.0: actualizacion automatica desde GitHub Releases === */
-var VER_APP='1.10.62';
+var VER_APP='1.10.63';
 /* v1.10.20: RESCATE de plugins. Si cordova.js cargo pero los cdp* no se engancharon
    al window (pasa en algunos WebView), los cargamos a mano desde plugins/ y los
    publicamos igual. Asi el dictado, los avisos y el widget vuelven a funcionar. */
@@ -4083,7 +4083,7 @@ function vistaAjustes(){
         '<span style="font-weight:700">Buscar actualizaciones al abrir <small style="font-weight:400;color:var(--sub);display:block">Comprueba cada vez que abres o vuelves a la app</small></span></label>'+
       '<button class="btn sec" id="a-actnow" style="margin-top:6px">🔎 Verificar ahora</button>'+
       '<div id="act-estado" style="font-size:12px;color:var(--sub);margin:8px 0 0"></div>'+
-      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.62</b></p></div>',
+      '<p style="font-size:12px;color:var(--sub);margin:10px 0 0">Versión instalada: <b>1.10.63</b></p></div>',
     cuenta: '<h2 class="sec">Cuenta</h2><div class="tar" style="display:flex;align-items:center;gap:12px">'+
       '<span class="avatar" style="width:46px;height:46px;font-size:19px;border-radius:14px;background:var(--pri)">'+esc(inicial(S.sesion))+'</span>'+
       '<div><div style="font-weight:800;font-size:17px">'+esc(S.sesion)+'</div>'+
@@ -6427,7 +6427,9 @@ function asistIntentos(){
 function asistIA(txt,cb,ai){
   var L=asistIntentos();
   ai=(typeof ai==='number'&&ai>=0)?ai:0;
-  if(ai>=L.length){cb('','', 'reglas');return;} /* v1.10.6: nadie contesto -> offline */
+  if(ai>=L.length){ASIST_IAT0=0;cb('','', 'reglas');return;} /* v1.10.6: nadie contesto -> offline */
+  if(ai===0||!ASIST_IAT0)ASIST_IAT0=Date.now();
+  if(Date.now()-ASIST_IAT0>42000){ASIST_IAT0=0;cb('','', 'reglas');return;} /* v1.10.63: TOPE TOTAL 42s - Byte ya no te deja esperando minutos cuando los primeros servicios no responden */
   var it=L[ai],hoy=hoyISO();
   var nd=['domingo','lunes','martes','mi\u00e9rcoles','jueves','viernes','s\u00e1bado'][(new Date()).getDay()];
   var sys='Eres Byte, el asistente de una app de tareas en espanol. Contestas SIEMPRE con un unico objeto JSON y nada mas, formato exacto: {"msg":"respuesta corta en espanol para el usuario","accion":{"tipo":"nada|crear|mover|completar|posponer|borrar|revisar_correo","idTarea":0,"titulo":"","fecha":"YYYY-MM-DD","hora":"HH:MM","horaDe":""}}. Reglas: HOY es '+hoy+' ('+nd+'); "ma\u00f1ana" es '+sumar(hoy,1)+'; en fecha usa YYYY-MM-DD SOLO para HOY (es '+hoy+') o manana (es '+sumar(hoy,1)+'); para CUALQUIER otra fecha relativa pon en fecha el texto TAL CUAL lo dijo el usuario (ej: "el jueves que viene", "el 20 de diciembre") y el telefono la calcula: NUNCA calcules fechas complicadas tu. tipo=crear para nuevas tareas (titulo y fecha/hora si se dicen). tipo=mover, completar, posponer o borrar: elige la tarea del contexto usando idTarea si puede, si no pone titulo con un fragmento exacto del titulo listado; si solo sabe la HORA del evento (ej: "el evento de las 2"), pon esa hora en horaDe (formato HH:MM) y deja titulo vacio; si no sabe cual, msg pregunta por el nombre y tipo=nada. Si el usuario solo pregunta o saluda, tipo=nada. Si el usuario pide revisar su correo, tipo=revisar_correo. Si el usuario hace una pregunta GENERAL (no sobre sus tareas), responde en el msg con tu propio conocimiento y tipo=nada: no tienes internet para buscar nada nuevo; si no sabes algo, dilo con sinceridad. Nunca inventes tareas que no estan en el contexto. Sin comillas ni codigo alrededor del JSON.';
@@ -6464,7 +6466,7 @@ function asistIA(txt,cb,ai){
     hdr={'Content-Type':'application/json'};
     bdy={contents:[{parts:[{text:preg}]}],systemInstruction:{parts:[{text:sys}]},generationConfig:{temperature:0.2,maxOutputTokens:900,thinkingConfig:{thinkingBudget:0}}};
   }
-  asistFetch(url,{method:'POST',headers:hdr,body:JSON.stringify(bdy)},25000)
+  asistFetch(url,{method:'POST',headers:hdr,body:JSON.stringify(bdy)},12000)
   .then(function(r){return r.json();})
   .then(function(j){
     if((j||{}).error){var ec=((j.error||{}).code||0);if(it.pv==='gemini'&&ec===429)ASIST_KI=(it.ki+1)%ASIST_KEYS.length; /* v1.10.6: esa clave se quedo sin cuota; el proximo mensaje empieza por otra */
@@ -6482,9 +6484,9 @@ function asistIA(txt,cb,ai){
     var acc=null,p=null,mj=tx.match(/\{[\s\S]*\}/);
     if(mj){try{p=JSON.parse(mj[0]);}catch(e2){p=null;}}
     if(!p){asistIA(txt,cb,ai+1);return;} /* v1.10.6: respondio pero no dio JSON util -> siguiente intento */
-    cb(p.msg||'Hecho.',p.accion||null,'ia');
+    ASIST_IAT0=0;cb(p.msg||'Hecho.',p.accion||null,'ia');
   })
-  .catch(function(){cb('','', 'reglas');}); /* v1.10.4: red colgada -> offline directo (25s max) */
+  .catch(function(){if(ASIST_IAT0&&Date.now()-ASIST_IAT0<42000){asistIA(txt,cb,ai+1);return;} /* v1.10.63: un servicio COLGADO ya no mata la cadena - pasa al siguiente (tope total 42s) */ASIST_IAT0=0;cb('','', 'reglas');}); /* v1.10.4: red colgada -> offline (tope total) */
 }
 function asistScroll(){var sc=$('chat-sc');if(sc){try{sc.scrollTop=sc.scrollHeight;}catch(e){}}}
 function ajustarChatAltura(){ /* v1.10.29: el chat ocupa entre la cabecera y el nav -> scroll interno real + barra de escribir siempre visible */
@@ -6655,7 +6657,7 @@ function asistDictarFin(){
   if(DICT.on){DICT.on=false;if(S.ui&&S.ui.vista==='asist')render();}
 }
 
-var asistHuboRed=false,asistUltCo=0,asistProb={}; /* v1.10.6: si ALGUN servidor contesto algo (aunque sea 429), hay internet; sirve para el diagnostico final */ /* v1.10.62: asistProb guarda el veredicto POR PROVEEDOR */
+var asistHuboRed=false,asistUltCo=0,asistProb={},ASIST_IAT0=0,ASIST_PT0=0; /* v1.10.6: si ALGUN servidor contesto algo (aunque sea 429), hay internet; sirve para el diagnostico final */ /* v1.10.62: asistProb guarda el veredicto POR PROVEEDOR */
 /* ===== v1.10.9: conector de Gmail - UNA funcion revisarCorreo para el arranque y el chat ===== */
 var COR_A='374835376880-tl2uet2g7d76',COR_B='rj9ac3l6e5vbmmkgq4js.apps.googleusercontent.com'; /* v1.10.11: id de cliente OAuth de Google (Android, PKCE) en partes;
   creado por Manuel en Proyecto de Gemini 3 (gen-lang-client-0637065603) con paquete com.mitienda.pos.tareas
@@ -7167,8 +7169,9 @@ function asistProbar(piso){
   var r=$('a-asisttest-res');
   if(!r)return;
   var paso=(typeof piso==='number'&&piso>=0)?piso:0;
-  if(paso===0){asistHuboRed=false;asistUltCo=0;asistProb={};r.style.color='var(--sub)';r.textContent='Probando conexi\u00f3n\u2026';}
+  if(paso===0){asistHuboRed=false;asistUltCo=0;asistProb={};ASIST_PT0=Date.now();r.style.color='var(--sub)';r.textContent='Probando conexi\u00f3n\u2026';}
   var L=asistIntentos();
+  if(Date.now()-ASIST_PT0>50000)paso=L.length; /* v1.10.63: tope total 50s en la prueba */
   if(paso>=L.length){
     if(asistHuboRed){
       r.style.color='var(--warn)';
@@ -7210,7 +7213,7 @@ function asistProbar(piso){
     hdr={'Content-Type':'application/json'};
     bdy={contents:[{parts:[{text:'Responde solo OK'}]}]};
   }
-  asistFetch(url,{method:'POST',headers:hdr,body:JSON.stringify(bdy)},20000)
+  asistFetch(url,{method:'POST',headers:hdr,body:JSON.stringify(bdy)},12000)
   .then(function(x){asistHuboRed=true;return x.json();})
   .then(function(j){
     var bien=it.pv!=='gemini'?(j&&j.choices&&j.choices.length):(j&&j.candidates);
